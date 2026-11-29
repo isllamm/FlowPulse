@@ -1,0 +1,9 @@
+package app.flowpulse.core.domain.model
+
+public enum class ThemeMode { System, Light, Dark }
+
+public data class AppearancePrefs(
+    val themeMode: ThemeMode = ThemeMode.System,
+    val reduceTransparency: Boolean = false,
+    val reduceMotion: Boolean = false,
+)

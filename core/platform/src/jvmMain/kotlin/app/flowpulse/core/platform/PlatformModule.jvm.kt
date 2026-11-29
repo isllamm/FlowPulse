@@ -1,0 +1,9 @@
+package app.flowpulse.core.platform
+
+import app.flowpulse.core.domain.port.HapticsPort
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+public actual fun platformFeedbackModule(): Module = module {
+    single<HapticsPort> { NoOpHaptics }
+}

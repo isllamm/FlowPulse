@@ -1,0 +1,43 @@
+CREATE TABLE hydration_log (
+  id TEXT NOT NULL PRIMARY KEY,
+  session_id TEXT REFERENCES work_session(id) ON DELETE SET NULL,
+  volume_ml INTEGER NOT NULL CHECK (volume_ml >= 0),
+  beverage_type TEXT NOT NULL,
+  goal_offset_ml INTEGER NOT NULL DEFAULT 0,
+  caffeine_mg INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL,
+  logged_at_ms INTEGER NOT NULL,
+  zone_offset_min INTEGER NOT NULL,
+  local_day TEXT NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  external_id TEXT
+);
+
+CREATE INDEX hydration_day_idx ON hydration_log(local_day, deleted);
+CREATE UNIQUE INDEX hydration_external_idx ON hydration_log(external_id) WHERE external_id IS NOT NULL;
+
+-- Same id twice = no-op (idempotent for Lock Screen retries and Health sync).
+insert:
+INSERT OR IGNORE INTO hydration_log(id, volume_ml, beverage_type, goal_offset_ml, caffeine_mg, source, logged_at_ms, zone_offset_min, local_day, updated_at_ms)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+softDelete:
+UPDATE hydration_log SET deleted = 1, updated_at_ms = :updatedAt WHERE id = :id;
+
+selectDay:
+SELECT * FROM hydration_log WHERE local_day = :day AND deleted = 0 ORDER BY logged_at_ms;
+
+selectRange:
+SELECT * FROM hydration_log WHERE local_day BETWEEN :fromDay AND :toDay AND deleted = 0 ORDER BY logged_at_ms;
+
+selectDayWaterMl:
+SELECT COALESCE(SUM(volume_ml), 0) FROM hydration_log
+WHERE local_day = :day AND deleted = 0 AND beverage_type != 'CoffeeTea';
+
+lastWaterLog:
+SELECT MAX(logged_at_ms) AS last FROM hydration_log
+WHERE local_day = :day AND deleted = 0 AND beverage_type != 'CoffeeTea';
+
+firstLog:
+SELECT MIN(logged_at_ms) AS first FROM hydration_log WHERE local_day = :day AND deleted = 0;

@@ -1,0 +1,46 @@
+package app.flowpulse.core.domain.usecase
+
+import app.flowpulse.core.domain.model.ReliefHistory
+import app.flowpulse.core.domain.model.StrainSettings
+import app.flowpulse.core.domain.model.StrainSnapshot
+import app.flowpulse.core.domain.port.ReliefHistoryReader
+import app.flowpulse.core.domain.port.TimeSource
+import app.flowpulse.core.domain.strain.StrainDimensionStrategy
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/** Runs every strategy. New strain kinds plug in without changing this class (OCP). */
+public class CalculateStrainUseCase(private val strategies: Set<StrainDimensionStrategy>) {
+    public operator fun invoke(
+        now: Instant,
+        history: ReliefHistory,
+        settings: StrainSettings = StrainSettings(),
+    ): StrainSnapshot = strategies.associate { it.kind to it.debt(now, history, settings) }
+}
+
+/** Live strain for today. Ticks so debt grows on screen; no background work needed. */
+public class ObserveStrainUseCase(
+    private val reliefReader: ReliefHistoryReader,
+    private val calculate: CalculateStrainUseCase,
+    private val time: TimeSource,
+    private val tick: Duration = 30.seconds,
+) {
+    public operator fun invoke(settings: StrainSettings = StrainSettings()): Flow<StrainSnapshot> {
+        val today = time.clock.now().toLocalDateTime(time.zone()).date
+        val ticker = flow {
+            while (true) {
+                emit(time.clock.now())
+                delay(tick)
+            }
+        }
+        return reliefReader.observe(today).combine(ticker) { history, now -> calculate(now, history, settings) }
+    }
+}

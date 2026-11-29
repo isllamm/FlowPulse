@@ -1,0 +1,19 @@
+CREATE TABLE ritual_completion (
+  id TEXT NOT NULL PRIMARY KEY,
+  session_id TEXT REFERENCES work_session(id) ON DELETE SET NULL,
+  ritual_kind TEXT NOT NULL,
+  trigger_boundary TEXT,
+  peak_debt_ratio REAL NOT NULL,
+  duration_sec INTEGER NOT NULL,
+  completed_at_ms INTEGER NOT NULL,
+  local_day TEXT NOT NULL
+);
+
+CREATE INDEX ritual_day_idx ON ritual_completion(local_day);
+
+insert:
+INSERT OR IGNORE INTO ritual_completion VALUES (?, NULL, ?, ?, ?, ?, ?, ?);
+
+lastByKind:
+SELECT ritual_kind, MAX(completed_at_ms) AS last FROM ritual_completion
+WHERE local_day = :day GROUP BY ritual_kind;

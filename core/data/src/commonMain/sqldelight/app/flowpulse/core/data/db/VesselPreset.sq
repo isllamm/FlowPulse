@@ -1,0 +1,13 @@
+CREATE TABLE vessel_preset (
+  id TEXT NOT NULL PRIMARY KEY,
+  label_key TEXT NOT NULL,
+  volume_ml INTEGER NOT NULL,
+  sort_order INTEGER NOT NULL
+);
+
+INSERT INTO vessel_preset VALUES ('sip', 'vessel_sip', 100, 0);
+INSERT INTO vessel_preset VALUES ('glass', 'vessel_glass', 250, 1);
+INSERT INTO vessel_preset VALUES ('bottle', 'vessel_bottle', 500, 2);
+
+selectAll:
+SELECT * FROM vessel_preset ORDER BY sort_order;
