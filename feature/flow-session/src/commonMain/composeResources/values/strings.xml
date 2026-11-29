@@ -1,0 +1,27 @@
+<resources>
+    <string name="flow_title">Flow</string>
+    <string name="flow_subtitle">Nudges wait for natural breaks</string>
+    <string name="state_focus">Deep focus · nudges paused</string>
+    <string name="state_boundary">Break open · good moment</string>
+    <string name="state_meeting">In a meeting · shield on</string>
+    <string name="orb_ready">ready</string>
+    <string name="orb_break_open">break open</string>
+    <string name="orb_a11y">Readiness %1$d percent</string>
+    <string name="banner_title">Good moment for a break</string>
+    <string name="banner_commit">You just committed.</string>
+    <string name="banner_build">Your build is running.</string>
+    <string name="banner_meeting_end">Your meeting just ended.</string>
+    <string name="banner_idle">You paused for a moment.</string>
+    <string name="banner_combo">Eyes and water are both due — one 25s break covers both.</string>
+    <string name="banner_single">A short break will help.</string>
+    <string name="start_combo">Start 25s Gaze + Sip</string>
+    <string name="start_single">Start break</string>
+    <string name="later">Later</string>
+    <string name="strain_eyes">Eyes</string>
+    <string name="strain_water">Water</string>
+    <string name="strain_wrists">Wrists</string>
+    <string name="strain_neck">Neck</string>
+    <string name="status_ok">OK</string>
+    <string name="status_soon">Soon</string>
+    <string name="status_due">Due</string>
+</resources>
