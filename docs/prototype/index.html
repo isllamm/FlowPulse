@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowPulse Prototype</title>
+<style>
+/* ================= Tokens (match design-guide.md) ================= */
+:root{
+  --bg-top:#F2FAFD; --bg-bottom:#DDF1F9;
+  --c-aqua:rgba(125,211,252,.55); --c-cer:rgba(56,189,248,.40); --c-sea:rgba(94,234,212,.45);
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.82); --glass-solid:#F7FCFD;
+  --rim-top:rgba(255,255,255,.85); --rim-edge:rgba(2,132,199,.14);
+  --shadow:0 8px 24px rgba(12,74,110,.12);
+  --text:#0B2533; --text-2:#3B5868; --accent:#075985; --on-accent:#FFFFFF;
+  --boundary:#115E59; --shimmer:#2DD4BF; --due:#92400E; --water-top:#0EA5E9; --water-bottom:#0369A1;
+  --track:rgba(11,37,51,.10);
+  --ill-sky:#DFF3FB; --ill-water:#38BDF8; --ill-water-deep:#0284C7; --ill-glass:#FFFFFF; --ill-glass-op:.65;
+  --ill-accent:#2DD4BF; --ill-ground:#BFE6F3; --ill-line:#0B3B52;
+  --page-bg:#E7F4FA; --page-text:#0B2533;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg-top:#031520; --bg-bottom:#062636;
+    --c-aqua:rgba(14,165,233,.35); --c-cer:rgba(3,105,161,.45); --c-sea:rgba(20,184,166,.30);
+    --glass:rgba(12,42,58,.62); --glass-strong:rgba(12,42,58,.86); --glass-solid:#0A2331;
+    --rim-top:rgba(255,255,255,.18); --rim-edge:rgba(125,211,252,.16);
+    --shadow:0 10px 30px rgba(0,0,0,.40);
+    --text:#E6F6FC; --text-2:#9CC3D3; --accent:#38BDF8; --on-accent:#031520;
+    --boundary:#2DD4BF; --due:#FBBF24; --water-top:#38BDF8; --water-bottom:#0284C7;
+    --track:rgba(230,246,252,.12);
+    --ill-sky:#0B2A3A; --ill-water:#38BDF8; --ill-water-deep:#0369A1; --ill-glass:#FFFFFF; --ill-glass-op:.12;
+    --ill-accent:#2DD4BF; --ill-ground:#0E3546; --ill-line:#BDE8F7;
+    --page-bg:#020D14; --page-text:#E6F6FC;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg-top:#031520; --bg-bottom:#062636;
+  --c-aqua:rgba(14,165,233,.35); --c-cer:rgba(3,105,161,.45); --c-sea:rgba(20,184,166,.30);
+  --glass:rgba(12,42,58,.62); --glass-strong:rgba(12,42,58,.86); --glass-solid:#0A2331;
+  --rim-top:rgba(255,255,255,.18); --rim-edge:rgba(125,211,252,.16);
+  --shadow:0 10px 30px rgba(0,0,0,.40);
+  --text:#E6F6FC; --text-2:#9CC3D3; --accent:#38BDF8; --on-accent:#031520;
+  --boundary:#2DD4BF; --due:#FBBF24; --water-top:#38BDF8; --water-bottom:#0284C7;
+  --track:rgba(230,246,252,.12);
+  --ill-sky:#0B2A3A; --ill-water:#38BDF8; --ill-water-deep:#0369A1; --ill-glass:#FFFFFF; --ill-glass-op:.12;
+  --ill-accent:#2DD4BF; --ill-ground:#0E3546; --ill-line:#BDE8F7;
+  --page-bg:#020D14; --page-text:#E6F6FC;
+  color-scheme:dark;
+}
+
+/* ================= Page ================= */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--page-bg); color:var(--page-text);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  min-height:100vh;
+}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.page{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:32px 16px 64px;flex-wrap:wrap}
+.side{width:min(420px,100%);display:flex;flex-direction:column;gap:16px}
+.side h1{font-size:22px;margin:0 0 4px}
+.side p{margin:0;color:var(--text-2)}
+.panel{background:var(--glass-strong);border:1px solid var(--rim-edge);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);margin:0 0 10px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip-btn{border:1px solid var(--rim-edge);background:var(--glass);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:36px}
+.chip-btn:hover{border-color:var(--accent)}
+.chip-btn:focus-visible,.seg button:focus-visible,.tab:focus-visible,.btn:focus-visible,.vessel-btn:focus-visible,.ritual:focus-visible,.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ================= Phone ================= */
+.phone{
+  width:390px;max-width:100%;height:844px;border-radius:54px;padding:12px;
+  background:linear-gradient(145deg,#1b2a33,#0a1218);box-shadow:0 30px 80px rgba(3,21,32,.35),inset 0 0 0 2px #2b3c46;
+  flex-shrink:0;
+}
+.screen{
+  position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;
+  background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom));color:var(--text);
+}
+.caustic{position:absolute;inset:-20%;pointer-events:none;filter:blur(40px)}
+.orb-bg{position:absolute;border-radius:50%;}
+.orb-bg.a{width:340px;height:340px;background:var(--c-aqua);left:-40px;top:40px;animation:drift1 24s ease-in-out infinite alternate}
+.orb-bg.b{width:300px;height:300px;background:var(--c-cer);right:-30px;top:360px;animation:drift2 30s ease-in-out infinite alternate}
+.orb-bg.c{width:260px;height:260px;background:var(--c-sea);left:60px;bottom:40px;animation:drift3 27s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(90px,60px) scale(1.1)}}
+@keyframes drift2{to{transform:translate(-80px,-50px) scale(.92)}}
+@keyframes drift3{to{transform:translate(60px,-70px) scale(1.08)}}
+
+.statusbar{position:absolute;top:0;left:0;right:0;height:54px;background:linear-gradient(180deg,var(--bg-top) 55%,transparent);display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:15px;z-index:5}
+.island{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000}
+.scroll{position:absolute;inset:0;overflow-y:auto;padding:64px 20px 120px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* Glass */
+.glass{
+  position:relative;background:var(--glass);border-radius:24px;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  border:1px solid var(--rim-edge);
+}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,var(--rim-top),transparent 40%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1px}
+.glass.strong{background:var(--glass-strong)}
+html.no-transparency .glass{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.no-transparency .caustic{display:none}
+html.no-motion .orb-bg{animation:none}
+
+/* Header */
+.hdr{display:flex;justify-content:space-between;align-items:center;margin:6px 0 16px}
+.hdr h1{font-size:24px;line-height:30px;margin:0;font-weight:650}
+.hdr .sub{color:var(--text-2);font-size:13px}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid var(--rim-edge)}
+.icon-btn svg{width:22px;height:22px}
+
+/* Flow */
+.state-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;margin:0 auto 10px}
+.state-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.state-chip.boundary .dot{background:var(--boundary)}
+.state-chip.meeting .dot{background:var(--text-2)}
+.center{text-align:center}
+.orb-wrap{position:relative;width:250px;height:250px;margin:4px auto 14px}
+.orb-wrap canvas{width:100%;height:100%;display:block}
+.orb-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.orb-label .big{font-size:44px;line-height:48px;font-weight:650}
+.orb-label .small{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--glass-strong);margin-top:4px}
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pill{padding:12px;border-radius:20px;display:flex;flex-direction:column;gap:8px}
+.pill-top{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.pill-top svg{width:20px;height:20px;flex-shrink:0}
+.pill-top .status{margin-left:auto;font-size:12px;font-weight:600;color:var(--text-2)}
+.pill-top .status.soon{color:var(--accent)}
+.pill-top .status.due{color:var(--due)}
+.bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--water-top),var(--water-bottom));transition:width .6s}
+.bar > i.due{background:var(--due)}
+.banner{padding:16px;border-radius:24px;margin-bottom:14px;display:none}
+.banner.show{display:block;animation:rise .5s ease-out}
+.banner h3{margin:0 0 4px;font-size:17px;color:var(--boundary)}
+.banner p{margin:0 0 12px;color:var(--text-2);font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+html.no-motion .banner.show{animation:none}
+.btn{border:0;border-radius:16px;padding:12px 18px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent;border:1px solid var(--rim-edge)}
+.btn-row{display:flex;gap:8px}
+.card{padding:16px;border-radius:24px;margin-bottom:14px}
+.card h3{margin:0 0 6px;font-size:17px}
+.muted{color:var(--text-2);font-size:13px}
+
+/* Water */
+.water-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:6px}
+.total{font-size:32px;font-weight:650}
+.pace{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
+.pace.ok{color:var(--boundary)} .pace.behind{color:var(--due)}
+.vessel-wrap{position:relative;width:220px;height:270px;margin:0 auto}
+.vessel-wrap canvas{width:100%;height:100%;display:block}
+.vessels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.vessel-btn{border:1px solid var(--rim-edge);border-radius:20px;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:84px}
+.vessel-btn svg{width:26px;height:26px;color:var(--accent)}
+.vessel-btn b{font-size:15px}
+.vessel-btn span{font-size:12px;color:var(--text-2)}
+.vessel-btn:active{transform:scale(.97)}
+.coffee{width:100%;display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;border:1px solid var(--rim-edge);cursor:pointer;text-align:left;margin-bottom:14px}
+.coffee svg{width:26px;height:26px;color:var(--due);flex-shrink:0}
+.setting{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--track)}
+.setting:first-of-type{border-top:0}
+.setting .txt{flex:1}
+.setting .txt b{display:block;font-size:15px;font-weight:600}
+.switch{width:52px;height:32px;border-radius:16px;background:var(--track);border:0;position:relative;cursor:pointer;flex-shrink:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.log{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--track);font-size:14px}
+.log:first-of-type{border-top:0}
+
+/* Rituals */
+.ill{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 6px}
+.ill svg{width:100%;height:auto;display:block}
+.ritual{width:100%;display:flex;gap:14px;align-items:center;padding:14px;border-radius:20px;margin-bottom:10px;cursor:pointer;text-align:left;border:1px solid var(--rim-edge)}
+.ritual .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--track);flex-shrink:0}
+.ritual .ic svg{width:24px;height:24px;color:var(--accent)}
+.ritual .t{flex:1}
+.ritual .t b{display:block;font-size:15px}
+.ritual .dur{font-weight:650;color:var(--accent)}
+.tag{font-size:11px;font-weight:700;color:var(--boundary);text-transform:uppercase;letter-spacing:.05em}
+
+/* Player (eyes-free: always dark) */
+.player{position:absolute;inset:0;z-index:20;background:#010B11;color:#CFEFFA;display:none;flex-direction:column;align-items:center;justify-content:center;padding:40px 28px;text-align:center}
+.player.show{display:flex;animation:fade .4s}
+@keyframes fade{from{opacity:0}}
+.ring{width:220px;height:220px;position:relative;margin-bottom:28px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .secs{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;font-weight:300}
+.player h2{font-size:24px;font-weight:600;margin:0 0 8px}
+.player p{color:#8FB9CA;margin:0 0 28px;font-size:16px;max-width:280px}
+.player .btn{background:transparent;border:1px solid rgba(207,239,250,.25);color:#CFEFFA}
+
+/* Insights */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{padding:14px;border-radius:20px}
+.stat .v{font-size:24px;font-weight:650}
+.stat.wide{grid-column:1/-1}
+.chart{display:flex;align-items:flex-end;gap:10px;height:150px;position:relative;padding-top:10px}
+.chart .goal{position:absolute;left:0;right:0;border-top:1.5px dashed var(--text-2);opacity:.6}
+.chart .goal span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--text-2)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.col .b{width:100%;border-radius:10px 10px 6px 6px;background:linear-gradient(180deg,var(--water-top),var(--water-bottom));position:relative;opacity:.9}
+.col .b::after{content:"";position:absolute;left:3px;top:4px;bottom:4px;width:3px;border-radius:2px;background:rgba(255,255,255,.5)}
+.col .b.today{outline:2px solid var(--accent);outline-offset:2px}
+.col span{font-size:11px;color:var(--text-2)}
+
+/* Connect */
+.code-box{display:flex;gap:14px;align-items:center}
+.qr{width:112px;height:112px;border-radius:14px;background:#fff;padding:8px;flex-shrink:0}
+.qr canvas{width:100%;height:100%;image-rendering:pixelated}
+.pair-code{font:600 22px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.term{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(3,21,32,.88);color:#BDE8F7;border-radius:14px;padding:12px;margin-top:12px;word-break:break-all}
+.term .p{color:#2DD4BF}
+.wait{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--text-2)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--track);border-top-color:var(--accent);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.soon-list .ritual{opacity:.6;cursor:default}
+
+/* Dock */
+.dock{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:999px;display:flex;justify-content:space-around;align-items:center;padding:0 6px;z-index:10;
+  -webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%)}
+.tab{flex:1;height:58px;border:0;background:transparent;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--text-2);font-size:11px;font-weight:600;position:relative;z-index:1}
+.tab svg{width:22px;height:22px}
+.tab[aria-selected="true"]{color:var(--accent)}
+.dock-ind{position:absolute;top:6px;height:58px;border-radius:999px;background:var(--glass-strong);box-shadow:inset 0 1px 0 var(--rim-top),0 2px 8px rgba(3,21,32,.08);transition:left .35s cubic-bezier(.3,1.3,.6,1),width .35s}
+html.no-motion .dock-ind{transition:none}
+
+/* Snackbar + sheet + onboarding */
+.snack{position:absolute;left:20px;right:20px;bottom:104px;z-index:15;padding:12px 16px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;transform:translateY(20px);opacity:0;pointer-events:none;transition:.3s}
+.snack.show{transform:none;opacity:1;pointer-events:auto}
+.snack button{border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;min-height:44px;padding:0 6px}
+.scrim{position:absolute;inset:0;background:rgba(3,21,32,.35);z-index:25;display:none}
+.scrim.show{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:26;border-radius:32px 32px 0 0;padding:12px 20px 34px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+.sheet.show{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--track);margin:0 auto 14px}
+.seg{display:flex;background:var(--track);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px 0;font-weight:600;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--glass-solid);box-shadow:0 1px 4px rgba(3,21,32,.12)}
+.onb{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;justify-content:center;padding:70px 24px 40px}
+.onb.show{display:flex}
+.onb h2{font-size:28px;line-height:34px;margin:12px 0 8px}
+.onb p{color:var(--text-2);margin:0 0 18px}
+.goal-pick{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:18px;margin-bottom:18px}
+.goal-pick button{width:44px;height:44px;border-radius:50%;border:1px solid var(--rim-edge);background:var(--glass);font-size:20px;cursor:pointer}
+.fine{font-size:12px;color:var(--text-2);margin-top:12px;text-align:center}
+
+/* Design kit */
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.icons figure{margin:0;text-align:center;font-size:11px;color:var(--text-2)}
+.icons img{width:100%;aspect-ratio:1;display:block;margin-bottom:4px}
+.ios img{border-radius:22.5%}
+.adaptive{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;margin-bottom:4px}
+.adaptive img{position:absolute;inset:-16.7%;width:133.4%;height:133.4%;max-width:none}
+.adaptive.squircle{border-radius:30%}
+.mono{background:#DCEFF7;border-radius:50%;display:grid;place-items:center;aspect-ratio:1;margin-bottom:4px}
+html[data-resolved="dark"] .mono{background:#123445}
+.mono img{width:100%;filter:invert(23%) sepia(60%) saturate(800%) hue-rotate(170deg)}
+html[data-resolved="dark"] .mono img{filter:invert(80%) sepia(30%) saturate(500%) hue-rotate(160deg)}
+.notif{background:#0B2533;border-radius:12px;display:grid;place-items:center;aspect-ratio:1;margin-bottom:4px}
+.notif img{width:40%}
+.small-test{display:flex;gap:14px;align-items:flex-end;margin-top:12px}
+.small-test img{border-radius:22.5%}
+.ills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ills .cell{background:var(--glass);border-radius:16px;padding:8px;border:1px solid var(--rim-edge)}
+.ills .cell svg{width:100%;height:auto;display:block}
+.ills .cap{font-size:11px;color:var(--text-2);text-align:center;margin-top:2px}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{font-size:10px;color:var(--text-2)}
+.sw i{display:block;height:36px;border-radius:10px;border:1px solid var(--rim-edge);margin-bottom:3px}
+.links a{color:var(--accent)}
+
+@media (max-width:440px){
+  .page{padding:12px 8px 40px}
+  .phone{height:780px;border-radius:44px;padding:8px}
+  .screen{border-radius:36px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ============ PHONE ============ -->
+  <div class="phone" aria-label="FlowPulse app prototype">
+    <div class="screen" id="screen">
+      <div class="caustic"><div class="orb-bg a"></div><div class="orb-bg b"></div><div class="orb-bg c"></div></div>
+      <div class="statusbar"><span class="num">9:41</span><div class="island"></div><span aria-hidden="true">●●● 100%</span></div>
+
+      <div class="scroll" id="scroll">
+
+        <!-- FLOW -->
+        <section data-view="flow">
+          <div class="hdr">
+            <div><div class="sub">Tuesday · 14:20</div><h1>Flow</h1></div>
+            <button class="icon-btn glass" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          </div>
+          <div class="center"><span class="state-chip glass" id="stateChip"><span class="dot"></span><span id="stateText">Deep focus · nudges paused</span></span></div>
+          <div class="orb-wrap">
+            <canvas id="orb" width="500" height="500" aria-hidden="true"></canvas>
+            <div class="orb-label"><div class="big num" id="orbPct">68%</div><div class="small" id="orbSub">ready</div></div>
+          </div>
+          <div class="banner glass strong" id="banner" role="status">
+            <h3 id="bannerTitle">Good moment for a break</h3>
+            <p id="bannerText">You just committed. Eyes and water are both due — one 25s break covers both.</p>
+            <div class="btn-row"><button class="btn primary" data-ritual="combo">Start 25s Gaze + Sip</button><button class="btn ghost" id="later">Later</button></div>
+          </div>
+          <div class="pills" id="pills"></div>
+          <div class="card glass">
+            <h3>Today</h3>
+            <div class="muted"><span class="num" id="protected">2h 47m</span> of focus protected · <span class="num" id="boundaries">4</span> breaks at good moments</div>
+          </div>
+        </section>
+
+        <!-- WATER -->
+        <section data-view="water" hidden>
+          <div class="hdr"><div><div class="sub">Paced for 09:00–18:00</div><h1>Water</h1></div></div>
+          <div class="water-top">
+            <div><div class="total num" id="total">1.25 L</div><div class="muted num" id="goalTxt">of 2.20 L goal</div></div>
+            <span class="pace glass ok" id="pace">On track</span>
+          </div>
+          <div class="vessel-wrap"><canvas id="vessel" width="440" height="540" aria-hidden="true"></canvas></div>
+          <div class="vessels">
+            <button class="vessel-btn glass" data-ml="100"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4c-2 3-5 6-5 9a5 5 0 0 0 10 0c0-3-3-6-5-9z"/></svg><b class="num">+100</b><span>Sip</span></button>
+            <button class="vessel-btn glass" data-ml="250"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4h12l-1.5 16h-9z"/><path d="M7 11c3-1 7 1 10 0"/></svg><b class="num">+250</b><span>Glass</span></button>
+            <button class="vessel-btn glass" data-ml="500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4v3l2 2v13a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V7l2-2z"/><path d="M8 12h8"/></svg><b class="num">+500</b><span>Bottle</span></button>
+          </div>
+          <button class="coffee glass" id="coffee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/></svg><div><b>Had a coffee?</b><div class="muted">Adds 150 ml to today's goal</div></div></button>
+          <div class="card glass strong">
+            <div class="setting"><div class="txt"><b>Bundle with eye breaks</b><span class="muted">One 25s break: look far + sip</span></div><button class="switch" role="switch" aria-checked="true" data-pref="combo" aria-label="Bundle with eye breaks"></button></div>
+            <div class="setting"><div class="txt"><b>Evening wind-down</b><span class="muted">No water nudges 2h before bed</span></div><button class="switch" role="switch" aria-checked="true" data-pref="windDown" aria-label="Evening wind-down"></button></div>
+          </div>
+          <div class="card glass strong"><h3>Today's log</h3><div id="logList"></div></div>
+        </section>
+
+        <!-- RITUALS -->
+        <section data-view="rituals" hidden>
+          <div class="hdr"><div><div class="sub">Eyes-free · screen dims</div><h1>Rituals</h1></div></div>
+          <div class="ill" data-ill="ritual-horizon"></div>
+          <div id="ritualList"></div>
+          <p class="fine">Suggestions, not medical advice.</p>
+        </section>
+
+        <!-- INSIGHTS -->
+        <section data-view="insights" hidden>
+          <div class="hdr"><div><div class="sub">This week · sample data</div><h1>Insights</h1></div></div>
+          <div class="stats">
+            <div class="stat glass"><div class="muted">Focus protected</div><div class="v num">18h 40m</div></div>
+            <div class="stat glass"><div class="muted">Breaks at good moments</div><div class="v num">82%</div></div>
+            <div class="stat glass wide">
+              <div class="muted" style="margin-bottom:6px">Water per day</div>
+              <div class="chart" id="chart" role="img" aria-label="Water per day this week"></div>
+            </div>
+          </div>
+          <div class="card glass"><h3>A pattern we noticed</h3><div class="muted">On days you drank 500 ml before noon, you had <b>30% fewer</b> eye-strain nudges in the afternoon.</div></div>
+          <div class="card glass"><h3>No streaks to lose</h3><div class="muted">Missed a day? Nothing breaks. Patterns matter, not perfect days.</div></div>
+        </section>
+
+        <!-- CONNECT -->
+        <section data-view="connect" hidden>
+          <div class="hdr"><div><div class="sub">Tier 2 · Git CLI</div><h1>Connect</h1></div></div>
+          <div class="ill" data-ill="connect"></div>
+          <div class="card glass strong" id="pairCard">
+            <h3>Pair your laptop</h3>
+            <div class="muted" style="margin-bottom:12px">Breaks will open when you commit or wait for a build.</div>
+            <div class="code-box">
+              <div class="qr"><canvas id="qr" width="25" height="25" aria-label="Pairing QR code"></canvas></div>
+              <div><div class="muted">Pairing code</div><div class="pair-code">7Q4K-29MX</div><div class="muted">Expires in 10 min</div></div>
+            </div>
+            <div class="term"><span class="p">$</span> npx flowpulse-cli pair 7Q4K-29MX</div>
+            <div class="wait" id="waitRow"><span class="spin"></span>Waiting for your laptop…</div>
+          </div>
+          <div class="card glass strong" id="pairedCard" hidden>
+            <h3 style="color:var(--boundary)">Connected</h3>
+            <div class="setting"><div class="txt"><b>MacBook Pro</b><span class="muted">git hooks active · last event: commit, just now</span></div></div>
+            <div class="setting"><div class="txt"><b>End-to-end encrypted</b><span class="muted">The relay only sees a random device token.</span></div></div>
+            <button class="btn ghost" id="unpair" style="margin-top:8px">Unpair</button>
+          </div>
+          <div class="soon-list">
+            <div class="muted" style="margin:6px 4px 8px">Coming later</div>
+            <div class="ritual glass"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></div><div class="t"><b>macOS menu-bar app</b><span class="muted">Local network, idle and mic detection</span></div></div>
+            <div class="ritual glass"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3 3 8l5 5M16 11l5 5-5 5"/></svg></div><div class="t"><b>VS Code & JetBrains</b><span class="muted">Test runs and debug sessions</span></div></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Dock -->
+      <nav class="dock glass" role="tablist" aria-label="Main">
+        <div class="dock-ind" id="dockInd"></div>
+        <button class="tab" role="tab" data-tab="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-2.5 3.5-6 7-6 11a6 6 0 0 0 12 0c0-4-3.5-7.5-6-11z"/><path d="M7 14h2.5l1.2-2.5 2 5 1.3-2.5H17"/></svg>Flow</button>
+        <button class="tab" role="tab" data-tab="water"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h14l-1.7 16H6.7z"/><path d="M6 11c3-1.2 9 1.2 12 0"/></svg>Water</button>
+        <button class="tab" role="tab" data-tab="rituals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Rituals</button>
+        <button class="tab" role="tab" data-tab="insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 20V11M12 20V5M18 20v-6"/></svg>Insights</button>
+        <button class="tab" role="tab" data-tab="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 5-5-5-5M12 19h8"/></svg>Connect</button>
+      </nav>
+
+      <div class="snack glass strong" id="snack" role="status"><span id="snackText">+250 ml logged</span><button id="undo">Undo</button></div>
+
+      <!-- Ritual player -->
+      <div class="player" id="player" role="dialog" aria-label="Ritual player">
+        <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(207,239,250,.12)" stroke-width="4"/><circle id="ringArc" cx="50" cy="50" r="45" fill="none" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="0"/></svg><div class="secs num" id="secs">25</div></div>
+        <h2 id="pTitle">Look far away</h2>
+        <p id="pText">Find something ~6 m away, like a window. Take a slow sip.</p>
+        <button class="btn" id="pEnd">End early</button>
+      </div>
+
+      <!-- Settings sheet -->
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet glass strong" id="sheet" role="dialog" aria-label="Appearance settings">
+        <div class="grab"></div>
+        <h3 style="margin:0 0 12px;font-size:20px">Appearance</h3>
+        <div class="seg" id="themeSeg"><button data-mode="system">System</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
+        <div style="margin-top:8px">
+          <div class="setting"><div class="txt"><b>Reduce transparency</b><span class="muted">Solid surfaces, no blur</span></div><button class="switch" role="switch" aria-checked="false" data-a11y="transparency" aria-label="Reduce transparency"></button></div>
+          <div class="setting"><div class="txt"><b>Reduce motion</b><span class="muted">No waves or bubbles</span></div><button class="switch" role="switch" aria-checked="false" data-a11y="motion" aria-label="Reduce motion"></button></div>
+          <div class="setting"><div class="txt"><b>Units</b></div><div class="seg" id="unitSeg" style="width:140px"><button data-unit="ml">ml</button><button data-unit="oz">oz</button></div></div>
+        </div>
+      </div>
+
+      <!-- Onboarding -->
+      <div class="onb" id="onb" style="background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom))">
+        <div class="ill" data-ill="onboarding"></div>
+        <h2>Work in flow.<br>Rest at the edges.</h2>
+        <p>FlowPulse stays quiet while you code and nudges you at natural breaks — after a commit, during a build, after a meeting.</p>
+        <div class="muted" style="margin:0 4px 6px">Your daily water goal</div>
+        <div class="goal-pick glass"><button id="goalMinus" aria-label="Lower goal">−</button><b class="num" id="goalVal" style="font-size:22px">2.00 L</b><button id="goalPlus" aria-label="Raise goal">+</button></div>
+        <button class="btn primary" id="start" style="width:100%">Get started</button>
+        <div class="fine">Suggestions only, not medical advice. You can change the goal anytime.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SIDE PANEL ============ -->
+  <aside class="side">
+    <div>
+      <h1>FlowPulse prototype</h1>
+      <p>Clickable Water-Glass prototype. Data is fake and nothing is saved.</p>
+    </div>
+    <div class="panel">
+      <h2>Theme</h2>
+      <div class="seg" id="sideThemeSeg"><button data-mode="system">System</button><button data-mode="light">Crystal Daylight</button><button data-mode="dark">Abyssal Glass</button></div>
+    </div>
+    <div class="panel">
+      <h2>Simulate laptop events</h2>
+      <div class="row">
+        <button class="chip-btn" data-sim="commit">git commit</button>
+        <button class="chip-btn" data-sim="build">Build started</button>
+        <button class="chip-btn" data-sim="meeting">Meeting starts</button>
+        <button class="chip-btn" data-sim="focus">Back to focus</button>
+        <button class="chip-btn" data-sim="onboarding">Show onboarding</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>App icon</h2>
+      <div class="icons">
+        <figure class="ios"><img src="../icons/icon-ios-light.svg" alt="iOS icon, default">iOS default</figure>
+        <figure class="ios"><img src="../icons/icon-ios-dark.svg" alt="iOS icon, dark">iOS dark</figure>
+        <figure class="ios"><img src="../icons/icon-ios-tinted.svg" alt="iOS icon, tinted">iOS tinted</figure>
+        <figure><div class="adaptive"><img src="../icons/android-background.svg" alt=""><img src="../icons/android-foreground.svg" alt="Android adaptive icon, circle mask"></div>Android circle</figure>
+        <figure><div class="adaptive squircle"><img src="../icons/android-background.svg" alt=""><img src="../icons/android-foreground.svg" alt="Android adaptive icon, squircle mask"></div>Android squircle</figure>
+        <figure><div class="mono"><img src="../icons/android-monochrome.svg" alt="Android themed icon"></div>Android themed</figure>
+        <figure><div class="notif"><img src="../icons/android-notification.svg" alt="Notification icon"></div>Notification</figure>
+      </div>
+      <div class="small-test" aria-label="Small size test">
+        <img src="../icons/icon-ios-light.svg" width="60" height="60" alt="60pt">
+        <img src="../icons/icon-ios-light.svg" width="40" height="40" alt="40pt">
+        <img src="../icons/icon-ios-light.svg" width="29" height="29" alt="29pt">
+        <img src="../icons/icon-ios-dark.svg" width="29" height="29" alt="29pt dark">
+        <span class="muted" style="font-size:12px">small-size check: 60 · 40 · 29 pt</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Illustrations (follow the theme)</h2>
+      <div class="ills">
+        <div class="cell"><div data-ill="onboarding"></div><div class="cap">Onboarding</div></div>
+        <div class="cell"><div data-ill="empty-water"></div><div class="cap">Empty state</div></div>
+        <div class="cell"><div data-ill="ritual-horizon"></div><div class="cap">Ritual</div></div>
+        <div class="cell"><div data-ill="connect"></div><div class="cap">Connect</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Color tokens (current theme)</h2>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="panel links">
+      <h2>Docs</h2>
+      <a href="../implementation_plan.md">implementation_plan.md</a> · <a href="../design-guide.md">design-guide.md</a> · <a href="../theme/WaterGlassTheme.kt">WaterGlassTheme.kt</a>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const mqDark = matchMedia('(prefers-color-scheme: dark)');
+const mqMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const store = { get(k,d){ try{ const v=localStorage.getItem('fp.'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem('fp.'+k,JSON.stringify(v));}catch(e){} } };
+
+/* ---------------- State (single source of truth) ---------------- */
+const S = {
+  tab:'flow', mode:store.get('mode','system'), unit:'ml',
+  reduceTransparency:false, reduceMotion:mqMotion.matches,
+  flow:'focus',                       // focus | boundary | meeting
+  debts:{eyes:.88, water:.86, wrists:.42, neck:.61},
+  goal:2000, coffee:0, logs:[{id:1,ml:250,t:'09:12',kind:'Glass'},{id:2,ml:500,t:'10:40',kind:'Bottle'},{id:3,ml:250,t:'12:05',kind:'Glass'},{id:4,ml:250,t:'13:30',kind:'Glass'}],
+  combo:true, windDown:true, paired:false, protectedMin:167, boundaries:4,
+};
+let nextId = 10;
+const logged = () => S.logs.reduce((a,l)=>a+l.ml,0);
+const totalGoal = () => S.goal + S.coffee;
+const fmt = ml => S.unit==='oz' ? (ml/29.5735).toFixed(ml>=1000?0:1)+' oz' : (ml>=1000||ml===0? (ml/1000).toFixed(2)+' L' : ml+' ml');
+const fmtL = ml => S.unit==='oz' ? Math.round(ml/29.5735)+' oz' : (ml/1000).toFixed(2)+' L';
+
+/* ---------------- Theme ---------------- */
+function resolvedDark(){ return S.mode==='dark' || (S.mode==='system' && mqDark.matches); }
+function applyTheme(){
+  if (S.mode==='system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.mode);
+  root.dataset.resolved = resolvedDark() ? 'dark' : 'light';
+  $$('#themeSeg button, #sideThemeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode===S.mode));
+  root.classList.toggle('no-transparency', S.reduceTransparency);
+  root.classList.toggle('no-motion', S.reduceMotion);
+  $$('[data-a11y]').forEach(b => b.setAttribute('aria-checked', b.dataset.a11y==='motion'?S.reduceMotion:S.reduceTransparency));
+  readColors(); renderSwatches();
+}
+mqDark.addEventListener('change', applyTheme);
+mqMotion.addEventListener('change', e => { S.reduceMotion = e.matches; applyTheme(); });
+$$('#themeSeg button, #sideThemeSeg button').forEach(b => b.onclick = () => { S.mode=b.dataset.mode; store.set('mode',S.mode); applyTheme(); });
+$$('[data-a11y]').forEach(b => b.onclick = () => { if (b.dataset.a11y==='motion') S.reduceMotion=!S.reduceMotion; else S.reduceTransparency=!S.reduceTransparency; applyTheme(); });
+$$('#unitSeg button').forEach(b => b.onclick = () => { S.unit=b.dataset.unit; renderAll(); });
+
+let C = {};
+function readColors(){
+  const cs = getComputedStyle(root);
+  ['--water-top','--water-bottom','--accent','--boundary','--text','--text-2','--rim-top','--glass','--track','--due','--shimmer'].forEach(k => C[k]=cs.getPropertyValue(k).trim());
+}
+function renderSwatches(){
+  const keys = ['--bg-top','--bg-bottom','--glass','--glass-solid','--text','--text-2','--accent','--boundary','--due','--water-top','--water-bottom','--rim-edge'];
+  const cs = getComputedStyle(root);
+  $('#swatches').innerHTML = keys.map(k => `<div class="sw"><i style="background:${cs.getPropertyValue(k)}"></i>${k.slice(2)}</div>`).join('');
+}
+
+/* ---------------- Tabs ---------------- */
+function setTab(t){
+  S.tab = t;
+  $$('[data-view]').forEach(v => v.hidden = v.dataset.view!==t);
+  $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab===t));
+  const btn = $(`.tab[data-tab="${t}"]`), ind = $('#dockInd');
+  ind.style.left = btn.offsetLeft+'px'; ind.style.width = btn.offsetWidth+'px';
+  $('#scroll').scrollTop = 0;
+}
+$$('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+/* ---------------- Flow ---------------- */
+const ICONS = {
+  eyes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c-2.5 3.5-6 7-6 11a6 6 0 0 0 12 0c0-4-3.5-7.5-6-11z"/></svg>',
+  wrists:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21v-5l-3-4V7a1.5 1.5 0 0 1 3 0v4M8 7V4.5a1.5 1.5 0 0 1 3 0V11M11 5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V14l-2 3v4"/></svg>',
+  neck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v5M7 21l1-6h8l1 6M8 11l4 2 4-2"/></svg>',
+};
+const NAMES = {eyes:'Eyes', water:'Water', wrists:'Wrists', neck:'Neck'};
+function status(d){ return d>=1 ? ['Due','due'] : d>=.75 ? ['Soon','soon'] : ['OK','']; }
+function renderFlow(){
+  $('#pills').innerHTML = Object.entries(S.debts).map(([k,d]) => {
+    const [label,cls] = status(d);
+    return `<div class="pill glass"><div class="pill-top">${ICONS[k]}${NAMES[k]}<span class="status ${cls}">${label}</span></div>
+      <div class="bar" role="progressbar" aria-label="${NAMES[k]} strain" aria-valuenow="${Math.round(Math.min(d,1)*100)}" aria-valuemin="0" aria-valuemax="100"><i class="${cls==='due'?'due':''}" style="width:${Math.min(d,1)*100}%"></i></div></div>`;
+  }).join('');
+  const ready = 1 - Object.values(S.debts).reduce((a,b)=>a+Math.min(b,1),0)/4;
+  orb.target = ready;
+  $('#orbPct').textContent = Math.round(ready*100)+'%';
+  const chip = $('#stateChip');
+  chip.className = 'state-chip glass ' + (S.flow==='boundary'?'boundary':S.flow==='meeting'?'meeting':'');
+  $('#stateText').textContent = S.flow==='boundary' ? 'Break open · good moment' : S.flow==='meeting' ? 'In a meeting · shield on' : 'Deep focus · nudges paused';
+  $('#orbSub').textContent = S.flow==='boundary' ? 'break open' : 'ready';
+  $('#banner').classList.toggle('show', S.flow==='boundary');
+  $('#protected').textContent = Math.floor(S.protectedMin/60)+'h '+(S.protectedMin%60)+'m';
+  $('#boundaries').textContent = S.boundaries;
+}
+let lastBoundary = 'commit';
+function simulate(ev){
+  if (ev==='onboarding'){ $('#onb').classList.add('show'); return; }
+  if (ev==='commit' || ev==='build'){
+    lastBoundary = ev;
+    S.flow='boundary'; orb.swell();
+    const both = S.combo && S.debts.eyes>=.85 && S.debts.water>=.85;
+    $('#bannerTitle').textContent = 'Good moment for a break';
+    $('#bannerText').textContent = (ev==='commit' ? 'You just committed. ' : 'Your build is running. ') +
+      (both ? 'Eyes and water are both due — one 25s break covers both.' : 'Your eyes could use a 20s rest.');
+    $('#banner .btn.primary').textContent = both ? 'Start 25s Gaze + Sip' : 'Start 20s Gaze';
+    $('#banner .btn.primary').dataset.ritual = both ? 'combo' : 'gaze';
+    haptic(); chime(660);
+    setTab('flow');
+  } else if (ev==='meeting'){ S.flow='meeting'; }
+  else { S.flow='focus'; }
+  renderFlow();
+}
+$$('[data-sim]').forEach(b => b.onclick = () => simulate(b.dataset.sim));
+$('#later').onclick = () => { S.flow='focus'; renderFlow(); };
+
+/* ---------------- Water ---------------- */
+let lastLog = null, snackTimer = 0;
+function logWater(ml, kind){
+  const now = new Date(); const t = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const entry = {id:nextId++, ml, t, kind}; S.logs.push(entry); lastLog = entry;
+  S.debts.water = Math.max(0, S.debts.water - ml/700);
+  vessel.splash(ml); haptic(); chime(880);
+  showSnack(`+${fmt(ml)} logged`, true);
+  renderAll();
+}
+function showSnack(text, undo){
+  $('#snackText').textContent = text; $('#undo').hidden = !undo;
+  $('#snack').classList.add('show'); clearTimeout(snackTimer);
+  snackTimer = setTimeout(() => $('#snack').classList.remove('show'), 4000);
+}
+$('#undo').onclick = () => {
+  if (!lastLog) return;
+  if (lastLog.coffee){ S.coffee -= 150; } else { S.logs = S.logs.filter(l => l.id!==lastLog.id); S.debts.water = Math.min(1.2, S.debts.water + lastLog.ml/700); }
+  lastLog = null; $('#snack').classList.remove('show'); renderAll();
+};
+$$('.vessel-btn').forEach(b => b.onclick = () => logWater(+b.dataset.ml, b.querySelector('span').textContent));
+$('#coffee').onclick = () => { S.coffee += 150; lastLog = {coffee:true}; showSnack('Goal +150 ml for coffee', true); renderAll(); };
+$$('[data-pref]').forEach(b => b.onclick = () => { S[b.dataset.pref] = !S[b.dataset.pref]; b.setAttribute('aria-checked', S[b.dataset.pref]); });
+function renderWater(){
+  const l = logged(), g = totalGoal();
+  $('#total').textContent = fmtL(l);
+  $('#goalTxt').textContent = `of ${fmtL(g)} goal` + (S.coffee ? ` (incl. +${S.coffee} ml coffee)` : '');
+  const expected = g * 0.58;               // 14:20 in a 09:00–18:00 day
+  const ok = l >= expected - 150;
+  const pace = $('#pace'); pace.className = 'pace glass ' + (ok?'ok':'behind'); pace.textContent = ok ? 'On track' : 'A little behind';
+  vessel.target = Math.min(1, l/g);
+  $('#logList').innerHTML = S.logs.slice().reverse().slice(0,5).map(x => `<div class="log"><span>${x.kind}</span><span class="num muted">${x.t} · ${fmt(x.ml)}</span></div>`).join('') || '<div class="muted">Nothing yet today.</div>';
+}
+
+/* ---------------- Rituals + player ---------------- */
+const RITUALS = {
+  combo:{name:'Gaze + Sip', dur:25, desc:'Look far away and drink a glass', tag:'Best at a commit', steps:[[0,'Look far away','Find something ~6 m away, like a window.'],[10,'Take a slow sip','Keep looking far while you drink.'],[20,'Blink slowly','Soft blinks. Almost done.']], icon:'eyes', logs:250},
+  gaze:{name:'20-20-20 Gaze', dur:20, desc:'Look 6 m away for 20 seconds', steps:[[0,'Look far away','Let your eyes relax on the horizon.'],[12,'Blink slowly','Soft, full blinks.']], icon:'eyes'},
+  wrist:{name:'Carpal Glide', dur:60, desc:'Gentle wrist and finger glides', steps:[[0,'Open your hands','Spread fingers wide, then relax.'],[20,'Circle your wrists','Slow circles, both directions.'],[40,'Prayer stretch','Palms together, lower gently.']], icon:'wrists'},
+  neck:{name:'Tech-Neck Opener', dur:45, desc:'Chin tucks and chest opener', steps:[[0,'Chin tucks','Slide your chin back. Hold. Release.'],[20,'Open your chest','Hands behind you, shoulders down.'],[35,'Look up gently','Slow, small movement.']], icon:'neck'},
+};
+function renderRituals(){
+  $('#ritualList').innerHTML = Object.entries(RITUALS).map(([k,r]) => `
+    <button class="ritual glass" data-ritual="${k}"><div class="ic">${ICONS[r.icon]}</div>
+    <div class="t">${r.tag?`<span class="tag">${r.tag}</span>`:''}<b>${r.name}</b><span class="muted">${r.desc}</span></div><span class="dur num">${r.dur}s</span></button>`).join('');
+}
+let playTimer = 0;
+function play(key){
+  const r = RITUALS[key]; let left = r.dur;
+  const p = $('#player'); p.classList.add('show');
+  const arc = $('#ringArc');
+  const tick = () => {
+    $('#secs').textContent = left;
+    arc.style.transition = S.reduceMotion ? 'none' : 'stroke-dashoffset 1s linear';
+    arc.style.strokeDashoffset = 283 * (1 - left/r.dur);
+    const step = r.steps.filter(s => r.dur-left >= s[0]).pop();
+    $('#pTitle').textContent = step[1]; $('#pText').textContent = step[2];
+    if (left<=0){ finish(key, true); return; }
+    left--; playTimer = setTimeout(tick, 1000);
+  };
+  arc.style.transition='none'; arc.style.strokeDashoffset = 0;
+  chime(523); tick();
+}
+function finish(key, done){
+  clearTimeout(playTimer); $('#player').classList.remove('show');
+  if (!done) return;
+  const r = RITUALS[key];
+  if (r.icon==='eyes') S.debts.eyes = .05;
+  if (r.icon==='wrists') S.debts.wrists = .05;
+  if (r.icon==='neck') S.debts.neck = .05;
+  S.boundaries++; S.flow='focus'; chime(784); haptic();
+  if (r.logs){ logWater(r.logs, 'Gaze + Sip'); showSnack(`Eyes rested · +${fmt(r.logs)} logged`, true); }
+  else showSnack(`${r.name} done. Nice.`, false);
+  renderAll();
+}
+let currentRitual = null;
+document.addEventListener('click', e => { const b = e.target.closest('[data-ritual]'); if (b){ currentRitual=b.dataset.ritual; play(currentRitual); } });
+$('#pEnd').onclick = () => finish(currentRitual, false);
+
+/* ---------------- Insights ---------------- */
+function renderInsights(){
+  const days = [['Mon',2100],['Tue',1750],['Wed',2300],['Thu',1500],['Fri',2050],['Sat',1200],['Today',logged()]];
+  const max = 2600, g = totalGoal();
+  $('#chart').innerHTML = `<div class="goal" style="bottom:${g/max*120+22}px"><span>goal</span></div>` +
+    days.map(([d,v],i) => `<div class="col"><div class="b ${i===6?'today':''}" style="height:${Math.max(4,v/max*120)}px" title="${d}: ${fmt(v)}"></div><span>${d}</span></div>`).join('');
+}
+
+/* ---------------- Connect ---------------- */
+function drawQR(){
+  const c = $('#qr'), x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,25,25); x.fillStyle='#0B2533';
+  let seed = 7; const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+  for (let i=0;i<25;i++) for (let j=0;j<25;j++) if (rnd()>.52) x.fillRect(i,j,1,1);
+  [[0,0],[18,0],[0,18]].forEach(([a,b]) => { x.fillStyle='#fff'; x.fillRect(a,b,7,7); x.fillStyle='#0B2533'; x.fillRect(a,b,7,7); x.fillStyle='#fff'; x.fillRect(a+1,b+1,5,5); x.fillStyle='#0B2533'; x.fillRect(a+2,b+2,3,3); });
+}
+let pairTimer = 0;
+function renderConnect(){
+  $('#pairCard').hidden = S.paired; $('#pairedCard').hidden = !S.paired;
+}
+function startPairWait(){ clearTimeout(pairTimer); pairTimer = setTimeout(() => { S.paired = true; renderConnect(); haptic(); chime(988); }, 4500); }
+$('#unpair').onclick = () => { S.paired=false; renderConnect(); startPairWait(); };
+
+/* ---------------- Settings sheet + onboarding ---------------- */
+const openSheet = v => { $('#sheet').classList.toggle('show', v); $('#scrim').classList.toggle('show', v); };
+$('#openSettings').onclick = () => openSheet(true);
+$('#scrim').onclick = () => openSheet(false);
+document.addEventListener('keydown', e => { if (e.key==='Escape'){ openSheet(false); if ($('#player').classList.contains('show')) finish(currentRitual,false); } });
+const showGoal = () => $('#goalVal').textContent = fmtL(S.goal);
+$('#goalMinus').onclick = () => { S.goal = Math.max(1000, S.goal-250); showGoal(); };
+$('#goalPlus').onclick = () => { S.goal = Math.min(4000, S.goal+250); showGoal(); };
+$('#start').onclick = () => { $('#onb').classList.remove('show'); store.set('onboarded', true); renderAll(); };
+if (!store.get('onboarded', false)) $('#onb').classList.add('show');
+
+/* ---------------- Feedback (haptics + chime) ---------------- */
+function haptic(){ try{ if (navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(12); }catch(e){} }
+let actx = null;
+function chime(freq){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type='sine'; o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(freq*1.5,t+.08);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.55);
+  }catch(e){}
+}
+
+/* ---------------- Liquid orb (dual-harmonic waves) ---------------- */
+function spring(){ return {x:0,v:0,target:0,step(dt,k=60,c=11){ this.v += ((this.target-this.x)*k - this.v*c)*dt; this.x += this.v*dt; }}; }
+const orb = (() => {
+  const cv = $('#orb'), x = cv.getContext('2d'), W = cv.width, R = W/2 - 8;
+  const lvl = spring(); lvl.x = .6; const amp = spring(); amp.x = amp.target = 1;
+  let t = 0;
+  return {
+    set target(v){ lvl.target = v; },
+    swell(){ amp.v += 9; },
+    frame(dt){
+      lvl.step(dt, 30, 9); amp.step(dt, 20, 4);
+      const speed = S.flow==='boundary' ? 1.6 : S.flow==='meeting' ? .3 : .6;
+      if (!S.reduceMotion) t += dt*speed;
+      x.clearRect(0,0,W,W);
+      x.save(); x.beginPath(); x.arc(W/2,W/2,R,0,Math.PI*2); x.clip();
+      // glass body
+      const gb = x.createRadialGradient(W*.35,W*.3,10,W/2,W/2,R); gb.addColorStop(0,'rgba(255,255,255,.35)'); gb.addColorStop(1,'rgba(255,255,255,.06)');
+      x.fillStyle = gb; x.fillRect(0,0,W,W);
+      const h = W/2 + R - lvl.x*2*R;
+      const A = (S.reduceMotion ? 0 : 1) * 9 * Math.max(.4, amp.x);
+      const wave = (phase, a1, a2, alpha, grad) => {
+        x.beginPath(); x.moveTo(0,W);
+        for (let px=0; px<=W; px+=4){
+          const y = h + a1*Math.sin(px*.018 + t*2.2 + phase) + a2*Math.cos(px*.031 - t*1.4 + phase);
+          x.lineTo(px,y);
+        }
+        x.lineTo(W,W); x.closePath(); x.globalAlpha = alpha; x.fillStyle = grad; x.fill(); x.globalAlpha = 1;
+      };
+      const g1 = x.createLinearGradient(0,h-20,0,W); g1.addColorStop(0,C['--water-top']); g1.addColorStop(1,C['--water-bottom']);
+      wave(1.7, A*.8, A*.5, .45, g1);
+      const g2 = x.createLinearGradient(0,h,0,W);
+      g2.addColorStop(0, S.flow==='boundary' ? C['--shimmer'] : C['--water-top']); g2.addColorStop(1,C['--water-bottom']);
+      wave(0, A, A*.6, .9, g2);
+      x.restore();
+      // rim + specular
+      x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(W/2,W/2,R,0,Math.PI*2); x.stroke();
+      x.lineWidth = 10; x.lineCap='round'; x.strokeStyle='rgba(255,255,255,.55)';
+      x.beginPath(); x.arc(W/2,W/2,R-22,Math.PI*1.12,Math.PI*1.38); x.stroke();
+      if (S.flow==='boundary'){ x.lineWidth=6; x.strokeStyle=C['--shimmer']; x.globalAlpha=.35+.25*Math.sin(t*3); x.beginPath(); x.arc(W/2,W/2,R+2,0,Math.PI*2); x.stroke(); x.globalAlpha=1; }
+    }
+  };
+})();
+
+/* ---------------- Glass vessel (spring level + bubbles) ---------------- */
+const vessel = (() => {
+  const cv = $('#vessel'), x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const lvl = spring(); lvl.x = .5; const amp = spring(); amp.x = amp.target = 1;
+  let t = 0, bubbles = [];
+  const top = 50, bot = H-30, tw = 300, bw = 230;
+  const path = () => { x.beginPath(); x.moveTo(W/2-tw/2, top); x.lineTo(W/2+tw/2, top); x.lineTo(W/2+bw/2, bot-26); x.quadraticCurveTo(W/2+bw/2-2, bot, W/2+bw/2-28, bot); x.lineTo(W/2-bw/2+28, bot); x.quadraticCurveTo(W/2-bw/2+2, bot, W/2-bw/2, bot-26); x.closePath(); };
+  return {
+    set target(v){ lvl.target = v; },
+    splash(ml){ amp.v += ml/12; if (!S.reduceMotion) for (let i=0;i<Math.min(28,ml/12);i++) bubbles.push({x:W/2+(Math.random()-.5)*bw*.8, y:bot-10-Math.random()*30, r:2+Math.random()*6, s:60+Math.random()*90, w:Math.random()*6}); },
+    frame(dt){
+      lvl.step(dt, 26, 7); amp.step(dt, 14, 3);
+      if (!S.reduceMotion) t += dt;
+      x.clearRect(0,0,W,H);
+      // glass body
+      path(); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill();
+      x.save(); path(); x.clip();
+      const h = bot - lvl.x*(bot-top-20);
+      const A = (S.reduceMotion?0:1) * 5 * Math.max(.5, amp.x);
+      x.beginPath(); x.moveTo(0,H);
+      for (let px=0; px<=W; px+=4) x.lineTo(px, h + A*Math.sin(px*.03 + t*2.4) + A*.6*Math.cos(px*.05 - t*1.7));
+      x.lineTo(W,H); x.closePath();
+      const g = x.createLinearGradient(0,h,0,bot); g.addColorStop(0,C['--water-top']); g.addColorStop(1,C['--water-bottom']);
+      x.globalAlpha=.88; x.fillStyle=g; x.fill(); x.globalAlpha=1;
+      // bubbles
+      bubbles = bubbles.filter(b => b.y > h+4);
+      bubbles.forEach(b => { b.y -= b.s*dt; b.x += Math.sin((b.y+b.w)*.05)*.4; x.beginPath(); x.arc(b.x,b.y,b.r,0,Math.PI*2); x.strokeStyle='rgba(255,255,255,.75)'; x.lineWidth=1.5; x.stroke(); });
+      // meniscus line
+      x.beginPath(); for (let px=0; px<=W; px+=4){ const y = h + A*Math.sin(px*.03 + t*2.4) + A*.6*Math.cos(px*.05 - t*1.7); px?x.lineTo(px,y):x.moveTo(px,y);} x.strokeStyle='rgba(255,255,255,.6)'; x.lineWidth=2; x.stroke();
+      x.restore();
+      // rim + highlights
+      path(); x.lineWidth=3; x.strokeStyle='rgba(255,255,255,.7)'; x.stroke();
+      x.beginPath(); x.ellipse(W/2, top, tw/2, 10, 0, 0, Math.PI*2); x.strokeStyle='rgba(255,255,255,.6)'; x.lineWidth=2; x.stroke();
+      x.lineCap='round'; x.lineWidth=8; x.strokeStyle='rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(W/2-tw/2+34, top+30); x.lineTo(W/2-bw/2+26, bot-60); x.stroke();
+    }
+  };
+})();
+
+/* ---------------- Loop (pauses when hidden = battery best practice) ---------------- */
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (!document.hidden){
+    if (S.tab==='flow') orb.frame(dt);
+    if (S.tab==='water') vessel.frame(dt);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- Illustrations: inline so they follow the theme ---------------- */
+const illCache = {};
+async function loadIll(name){
+  if (!illCache[name]) illCache[name] = fetch(`../illustrations/${name}.svg`).then(r => r.ok ? r.text() : '').catch(() => '');
+  return illCache[name];
+}
+$$('[data-ill]').forEach(async el => { const svg = await loadIll(el.dataset.ill); if (svg) el.innerHTML = svg; });
+
+/* ---------------- Boot ---------------- */
+function renderAll(){ renderFlow(); renderWater(); renderInsights(); renderConnect(); }
+applyTheme(); renderRituals(); drawQR(); renderAll(); showGoal();
+requestAnimationFrame(() => setTab('flow'));
+startPairWait();
+requestAnimationFrame(loop);
+window.addEventListener('resize', () => setTab(S.tab));
+})();
+</script>
+</body>
+</html>

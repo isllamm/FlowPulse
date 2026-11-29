@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-label="A laptop and a phone connected by a pulse line">
+<title>A laptop and a phone connected by a pulse line</title>
+<style>
+.fpi-sky{fill:var(--ill-sky,#DFF3FB)}.fpi-w{fill:var(--ill-water,#38BDF8)}.fpi-d{fill:var(--ill-water-deep,#0284C7)}
+.fpi-g{fill:var(--ill-glass,#FFFFFF);fill-opacity:var(--ill-glass-op,.65)}.fpi-a{fill:var(--ill-accent,#2DD4BF)}
+.fpi-gr{fill:var(--ill-ground,#BFE6F3)}.fpi-l{fill:none;stroke:var(--ill-line,#0B3B52);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fpi-ld{fill:none;stroke:var(--ill-line,#0B3B52);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 8}
+.fpi-hl{fill:none;stroke:#FFFFFF;stroke-opacity:.8;stroke-width:4;stroke-linecap:round}
+</style>
+
+<ellipse class="fpi-gr" cx="160" cy="194" rx="140" ry="12" opacity=".7"/>
+<rect class="fpi-g" x="26" y="70" width="128" height="84" rx="10"/>
+<rect class="fpi-l" x="26" y="70" width="128" height="84" rx="10"/>
+<path class="fpi-gr" d="M12 160 H168 L160 172 H20 Z"/>
+<path class="fpi-l" d="M12 160 H168 L160 172 H20 Z"/>
+<circle class="fpi-a" cx="60" cy="96" r="6"/><circle class="fpi-w" cx="60" cy="128" r="6"/>
+<path class="fpi-l" d="M60 102 V122"/><path class="fpi-l" d="M60 112 C80 112 88 104 96 96"/><circle class="fpi-w" cx="100" cy="94" r="6"/>
+<rect class="fpi-w" x="112" y="124" width="28" height="5" rx="2.5" opacity=".6"/>
+<rect class="fpi-g" x="230" y="44" width="70" height="132" rx="16"/>
+<rect class="fpi-l" x="230" y="44" width="70" height="132" rx="16"/>
+<path class="fpi-w" d="M265 84 C258 96 250 102 250 112 a15 15 0 0 0 30 0 C280 102 272 96 265 84 Z"/>
+<rect class="fpi-a" x="248" y="140" width="34" height="6" rx="3"/>
+<path class="fpi-l" d="M156 112 H178 L186 94 L198 132 L206 112 H226" stroke-width="3.5"/>
+<circle class="fpi-a" cx="156" cy="112" r="4"/><circle class="fpi-a" cx="226" cy="112" r="4"/>
+
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-label="An empty glass with one drop of water falling in">
+<title>An empty glass with one drop of water falling in</title>
+<style>
+.fpi-sky{fill:var(--ill-sky,#DFF3FB)}.fpi-w{fill:var(--ill-water,#38BDF8)}.fpi-d{fill:var(--ill-water-deep,#0284C7)}
+.fpi-g{fill:var(--ill-glass,#FFFFFF);fill-opacity:var(--ill-glass-op,.65)}.fpi-a{fill:var(--ill-accent,#2DD4BF)}
+.fpi-gr{fill:var(--ill-ground,#BFE6F3)}.fpi-l{fill:none;stroke:var(--ill-line,#0B3B52);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fpi-ld{fill:none;stroke:var(--ill-line,#0B3B52);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 8}
+.fpi-hl{fill:none;stroke:#FFFFFF;stroke-opacity:.8;stroke-width:4;stroke-linecap:round}
+</style>
+
+<ellipse class="fpi-gr" cx="160" cy="194" rx="96" ry="12" opacity=".8"/>
+<circle class="fpi-sky" cx="160" cy="112" r="88"/>
+<path class="fpi-g" d="M120 70 L200 70 L190 182 a8 8 0 0 1 -8 7 H138 a8 8 0 0 1 -8 -7 Z"/>
+<path class="fpi-w" d="M129 168 C146 164 160 172 176 168 C182 166.5 186 166 190.6 167.5 L190 182 a8 8 0 0 1 -8 7 H138 a8 8 0 0 1 -8 -7 Z" opacity=".75"/>
+<path class="fpi-l" d="M120 70 L200 70 L190 182 a8 8 0 0 1 -8 7 H138 a8 8 0 0 1 -8 -7 Z"/>
+<path class="fpi-hl" d="M134 82 L139 150"/>
+<path class="fpi-w" d="M160 16 C154 28 148 34 148 42 a12 12 0 0 0 24 0 C172 34 166 28 160 16 Z"/>
+<path class="fpi-hl" d="M154 40 a6 6 0 0 0 3 6" stroke-width="3"/>
+<path class="fpi-ld" d="M160 62 V112"/>
+<ellipse class="fpi-l" cx="160" cy="170" rx="14" ry="3" opacity=".5"/>
+<circle class="fpi-a" cx="232" cy="64" r="5"/><circle class="fpi-w" cx="90" cy="96" r="4" opacity=".7"/>
+
+</svg>

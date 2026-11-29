@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <title>FlowPulse notification</title>
+  <defs><mask id="nm"><rect width="1024" height="1024" fill="#fff"/><path d="M262 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L762 604" fill="none" stroke="#000" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+  <g transform="translate(-2.75 -2.83) scale(0.0288)"><path d="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" fill="#FFFFFF" mask="url(#nm)"/></g>
+</svg>

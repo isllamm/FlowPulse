@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>FlowPulse monochrome</title>
+  <g transform="translate(11.2 10.95) scale(0.0836)">
+    <defs><clipPath id="mc"><path d="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z"/></clipPath>
+    <mask id="mm"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/><path d="M262 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L762 604" fill="none" stroke="#000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+    <g clip-path="url(#mc)"><path d="M220 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L804 604 L804 900 L220 900 Z" fill="#000" mask="url(#mm)"/></g>
+    <path d="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" fill="none" stroke="#000" stroke-width="44"/>
+  </g>
+</svg>

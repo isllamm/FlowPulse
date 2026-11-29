@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>FlowPulse adaptive foreground</title>
+  <g transform="translate(11.2 10.95) scale(0.0836)">
+  <defs>
+    <linearGradient id="fw" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E0F7FF"/><stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <clipPath id="fc"><path d="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z"/></clipPath>
+  </defs>
+  <path d="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" fill="#FFFFFF" fill-opacity="0.2"/>
+  <g clip-path="url(#fc)">
+    <path d="M220 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L804 604 L804 900 L220 900 Z" fill="url(#fw)"/>
+    <path d="M262 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L762 604" fill="none" stroke="#0369A1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="612" cy="730" r="20" fill="#0369A1" fill-opacity="0.4"/>
+    <circle cx="660" cy="672" r="12" fill="#0369A1" fill-opacity="0.4"/>
+    <circle cx="440" cy="770" r="14" fill="#0369A1" fill-opacity="0.4"/>
+  </g>
+  <path d="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="16"/>
+  <path d="M352 590 C340 500 372 410 440 330" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="28" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-label="An eye resting on a far horizon through a window">
+<title>An eye resting on a far horizon through a window</title>
+<style>
+.fpi-sky{fill:var(--ill-sky,#DFF3FB)}.fpi-w{fill:var(--ill-water,#38BDF8)}.fpi-d{fill:var(--ill-water-deep,#0284C7)}
+.fpi-g{fill:var(--ill-glass,#FFFFFF);fill-opacity:var(--ill-glass-op,.65)}.fpi-a{fill:var(--ill-accent,#2DD4BF)}
+.fpi-gr{fill:var(--ill-ground,#BFE6F3)}.fpi-l{fill:none;stroke:var(--ill-line,#0B3B52);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fpi-ld{fill:none;stroke:var(--ill-line,#0B3B52);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 8}
+.fpi-hl{fill:none;stroke:#FFFFFF;stroke-opacity:.8;stroke-width:4;stroke-linecap:round}
+</style>
+
+<rect class="fpi-sky" x="20" y="14" width="280" height="150" rx="22"/>
+<circle class="fpi-a" cx="226" cy="74" r="18" opacity=".9"/>
+<path class="fpi-w" d="M20 118 C70 92 110 96 150 108 C190 120 240 96 300 104 V142 a22 22 0 0 1 -22 22 H42 a22 22 0 0 1 -22 -22 Z" opacity=".5"/>
+<path class="fpi-d" d="M20 134 C80 120 130 128 180 136 C230 144 270 128 300 126 V142 a22 22 0 0 1 -22 22 H42 a22 22 0 0 1 -22 -22 Z" opacity=".55"/>
+<rect class="fpi-l" x="20" y="14" width="280" height="150" rx="22"/>
+<path class="fpi-ld" d="M104 168 C140 140 180 110 214 84"/>
+<g transform="translate(78 178)">
+  <path class="fpi-g" d="M-34 0 C-18 -20 18 -20 34 0 C18 20 -18 20 -34 0 Z"/>
+  <path class="fpi-l" d="M-34 0 C-18 -20 18 -20 34 0 C18 20 -18 20 -34 0 Z"/>
+  <circle class="fpi-d" cx="6" cy="-3" r="10"/>
+  <circle cx="9" cy="-6" r="3" fill="#FFFFFF"/>
+</g>
+
+</svg>
