@@ -125,3 +125,8 @@ class FakeHealthGateway : HealthSyncGateway {
     val written = mutableListOf<HydrationLog>()
     override suspend fun writeWater(log: HydrationLog): Result<Unit> { written += log; return Result.success(Unit) }
 }
+
+class RecordingGlanceSurface : app.flowpulse.core.domain.port.GlanceSurface {
+    val published = mutableListOf<app.flowpulse.core.domain.model.GlanceSnapshot>()
+    override fun publish(snapshot: app.flowpulse.core.domain.model.GlanceSnapshot) { published += snapshot }
+}

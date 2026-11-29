@@ -9,8 +9,10 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
-            // Live Activity / widget code in Swift will call domain use cases directly.
+            // Swift implements GlanceSurface and reads GlanceSnapshot, both from core:domain.
             export(projects.core.domain)
+            // Live Activity buttons call suspend functions off the main thread.
+            binaryOption("objcExportSuspendFunctionLaunchThreadRestriction", "none")
         }
     }
 

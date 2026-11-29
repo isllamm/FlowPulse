@@ -1,0 +1,20 @@
+package app.flowpulse.core.domain.model
+
+public enum class GlanceFlow { Focus, BreakOpen, Meeting }
+
+/**
+ * What the Lock Screen, Dynamic Island, widgets and the Android notification show.
+ * Plain types only, so it maps 1:1 to Swift (Live Activity ContentState) and Glance.
+ */
+public data class GlanceSnapshot(
+    val waterMl: Int,
+    val goalMl: Int,
+    val flow: GlanceFlow,
+    /** Highest strain, 0..100, rounded to 5 so the Lock Screen is not updated every tick. */
+    val strainPercent: Int,
+    val dueKind: StrainKind?,
+    /** Live Activity / ongoing notification visible? (setting on + onboarded + inside work hours) */
+    val showOnLockScreen: Boolean,
+    /** End of today's work hours; Live Activity stale date. */
+    val workEndEpochMs: Long,
+)

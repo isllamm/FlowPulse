@@ -18,6 +18,7 @@ public sealed interface AppIntent {
     public data class SetReduceTransparency(val on: Boolean) : AppIntent
     public data class SetReduceMotion(val on: Boolean) : AppIntent
     public data class FinishOnboarding(val dailyGoal: Milliliters) : AppIntent
+    public data class SetLockScreenGlance(val on: Boolean) : AppIntent
 }
 
 /**
@@ -38,6 +39,7 @@ public class AppStore(
                 is AppIntent.SetTheme -> update { it.copy(themeMode = intent.mode) }
                 is AppIntent.SetReduceTransparency -> update { it.copy(reduceTransparency = intent.on) }
                 is AppIntent.SetReduceMotion -> update { it.copy(reduceMotion = intent.on) }
+                is AppIntent.SetLockScreenGlance -> update { it.copy(lockScreenGlance = intent.on) }
                 is AppIntent.FinishOnboarding -> {
                     updateHydration { it.copy(dailyGoal = intent.dailyGoal) }
                     update { it.copy(onboardingDone = true) }

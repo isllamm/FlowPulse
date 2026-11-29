@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: one color, no gradients (docs/design-guide.md §6). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-2.75" android:translateY="-2.83" android:scaleX="0.0288" android:scaleY="0.0288">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" />
+        <path android:strokeColor="#FF000000" android:strokeWidth="60" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M262 604 L404 604 L470 526 L522 690 L560 604 L762 604" />
+    </group>
+</vector>

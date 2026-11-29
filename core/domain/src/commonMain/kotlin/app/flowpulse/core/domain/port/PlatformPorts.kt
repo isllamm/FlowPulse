@@ -1,5 +1,6 @@
 package app.flowpulse.core.domain.port
 
+import app.flowpulse.core.domain.model.GlanceSnapshot
 import app.flowpulse.core.domain.model.HydrationLog
 import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.WorkstationSignal
@@ -49,4 +50,13 @@ public interface TimeSource {
             override fun zone(): TimeZone = TimeZone.currentSystemDefault()
         }
     }
+}
+
+/**
+ * A place outside the app that shows a [GlanceSnapshot]: iOS Live Activity + widgets,
+ * Android Glance widget, Android Lock Screen notification. OCP: add a surface, not an if.
+ * Non-suspend so Swift can implement it directly. Implementations must never throw.
+ */
+public interface GlanceSurface {
+    public fun publish(snapshot: GlanceSnapshot)
 }

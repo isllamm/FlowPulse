@@ -24,6 +24,16 @@ import app.flowpulse.feature.flowsession.flowFeatureModule
 import app.flowpulse.feature.hydration.hydrationFeatureModule
 import app.flowpulse.feature.insights.insightsFeatureModule
 import app.flowpulse.feature.rituals.ritualsFeatureModule
+import app.flowpulse.core.domain.port.GlanceSurface
+import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
+import app.flowpulse.core.domain.usecase.ObserveGlanceSnapshotUseCase
+import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.koin.core.qualifier.named
+import org.koin.mp.KoinPlatform
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -38,7 +48,11 @@ public val useCaseModule: Module = module {
     factory { CalculateStrainUseCase(get()) }
     factory { ObserveStrainUseCase(get(), get(), get()) }
     factory { app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase(get(), get()) }
-    factory { ObserveFlowStateUseCase(getAll<app.flowpulse.core.domain.port.FlowSignalSource>().toSet()) }
+    // single + app scope: one shared flow state for screens, widgets and the Lock Screen
+    single { ObserveFlowStateUseCase(getAll<app.flowpulse.core.domain.port.FlowSignalSource>().toSet(), get(AppScope)) }
+    factoryOf(::ObserveGlanceSnapshotUseCase)
+    factory { SyncGlanceSurfacesUseCase(get(), getAll<GlanceSurface>().toSet()) }
+    factory { LogWaterFromGlanceUseCase(get(), get(), getAll<GlanceSurface>().toSet()) }
     factoryOf(::EvaluateBoundaryUseCase)
     factoryOf(::SendSignalUseCase)
     factoryOf(::LogWaterUseCase)
@@ -53,7 +67,13 @@ public val useCaseModule: Module = module {
     factoryOf(::UpdateAppearanceUseCase)
 }
 
-internal val appShellModule: Module = module { viewModelOf(::AppStore) }
+/** Lives as long as the process: Lock Screen sync and shared flow state. */
+public val AppScope: org.koin.core.qualifier.Qualifier = named("appScope")
+
+internal val appShellModule: Module = module {
+    single<CoroutineScope>(AppScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+    viewModelOf(::AppStore)
+}
 
 public val appModules: List<Module> = listOf(
     dataModule, platformModule, healthModule, useCaseModule, appShellModule,
@@ -63,4 +83,20 @@ public val appModules: List<Module> = listOf(
 public fun initKoin(config: KoinAppDeclaration = {}): KoinApplication = startKoin {
     config()
     modules(appModules)
+}
+
+private var glanceSyncStarted = false
+
+/**
+ * Keeps the Live Activity, widgets and Lock Screen notification in sync with the database.
+ * Call once after [initKoin] (Android Application / iOS app start). Safe to call twice.
+ */
+public fun startGlanceSync() {
+    if (glanceSyncStarted) return
+    glanceSyncStarted = true
+    val koin = KoinPlatform.getKoin()
+    // Resolve the graph (database, DataStore) off the main thread: keeps app start fast.
+    koin.get<CoroutineScope>(AppScope).launch {
+        koin.get<SyncGlanceSurfacesUseCase>()().collect { }
+    }
 }

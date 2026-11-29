@@ -117,6 +117,17 @@ private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs
         restoreState = true
     }
 
+    // Links from the Lock Screen / widgets / notification
+    val link by DeepLinks.pending.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(link) {
+        when (val l = link) {
+            is DeepLink.OpenRitual -> go(RitualsDest(l.kind.name, null))
+            DeepLink.OpenWater -> go(WaterDest)
+            null -> return@LaunchedEffect
+        }
+        DeepLinks.consume()
+    }
+
     CompositionLocalProvider(LocalHazeState provides haze) {
         Box(Modifier.fillMaxSize()) {
             CausticBackdrop(Modifier.hazeSource(haze))
@@ -200,6 +211,7 @@ private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.Appearance
         Column {
             SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
             SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) }, showDivider = true)
+            SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
         }
     }
 }

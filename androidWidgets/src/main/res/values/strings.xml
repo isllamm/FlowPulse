@@ -1,0 +1,13 @@
+<resources>
+    <string name="widget_name">FlowPulse water</string>
+    <string name="widget_description">Today\'s water and focus, with a one-tap +250 ml.</string>
+    <string name="channel_name">Lock Screen glance</string>
+    <string name="channel_description">Water and focus during work hours. Silent.</string>
+    <string name="action_log_water">+250 ml</string>
+    <string name="action_start_break">25s Gaze + Sip</string>
+    <string name="flow_focus">Deep focus · nudges paused</string>
+    <string name="flow_break">Break open · good moment</string>
+    <string name="flow_meeting">In a meeting · shield on</string>
+    <string name="water_of_goal">Water %1$s of %2$s</string>
+    <string name="due_suffix">%1$s due</string>
+</resources>

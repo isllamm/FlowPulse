@@ -7,4 +7,6 @@ public data class AppearancePrefs(
     val reduceTransparency: Boolean = false,
     val reduceMotion: Boolean = false,
     val onboardingDone: Boolean = false,
+    /** Live Activity / Lock Screen notification during work hours (plan §7). */
+    val lockScreenGlance: Boolean = true,
 )

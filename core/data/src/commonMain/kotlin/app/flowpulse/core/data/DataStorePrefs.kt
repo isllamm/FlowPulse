@@ -52,6 +52,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
                 p[REDUCE_TRANSPARENCY] = next.reduceTransparency
                 p[REDUCE_MOTION] = next.reduceMotion
                 p[ONBOARDING_DONE] = next.onboardingDone
+                p[LOCK_SCREEN_GLANCE] = next.lockScreenGlance
             }
         }
     }
@@ -73,6 +74,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         reduceTransparency = this[REDUCE_TRANSPARENCY] ?: false,
         reduceMotion = this[REDUCE_MOTION] ?: false,
         onboardingDone = this[ONBOARDING_DONE] ?: false,
+        lockScreenGlance = this[LOCK_SCREEN_GLANCE] ?: true,
     )
 
     private companion object {
@@ -86,5 +88,6 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         val REDUCE_TRANSPARENCY = booleanPreferencesKey("appearance.reduce_transparency")
         val REDUCE_MOTION = booleanPreferencesKey("appearance.reduce_motion")
         val ONBOARDING_DONE = booleanPreferencesKey("app.onboarding_done")
+        val LOCK_SCREEN_GLANCE = booleanPreferencesKey("app.lock_screen_glance")
     }
 }

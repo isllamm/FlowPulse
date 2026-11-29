@@ -21,7 +21,8 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "W
 | `feature:*` | One MVI slice per screen: Flow, Water, Rituals, Insights, Connect |
 | `shared` | App shell (navigation, DI, settings) + iOS umbrella framework `Shared` |
 | `androidApp` | Android entry point and launcher icon |
-| `iosApp` | Xcode project (SwiftUI host) |
+| `androidWidgets` | Glance home widget + silent Lock Screen notification (Android) |
+| `iosApp` | Xcode project: SwiftUI host, `FlowPulseWidgets` extension (Live Activity, Dynamic Island, widget) |
 | `konsist-tests` | Architecture rules (domain purity, no data in features, use case shape, immutable UI state) |
 | `build-logic` | Convention plugins: `flowpulse.kmp.library`, `.compose`, `.feature` |
 
@@ -32,6 +33,22 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "W
 open iosApp/iosApp.xcodeproj               # iOS 17+, run the iosApp scheme
 ./gradlew jvmTest :konsist-tests:test       # all unit + architecture tests
 ```
+
+## Lock Screen and widgets (phase 4)
+
+One snapshot (`GlanceSnapshot`, `core:domain`) feeds every surface through the `GlanceSurface` port:
+
+| Surface | Shows | Buttons |
+|---|---|---|
+| iOS Live Activity + Dynamic Island | Flow state, strain, `0.75 / 2.00 L` | `+250 ml` (`LiveActivityIntent`, runs in the app process), `25s Gaze + Sip` (deep link) |
+| iOS widget (Home + Lock Screen) | Water, flow state | `+250 ml` |
+| Android Glance widget | Water, flow state | `+250 ml` |
+| Android notification (silent, ongoing) | Flow state, water, what is due | `+250 ml`, `25s Gaze + Sip` |
+
+- Shown automatically during work hours (09:00–18:00 by default). Settings → *Lock Screen glance* turns it off.
+- Deep links: `flowpulse://ritual/GazeAndSip`, `flowpulse://water`.
+- iOS uses App Group `group.app.flowpulse`. To run on a real iPhone, set your team in Xcode for both targets (`iosApp`, `FlowPulseWidgets`).
+- iOS ends a Live Activity after 8 hours; opening the app starts a new one.
 
 ## Rules of the road
 

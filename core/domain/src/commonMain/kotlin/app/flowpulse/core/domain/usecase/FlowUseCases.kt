@@ -11,7 +11,11 @@ import app.flowpulse.core.domain.model.WorkstationSignal
 import app.flowpulse.core.domain.model.debt
 import app.flowpulse.core.domain.port.FlowSignalSource
 import app.flowpulse.core.domain.port.SignalSink
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.scan
@@ -20,12 +24,23 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-/** Merges every connector into one flow state. */
-public class ObserveFlowStateUseCase(private val sources: Set<FlowSignalSource>) {
-    public operator fun invoke(): Flow<FlowState> =
+/**
+ * Merges every connector into one flow state.
+ * With an app-wide [scope] the state is shared, so the Lock Screen, widgets and screens
+ * all see the same current state (not a fresh "Focus" per subscriber).
+ */
+public class ObserveFlowStateUseCase(
+    private val sources: Set<FlowSignalSource>,
+    scope: CoroutineScope? = null,
+) {
+    private fun cold(): Flow<FlowState> =
         sources.map { it.signals() }.merge()
             .scan<WorkstationSignal, FlowState>(FlowState.Focus) { state, signal -> reduceFlow(state, signal) }
             .distinctUntilChanged()
+
+    private val shared: StateFlow<FlowState>? = scope?.let { cold().stateIn(it, SharingStarted.Eagerly, FlowState.Focus) }
+
+    public operator fun invoke(): Flow<FlowState> = shared ?: cold()
 }
 
 internal fun reduceFlow(state: FlowState, signal: WorkstationSignal): FlowState = when (signal) {
