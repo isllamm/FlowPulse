@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -24,6 +26,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +42,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import app.flowpulse.core.designsystem.FlowPulseIcons
 import app.flowpulse.core.designsystem.LocalHazeState
 import app.flowpulse.core.designsystem.ThemeChoice
@@ -57,6 +59,7 @@ import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.AppLanguage
 import app.flowpulse.core.domain.model.ThemeMode
 import app.flowpulse.core.designsystem.AppLanguageProvider
+import app.flowpulse.core.designsystem.CollectEffects
 import app.flowpulse.feature.connector.ConnectorRoute
 import app.flowpulse.feature.flowsession.FlowRoute
 import app.flowpulse.feature.hydration.HydrationRoute
@@ -67,15 +70,20 @@ import app.flowpulse.shared.resources.*
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 // Type-safe routes
 @Serializable internal data object FlowDest
 @Serializable internal data object WaterDest
-@Serializable internal data class RitualsDest(val start: String? = null, val trigger: String? = null)
+@Serializable internal data object RitualsDest
 @Serializable internal data object InsightsDest
 @Serializable internal data object ConnectDest
+
+@Immutable
+private data class PendingRitual(val kind: RitualKind, val trigger: Boundary?)
 
 @Composable
 public fun App(store: AppStore = koinViewModel()) {
@@ -91,7 +99,7 @@ public fun App(store: AppStore = koinViewModel()) {
             when {
                 loaded == null -> CausticBackdrop() // preferences loading: calm background only
                 !appearance.onboardingDone -> OnboardingScreen { goal -> store.onIntent(AppIntent.FinishOnboarding(goal)) }
-                else -> AppShell(appearance, store::onIntent)
+                else -> AppShell(appearance, store.effects, store::onIntent)
             }
         }
     }
@@ -99,11 +107,25 @@ public fun App(store: AppStore = koinViewModel()) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs, onIntent: (AppIntent) -> Unit) {
+private fun AppShell(
+    appearance: app.flowpulse.core.domain.model.AppearancePrefs,
+    effects: kotlinx.coroutines.flow.Flow<AppEffect>,
+    onIntent: (AppIntent) -> Unit,
+) {
     val nav = rememberNavController()
     val haze = rememberHazeState()
     val snackbar = remember { SnackbarHostState() }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var settingsNotice by remember { mutableStateOf<String?>(null) }
+    var pendingRitual by remember { mutableStateOf<PendingRitual?>(null) }
+    val env = rememberResourceEnvironment()
+    CollectEffects(effects) { effect ->
+        settingsNotice = when (effect) {
+            AppEffect.CalendarPermissionDenied -> getString(env, Res.string.calendar_denied)
+            AppEffect.HealthUnavailable -> getString(env, Res.string.health_unavailable)
+            AppEffect.HealthPermissionDenied -> getString(env, Res.string.health_denied)
+        }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
     val selected = when {
@@ -126,7 +148,10 @@ private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs
     val link by DeepLinks.pending.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(link) {
         when (val l = link) {
-            is DeepLink.OpenRitual -> go(RitualsDest(l.kind.name, null))
+            is DeepLink.OpenRitual -> {
+                pendingRitual = PendingRitual(l.kind, null)
+                go(RitualsDest)
+            }
             DeepLink.OpenWater -> go(WaterDest)
             null -> return@LaunchedEffect
         }
@@ -138,15 +163,26 @@ private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs
             CausticBackdrop(Modifier.hazeSource(haze))
             NavHost(nav, startDestination = FlowDest) {
                 composable<FlowDest> {
-                    FlowRoute(content, onOpenRitual = { kind, trigger -> go(RitualsDest(kind.name, trigger?.name)) }, onOpenSettings = { showSettings = true })
+                    FlowRoute(
+                        content,
+                        onOpenRitual = { kind, trigger ->
+                            pendingRitual = PendingRitual(kind, trigger)
+                            go(RitualsDest)
+                        },
+                        onOpenSettings = {
+                            settingsNotice = null
+                            showSettings = true
+                        },
+                    )
                 }
                 composable<WaterDest> { HydrationRoute(snackbar, content) }
-                composable<RitualsDest> { e ->
-                    val args = e.toRoute<RitualsDest>()
+                composable<RitualsDest> {
                     RitualsRoute(
-                        snackbar, content,
-                        autoStart = args.start?.let { s -> RitualKind.entries.firstOrNull { it.name == s } },
-                        trigger = args.trigger?.let { s -> Boundary.entries.firstOrNull { it.name == s } },
+                        snackbar = snackbar,
+                        contentPadding = content,
+                        autoStart = pendingRitual?.kind,
+                        trigger = pendingRitual?.trigger,
+                        onAutoStartConsumed = { pendingRitual = null },
                     )
                 }
                 composable<InsightsDest> { InsightsRoute(content) }
@@ -163,7 +199,7 @@ private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs
                         DockItem(stringResource(Res.string.tab_connect), FlowPulseIcons.Connect),
                     ),
                     selected = selected,
-                    onSelect = { i -> go(listOf(FlowDest, WaterDest, RitualsDest(), InsightsDest, ConnectDest)[i]) },
+                    onSelect = { i -> go(listOf(FlowDest, WaterDest, RitualsDest, InsightsDest, ConnectDest)[i]) },
                 )
             }
         }
@@ -171,12 +207,22 @@ private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs
 
     if (showSettings) {
         ModalBottomSheet(
-            onDismissRequest = { showSettings = false },
+            onDismissRequest = {
+                settingsNotice = null
+                showSettings = false
+            },
             containerColor = WaterGlass.colors.glassSolid,
             shape = WaterGlassShapes.sheet,
             dragHandle = { androidx.compose.foundation.layout.Box(Modifier.padding(top = 12.dp, bottom = 14.dp).size(40.dp, 5.dp).clip(WaterGlassShapes.pill).background(WaterGlass.colors.track)) },
         ) {
-            SettingsSheet(appearance, onIntent)
+            SettingsSheet(
+                appearance = appearance,
+                notice = settingsNotice,
+                onIntent = {
+                    settingsNotice = null
+                    onIntent(it)
+                },
+            )
         }
     }
 }
@@ -200,9 +246,16 @@ private fun GlassSnackbar(data: androidx.compose.material3.SnackbarData) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.AppearancePrefs, onIntent: (AppIntent) -> Unit) {
+private fun SettingsSheet(
+    appearance: app.flowpulse.core.domain.model.AppearancePrefs,
+    notice: String?,
+    onIntent: (AppIntent) -> Unit,
+) {
     val c = WaterGlass.colors
-    Column(Modifier.padding(horizontal = WaterGlassSpacing.screenMargin).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m)) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = WaterGlassSpacing.screenMargin).padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
+    ) {
         Text(stringResource(Res.string.language), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
         GlassSegmented(
             options = listOf(
@@ -222,11 +275,16 @@ private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.Appearance
             selected = appearance.themeMode,
             onSelect = { onIntent(AppIntent.SetTheme(it)) },
         )
+        if (notice != null) {
+            Text(notice, style = MaterialTheme.typography.bodyMedium, color = c.due)
+        }
         Column {
             SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
             SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) }, showDivider = true)
             SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
             SwitchRow(stringResource(Res.string.break_nudges), stringResource(Res.string.break_nudges_sub), appearance.breakNudges, { onIntent(AppIntent.SetBreakNudges(it)) }, showDivider = true)
+            SwitchRow(stringResource(Res.string.calendar_shield), stringResource(Res.string.calendar_shield_sub), appearance.calendarShield, { onIntent(AppIntent.SetCalendarShield(it)) }, showDivider = true)
+            SwitchRow(stringResource(Res.string.health_sync), stringResource(Res.string.health_sync_sub), appearance.healthSync, { onIntent(AppIntent.SetHealthSync(it)) }, showDivider = true)
         }
     }
 }

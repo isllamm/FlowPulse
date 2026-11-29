@@ -1,18 +1,22 @@
 package app.flowpulse.core.domain.usecase
 
+import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.model.HydrationPrefs
 import app.flowpulse.core.domain.model.NudgeKind
 import app.flowpulse.core.domain.model.PlannedNudge
 import app.flowpulse.core.domain.model.ReliefHistory
 import app.flowpulse.core.domain.model.StrainSettings
 import app.flowpulse.core.domain.port.AppearanceReader
+import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.HydrationPrefsReader
 import app.flowpulse.core.domain.port.NudgeScheduler
 import app.flowpulse.core.domain.port.ReliefHistoryReader
 import app.flowpulse.core.domain.port.TimeSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.TimeZone
@@ -26,10 +30,11 @@ import kotlin.time.Instant
 /**
  * Plans today's "break due" nudges for when the app is closed. Pure: same input, same output.
  *
- * Rules (agreed for phase 4b):
+ * Rules (phase 4b + phase 5 calendar shield):
  * - A nudge fires when a strain reaches 100% (eyes 20 min, water 45, wrists 50, neck 40).
  * - Once per strain: only the next due time, re-planned whenever you take a break or log water.
  * - Already overdue at planning time -> in [OVERDUE_LEAD] (you just used the app).
+ * - Busy calendar meetings defer due nudges to the end of the meeting (natural boundary).
  * - Eyes + water due within [COMBO_WINDOW] and bundling on -> one Gaze + Sip nudge.
  * - At least [MIN_SPACING] between nudges. Work hours only. No water nudges in the evening wind-down.
  */
@@ -41,6 +46,7 @@ public class PlanNudgesUseCase {
         zone: TimeZone,
         enabled: Boolean,
         settings: StrainSettings = StrainSettings(),
+        meetings: List<CalendarMeeting> = emptyList(),
     ): List<PlannedNudge> {
         if (!enabled) return emptyList()
         val today = now.toLocalDateTime(zone).date
@@ -48,12 +54,13 @@ public class PlanNudgesUseCase {
         val workEnd = today.atTime(prefs.workEnd).toInstant(zone)
         if (now >= workEnd) return emptyList()
 
+        val sortedMeetings = meetings.sortedBy { it.start }
         val due = DueClock(now, history.sessionStart, workStart)
         val candidates = mutableListOf(
-            Candidate(NudgeKind.Eyes, due.at(history.lastEyeRelief, settings.eyeInterval)),
-            Candidate(NudgeKind.Water, due.at(history.lastWaterLog, settings.waterInterval)),
-            Candidate(NudgeKind.Wrists, due.at(history.lastWristRelief, settings.wristInterval)),
-            Candidate(NudgeKind.Neck, due.at(history.lastNeckRelief, settings.neckInterval)),
+            Candidate(NudgeKind.Eyes, deferPastMeetings(due.at(history.lastEyeRelief, settings.eyeInterval), sortedMeetings)),
+            Candidate(NudgeKind.Water, deferPastMeetings(due.at(history.lastWaterLog, settings.waterInterval), sortedMeetings)),
+            Candidate(NudgeKind.Wrists, deferPastMeetings(due.at(history.lastWristRelief, settings.wristInterval), sortedMeetings)),
+            Candidate(NudgeKind.Neck, deferPastMeetings(due.at(history.lastNeckRelief, settings.neckInterval), sortedMeetings)),
         )
 
         // No water nudges in the 2 hours before bed.
@@ -69,17 +76,29 @@ public class PlanNudgesUseCase {
             candidates += Candidate(NudgeKind.GazeAndSip, minOf(eyes.at, water.at))
         }
 
-        // Space them out, keep inside work hours.
+        // Space them out, defer out of meetings, keep inside work hours.
         val planned = mutableListOf<PlannedNudge>()
         var earliest = Instant.DISTANT_PAST
         // Same time: the combo first, then the strains that build up fastest.
         for (c in candidates.sortedWith(compareBy({ it.at }, { PRIORITY.indexOf(it.kind) }))) {
-            val at = maxOf(c.at, earliest)
+            val at = deferPastMeetings(maxOf(c.at, earliest), sortedMeetings)
             if (at >= workEnd) break
+            if (prefs.eveningWindDown && c.kind == NudgeKind.Water && isNearBedtime(at.toLocalDateTime(zone).time, prefs.bedtime)) {
+                continue
+            }
             planned += PlannedNudge(c.kind, at.toEpochMilliseconds())
             earliest = at + MIN_SPACING
         }
         return planned
+    }
+
+    private fun deferPastMeetings(initial: Instant, sortedMeetings: List<CalendarMeeting>): Instant {
+        var t = initial
+        for (m in sortedMeetings) {
+            if (m.end <= t) continue
+            if (m.start <= t) t = m.end else break
+        }
+        return t
     }
 
     private data class Candidate(val kind: NudgeKind, val at: Instant)
@@ -111,14 +130,25 @@ public class SyncNudgesUseCase(
     private val plan: PlanNudgesUseCase,
     private val scheduler: NudgeScheduler,
     private val time: TimeSource,
+    private val calendar: CalendarEventsPort? = null,
 ) {
-    public operator fun invoke(): Flow<List<PlannedNudge>> {
-        val today = time.clock.now().toLocalDateTime(time.zone()).date
-        return combine(relief.observe(today), hydrationPrefs.observe(), appearance.observe()) { h, p, a ->
-            plan(time.clock.now(), h, p, time.zone(), enabled = a.breakNudges && a.onboardingDone) to a.language.tag
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public operator fun invoke(): Flow<List<PlannedNudge>> =
+        time.observeToday().flatMapLatest { today ->
+            combine(relief.observe(today), hydrationPrefs.observe(), appearance.observe()) { h, p, a ->
+                val now = time.clock.now()
+                val zone = time.zone()
+                val enabled = a.breakNudges && a.onboardingDone
+                val workEnd = today.atTime(p.workEnd).toInstant(zone)
+                val meetings = if (enabled && a.calendarShield && now < workEnd && calendar?.hasPermission() == true) {
+                    calendar.busyMeetings(now, workEnd)
+                } else {
+                    emptyList()
+                }
+                plan(now, h, p, zone, enabled = enabled, meetings = meetings) to a.language.tag
+            }
         }
             .distinctUntilChanged()
             .onEach { (nudges, lang) -> scheduler.replaceAll(nudges, lang) }
             .map { it.first }
-    }
 }

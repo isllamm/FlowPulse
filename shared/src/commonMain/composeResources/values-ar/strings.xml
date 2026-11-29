@@ -18,6 +18,13 @@
     <string name="lock_screen_sub">المية والتركيز على شاشة القفل وقت الشغل</string>
     <string name="break_nudges">تنبيهات البريك</string>
     <string name="break_nudges_sub">تنبيه هادي لما ييجي وقت البريك والأبلكيشن مقفول</string>
+    <string name="calendar_shield">درع الميتنج من التقويم</string>
+    <string name="calendar_shield_sub">وقّف التنبيهات وقت الميتنج وافتح بريك أول ما يخلص</string>
+    <string name="calendar_denied">إذن التقويم ماتوافقش عليه. فعّله من إعدادات الموبايل عشان نوقّف التنبيهات وقت الميتنج.</string>
+    <string name="health_sync">مزامنة المية مع الصحة</string>
+    <string name="health_sync_sub">احفظ المية اللي بتسجلها في Apple Health أو Health Connect</string>
+    <string name="health_denied">إذن تطبيق الصحة ماتوافقش عليه. فعّله من إعدادات الموبايل عشان نحفظ المية.</string>
+    <string name="health_unavailable">تطبيق الصحة مش متاح على الجهاز ده.</string>
     <string name="language">اللغة</string>
     <string name="language_ar">العربي</string>
     <string name="language_en">English</string>

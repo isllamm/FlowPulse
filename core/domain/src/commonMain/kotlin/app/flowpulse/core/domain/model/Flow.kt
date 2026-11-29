@@ -22,3 +22,12 @@ public sealed interface FlowState {
     public data class BoundaryOpen(val boundary: Boundary, val since: Instant) : FlowState
     public data object Meeting : FlowState
 }
+
+/** A busy calendar event on the user's device (all-day, canceled and declined events excluded). */
+public data class CalendarMeeting(
+    val id: String,
+    val start: Instant,
+    val end: Instant,
+) {
+    public fun contains(instant: Instant): Boolean = instant >= start && instant < end
+}

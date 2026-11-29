@@ -36,4 +36,5 @@
     <string name="not_medical">دي اقتراحات، مش نصيحة طبية.</string>
     <string name="seconds_left">فاضل %1$d ثانية</string>
     <string name="seconds_short">%1$d ث</string>
+    <string name="error_save">ماعرفناش نحفظ. جرّب تاني.</string>
 </resources>

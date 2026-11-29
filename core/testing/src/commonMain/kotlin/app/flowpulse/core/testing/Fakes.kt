@@ -123,7 +123,48 @@ class RecordingFeedback : HapticsPort, ChimePort {
 
 class FakeHealthGateway : HealthSyncGateway {
     val written = mutableListOf<HydrationLog>()
-    override suspend fun writeWater(log: HydrationLog): Result<Unit> { written += log; return Result.success(Unit) }
+    val deleted = mutableListOf<LogId>()
+    override suspend fun writeWater(log: HydrationLog): Result<Unit> {
+        written.removeAll { it.id == log.id }
+        written += log
+        return Result.success(Unit)
+    }
+    override suspend fun deleteWater(id: LogId): Result<Unit> {
+        deleted += id
+        written.removeAll { it.id == id }
+        return Result.success(Unit)
+    }
+}
+
+class FakeHealthPermissions(
+    var available: Boolean = true,
+    var granted: Boolean = false,
+    var grantOnRequest: Boolean = true,
+) : app.flowpulse.core.domain.port.HealthPermissionPort {
+    var requestCalls: Int = 0
+    override fun isAvailable(): Boolean = available
+    override suspend fun hasPermission(): Boolean = granted
+    override suspend fun requestPermission(): Boolean {
+        requestCalls++
+        if (grantOnRequest) granted = true
+        return granted
+    }
+}
+
+class FakeCalendarEvents(
+    var granted: Boolean = true,
+    var grantOnRequest: Boolean = true,
+    var meetings: List<app.flowpulse.core.domain.model.CalendarMeeting> = emptyList(),
+) : app.flowpulse.core.domain.port.CalendarEventsPort {
+    var requestCalls: Int = 0
+    override fun hasPermission(): Boolean = granted
+    override suspend fun requestPermission(): Boolean {
+        requestCalls++
+        if (grantOnRequest) granted = true
+        return granted
+    }
+    override suspend fun busyMeetings(from: Instant, to: Instant): List<app.flowpulse.core.domain.model.CalendarMeeting> =
+        if (!granted) emptyList() else meetings.filter { it.end > from && it.start < to }
 }
 
 class RecordingGlanceSurface : app.flowpulse.core.domain.port.GlanceSurface {

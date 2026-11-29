@@ -10,5 +10,13 @@ kotlin {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
         }
+        androidMain.dependencies {
+            implementation(projects.core.platform)
+            implementation(libs.koin.android)
+            implementation(libs.androidx.health.connect)
+        }
+        commonTest.dependencies {
+            implementation(projects.core.testing)
+        }
     }
 }

@@ -70,10 +70,16 @@ public fun RitualsRoute(
     contentPadding: PaddingValues,
     autoStart: RitualKind? = null,
     trigger: Boundary? = null,
+    onAutoStartConsumed: () -> Unit = {},
     store: RitualsStore = koinViewModel(),
 ) {
     val state by store.state.collectAsStateWithLifecycle()
-    LaunchedEffect(autoStart) { if (autoStart != null) store.onIntent(RitualsIntent.Start(autoStart, trigger)) }
+    LaunchedEffect(autoStart, trigger) {
+        if (autoStart != null) {
+            store.onIntent(RitualsIntent.Start(autoStart, trigger))
+            onAutoStartConsumed()
+        }
+    }
     val env = rememberResourceEnvironment() // the app's language, not the phone's
     CollectEffects(store.effects) { e ->
         when (e) {
@@ -81,7 +87,7 @@ public fun RitualsRoute(
                 if (e.waterLogged.value > 0) getString(env, Res.string.done_water, formatVolume(e.waterLogged.value))
                 else getString(env, Res.string.done_simple),
             )
-            RitualsEffect.SaveFailed -> Unit
+            RitualsEffect.SaveFailed -> snackbar.showSnackbar(getString(env, Res.string.error_save))
         }
     }
     RitualsScreen(state, store::onIntent, contentPadding)

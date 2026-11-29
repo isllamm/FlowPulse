@@ -15,8 +15,8 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "W
 | `core:domain` | Pure Kotlin: models, ports (interfaces), strain strategies, use cases |
 | `core:data` | SQLDelight database, DataStore preferences, in-app signal source |
 | `core:designsystem` | Water-Glass theme, glass surfaces (Haze), liquid orb, vessel, dock, icons, illustrations |
-| `core:platform` | Haptics (Android/iOS), chimes (NoOp for now) |
-| `core:health` | Health sync gateway (NoOp until phase 5) |
+| `core:platform` | Haptics (Android/iOS), on-device calendar meeting shield (Android/iOS), chimes (NoOp for now) |
+| `core:health` | Water sync gateway (Apple HealthKit / Android Health Connect + NoOp fallback) |
 | `core:testing` | Fakes shared by tests |
 | `feature:*` | One MVI slice per screen: Flow, Water, Rituals, Insights, Connect |
 | `shared` | App shell (navigation, DI, settings) + iOS umbrella framework `Shared` |

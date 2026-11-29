@@ -16,8 +16,10 @@ import app.flowpulse.core.domain.port.HydrationReader
 import app.flowpulse.core.domain.port.HydrationWriter
 import app.flowpulse.core.domain.port.IdGenerator
 import app.flowpulse.core.domain.port.TimeSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalTime
@@ -81,8 +83,12 @@ public class LogCoffeeUseCase(
     }
 }
 
-public class UndoWaterLogUseCase(private val writer: HydrationWriter) {
-    public suspend operator fun invoke(id: LogId): Result<Unit> = writer.softDelete(id)
+public class UndoWaterLogUseCase(
+    private val writer: HydrationWriter,
+    private val health: HealthSyncGateway? = null,
+) {
+    public suspend operator fun invoke(id: LogId): Result<Unit> =
+        writer.softDelete(id).onSuccess { health?.deleteWater(id) }
 }
 
 public class UpdateHydrationPrefsUseCase(private val writer: HydrationPrefsWriter) {
@@ -96,14 +102,15 @@ public class ObserveTodayHydrationUseCase(
     private val prefsReader: HydrationPrefsReader,
     private val time: TimeSource,
 ) {
-    public operator fun invoke(): Flow<DayHydration> {
-        val today = time.clock.now().toLocalDateTime(time.zone()).date
-        return combine(reader.observeDay(today), prefsReader.observe()) { logs, prefs ->
-            val draft = DayHydration(today, logs, prefs, PaceStatus.OnTrack)
-            val nowTime = time.clock.now().toLocalDateTime(time.zone()).time
-            draft.copy(pace = calculatePace(draft.water, draft.totalGoal, nowTime, prefs))
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public operator fun invoke(): Flow<DayHydration> =
+        time.observeToday().flatMapLatest { today ->
+            combine(reader.observeDay(today), prefsReader.observe()) { logs, prefs ->
+                val draft = DayHydration(today, logs, prefs, PaceStatus.OnTrack)
+                val nowTime = time.clock.now().toLocalDateTime(time.zone()).time
+                draft.copy(pace = calculatePace(draft.water, draft.totalGoal, nowTime, prefs))
+            }
         }
-    }
 }
 
 /** Last 7 days (oldest first), including today. */
@@ -111,16 +118,17 @@ public class ObserveWeeklyWaterUseCase(
     private val reader: HydrationReader,
     private val time: TimeSource,
 ) {
-    public operator fun invoke(): Flow<List<DayTotal>> {
-        val today = time.clock.now().toLocalDateTime(time.zone()).date
-        val from = today.minus(DatePeriod(days = 6))
-        return reader.observeRange(from, today).map { logs ->
-            (0..6).map { offset ->
-                val day = from.plus(offset)
-                DayTotal(day, Milliliters(logs.filter { it.localDay == day && it.countsAsWater }.sumOf { it.amount.value }))
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public operator fun invoke(): Flow<List<DayTotal>> =
+        time.observeToday().flatMapLatest { today ->
+            val from = today.minus(DatePeriod(days = 6))
+            reader.observeRange(from, today).map { logs ->
+                (0..6).map { offset ->
+                    val day = from.plus(offset)
+                    DayTotal(day, Milliliters(logs.filter { it.localDay == day && it.countsAsWater }.sumOf { it.amount.value }))
+                }
             }
         }
-    }
 
     private fun kotlinx.datetime.LocalDate.plus(days: Int) =
         kotlinx.datetime.LocalDate.fromEpochDays(toEpochDays() + days)

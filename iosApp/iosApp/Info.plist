@@ -22,5 +22,13 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>FlowPulse checks when you are in a meeting so it stays quiet and suggests a break right after.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>FlowPulse checks when you are in a meeting so it stays quiet and suggests a break right after.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>FlowPulse saves the water you log to Apple Health.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>FlowPulse checks its own water entries in Apple Health when you undo a log.</string>
 </dict>
 </plist>

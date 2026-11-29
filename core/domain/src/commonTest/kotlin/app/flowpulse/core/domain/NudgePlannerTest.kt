@@ -2,6 +2,7 @@ package app.flowpulse.core.domain
 
 import app.cash.turbine.test
 import app.flowpulse.core.domain.model.AppearancePrefs
+import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.model.HydrationPrefs
 import app.flowpulse.core.domain.model.NudgeKind
 import app.flowpulse.core.domain.model.PlannedNudge
@@ -9,6 +10,7 @@ import app.flowpulse.core.domain.model.ReliefHistory
 import app.flowpulse.core.domain.usecase.PlanNudgesUseCase
 import app.flowpulse.core.domain.usecase.SyncNudgesUseCase
 import app.flowpulse.core.testing.FakeAppearance
+import app.flowpulse.core.testing.FakeCalendarEvents
 import app.flowpulse.core.testing.FakeHydrationPrefs
 import app.flowpulse.core.testing.FakeRitualRepository
 import app.flowpulse.core.testing.FakeTimeSource
@@ -29,8 +31,9 @@ class NudgePlannerTest {
         history: ReliefHistory,
         prefs: HydrationPrefs = HydrationPrefs(),
         enabled: Boolean = true,
+        meetings: List<CalendarMeeting> = emptyList(),
     ): List<Pair<NudgeKind, String>> =
-        plan(now.toInstant(TimeZone.UTC), history, prefs, TimeZone.UTC, enabled).map { it.kind to hm(it) }
+        plan(now.toInstant(TimeZone.UTC), history, prefs, TimeZone.UTC, enabled, meetings = meetings).map { it.kind to hm(it) }
 
     private fun hm(n: PlannedNudge): String {
         val t = kotlin.time.Instant.fromEpochMilliseconds(n.atEpochMs).toString() // 2026-12-01T14:20:00Z
@@ -103,6 +106,34 @@ class NudgePlannerTest {
             awaitItem().first().atEpochMs shouldBe first.first().atEpochMs + 10 * 60_000
             scheduler.calls.size shouldBe 3
             scheduler.languages.last() shouldBe "ar" // Egyptian Arabic is the default
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun `meetings defer closed-app nudges to meeting end and coalesce due combo`() = runTest {
+        // Session starts at 14:00 -> eyes due 14:20, neck 14:40, water 14:45, wrists 14:50.
+        // Back-to-back meetings 14:15..14:30 and 14:30..14:50 push all of eyes/water/neck/wrists to 14:50!
+        // Eyes + water both land at 14:50 -> coalesced into one GazeAndSip right when the meeting ends.
+        val meetings = listOf(
+            CalendarMeeting("m1", at(14, 15), at(14, 30)),
+            CalendarMeeting("m2", at(14, 30), at(14, 50)),
+        )
+        run(LocalDateTime(2026, 12, 1, 14, 5), ReliefHistory(sessionStart = at(14, 0)), meetings = meetings) shouldBe listOf(
+            NudgeKind.GazeAndSip to "14:50",
+            NudgeKind.Neck to "15:10",
+            NudgeKind.Wrists to "15:30",
+        )
+
+        // SyncNudgesUseCase passes calendar meetings when calendarShield is enabled
+        val time = FakeTimeSource(LocalDateTime(2026, 12, 1, 14, 5))
+        val rituals = FakeRitualRepository().apply { history.value = ReliefHistory(sessionStart = at(14, 0)) }
+        val appearance = FakeAppearance(AppearancePrefs(onboardingDone = true, calendarShield = true))
+        val calendar = FakeCalendarEvents(granted = true, meetings = meetings)
+        val scheduler = RecordingNudgeScheduler()
+        SyncNudgesUseCase(rituals, FakeHydrationPrefs(), appearance, PlanNudgesUseCase(), scheduler, time, calendar)().test {
+            val planned = awaitItem()
+            hm(planned.first()) shouldBe "14:50"
+            planned.first().kind shouldBe NudgeKind.GazeAndSip
             cancelAndIgnoreRemainingEvents()
         }
     }

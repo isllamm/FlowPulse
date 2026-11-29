@@ -39,6 +39,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
+            implementation(projects.core.testing)
             implementation(libs.koin.test)
         }
     }

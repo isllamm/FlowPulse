@@ -16,6 +16,13 @@
     <string name="lock_screen_sub">Water and focus on your Lock Screen during work hours</string>
     <string name="break_nudges">Break nudges</string>
     <string name="break_nudges_sub">A gentle notification when a break is due and the app is closed</string>
+    <string name="calendar_shield">Calendar meeting shield</string>
+    <string name="calendar_shield_sub">Pause nudges in meetings and open a break when they end</string>
+    <string name="calendar_denied">Calendar permission was not granted. Enable it in system settings to pause nudges during meetings.</string>
+    <string name="health_sync">Sync water with Health</string>
+    <string name="health_sync_sub">Save water logs to Apple Health or Health Connect</string>
+    <string name="health_denied">Health permission was not granted. Enable it in system settings to sync water.</string>
+    <string name="health_unavailable">Health sync is not available on this device.</string>
     <string name="onb_title">Work in flow.\nRest at the edges.</string>
     <string name="onb_body">FlowPulse stays quiet while you code and nudges you at natural breaks — after a commit, during a build, after a meeting.</string>
     <string name="onb_goal_label">Your daily water goal</string>

@@ -16,9 +16,13 @@ import app.flowpulse.core.testing.FakeHydrationRepository
 import app.flowpulse.core.testing.FakeTimeSource
 import app.flowpulse.core.testing.SequentialIds
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 class HydrationTest {
     private val time = FakeTimeSource()             // 14:20, ~59% through a 09–18 day
@@ -42,10 +46,13 @@ class HydrationTest {
         }
     }
 
-    @Test fun `undo removes the log`() = runTest {
+    @Test fun `undo removes the log and deletes from health`() = runTest {
         val log = logWater(500.ml, LogSource.WaterTab).getOrThrow()
-        UndoWaterLogUseCase(repo)(log.id)
+        health.written.size shouldBe 1
+        UndoWaterLogUseCase(repo, health)(log.id)
         repo.all shouldBe emptyList()
+        health.deleted shouldBe listOf(log.id)
+        health.written shouldBe emptyList()
     }
 
     @Test fun `pace is behind early afternoon with little water`() = runTest {
@@ -72,6 +79,30 @@ class HydrationTest {
             week.size shouldBe 7
             week[4].water shouldBe 1_000.ml
             week[6].water shouldBe 300.ml
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun `observeToday rolls over automatically at midnight`() = runTest {
+        val late = FakeTimeSource(LocalDateTime(2026, 12, 1, 23, 59))
+        val lateRepo = FakeHydrationRepository()
+        val lateLog = LogWaterUseCase(lateRepo, SequentialIds(), late, FakeHealthGateway())
+        lateLog(500.ml, LogSource.WaterTab)
+
+        ObserveTodayHydrationUseCase(lateRepo, prefs, late)().test {
+            val beforeMidnight = awaitItem()
+            beforeMidnight.day.toString() shouldBe "2026-12-01"
+            beforeMidnight.water shouldBe 500.ml
+
+            // Cross midnight into 2026-12-02 00:01
+            late.advance(2.minutes)
+            advanceTimeBy(61_000)
+
+            val afterMidnight = awaitItem()
+            afterMidnight.day.toString() shouldBe "2026-12-02"
+            afterMidnight.water shouldBe 0.ml
+            cancelAndIgnoreRemainingEvents()
         }
     }
 }

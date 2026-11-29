@@ -32,6 +32,7 @@ dependencies {
     implementation(projects.shared)
     implementation(projects.androidWidgets)
     implementation(projects.core.domain)
+    implementation(projects.core.platform)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)

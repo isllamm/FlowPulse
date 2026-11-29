@@ -6,13 +6,12 @@ import app.flowpulse.core.domain.model.StrainSnapshot
 import app.flowpulse.core.domain.port.ReliefHistoryReader
 import app.flowpulse.core.domain.port.TimeSource
 import app.flowpulse.core.domain.strain.StrainDimensionStrategy
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -33,15 +32,17 @@ public class ObserveStrainUseCase(
     private val time: TimeSource,
     private val tick: Duration = 30.seconds,
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
     public operator fun invoke(settings: StrainSettings = StrainSettings()): Flow<StrainSnapshot> {
-        val today = time.clock.now().toLocalDateTime(time.zone()).date
         val ticker = flow {
             while (true) {
                 emit(time.clock.now())
                 delay(tick)
             }
         }
-        return reliefReader.observe(today).combine(ticker) { history, now -> calculate(now, history, settings) }
+        return time.observeToday().flatMapLatest { today ->
+            reliefReader.observe(today).combine(ticker) { history, now -> calculate(now, history, settings) }
+        }
     }
 }
 
@@ -53,11 +54,13 @@ public class ObserveTodaySummaryUseCase(
     private val time: TimeSource,
     private val tick: Duration = 30.seconds,
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
     public operator fun invoke(): Flow<TodaySummary> {
-        val today = time.clock.now().toLocalDateTime(time.zone()).date
         val ticker = flow { while (true) { emit(time.clock.now()); delay(tick) } }
-        return reliefReader.observe(today).combine(ticker) { h, now ->
-            TodaySummary((now - h.sessionStart).inWholeMinutes.coerceAtLeast(0), h.breaksToday)
+        return time.observeToday().flatMapLatest { today ->
+            reliefReader.observe(today).combine(ticker) { h, now ->
+                TodaySummary((now - h.sessionStart).inWholeMinutes.coerceAtLeast(0), h.breaksToday)
+            }
         }
     }
 }

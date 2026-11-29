@@ -1,13 +1,16 @@
 package app.flowpulse.core.domain.port
 
+import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.model.GlanceSnapshot
 import app.flowpulse.core.domain.model.HydrationLog
+import app.flowpulse.core.domain.model.LogId
 import app.flowpulse.core.domain.model.PlannedNudge
 import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.WorkstationSignal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** OCP: add a connector by adding a new implementation to the Set<FlowSignalSource>. */
 public interface FlowSignalSource {
@@ -34,6 +37,24 @@ public interface ChimePort {
 /** LSP: NoOp version behaves the same from the caller's view. */
 public interface HealthSyncGateway {
     public suspend fun writeWater(log: HydrationLog): Result<Unit>
+    public suspend fun deleteWater(id: LogId): Result<Unit> = Result.success(Unit)
+}
+
+/** Permission and availability checks for Apple Health / Health Connect. Never throws. */
+public interface HealthPermissionPort {
+    public fun isAvailable(): Boolean
+    public suspend fun hasPermission(): Boolean
+    public suspend fun requestPermission(): Boolean
+}
+
+/**
+ * On-device calendar access (Android CalendarContract, iOS EventKit).
+ * Never throws; returns empty when permission is not granted (LSP).
+ */
+public interface CalendarEventsPort {
+    public fun hasPermission(): Boolean
+    public suspend fun requestPermission(): Boolean
+    public suspend fun busyMeetings(from: Instant, to: Instant): List<CalendarMeeting>
 }
 
 public fun interface IdGenerator {

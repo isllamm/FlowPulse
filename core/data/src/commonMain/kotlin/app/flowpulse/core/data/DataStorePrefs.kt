@@ -55,6 +55,8 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
                 p[ONBOARDING_DONE] = next.onboardingDone
                 p[LOCK_SCREEN_GLANCE] = next.lockScreenGlance
                 p[BREAK_NUDGES] = next.breakNudges
+                p[CALENDAR_SHIELD] = next.calendarShield
+                p[HEALTH_SYNC] = next.healthSync
                 p[LANGUAGE] = next.language.name
             }
         }
@@ -79,6 +81,8 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         onboardingDone = this[ONBOARDING_DONE] ?: false,
         lockScreenGlance = this[LOCK_SCREEN_GLANCE] ?: true,
         breakNudges = this[BREAK_NUDGES] ?: true,
+        calendarShield = this[CALENDAR_SHIELD] ?: false,
+        healthSync = this[HEALTH_SYNC] ?: false,
         language = enumValueOrDefault(this[LANGUAGE] ?: "", AppLanguage.Arabic),
     )
 
@@ -95,6 +99,8 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         val ONBOARDING_DONE = booleanPreferencesKey("app.onboarding_done")
         val LOCK_SCREEN_GLANCE = booleanPreferencesKey("app.lock_screen_glance")
         val BREAK_NUDGES = booleanPreferencesKey("app.break_nudges")
+        val CALENDAR_SHIELD = booleanPreferencesKey("app.calendar_shield")
+        val HEALTH_SYNC = booleanPreferencesKey("app.health_sync")
         val LANGUAGE = stringPreferencesKey("app.language")
     }
 }

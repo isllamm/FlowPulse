@@ -23,6 +23,7 @@ import app.flowpulse.core.domain.model.NudgeKind
 import app.flowpulse.core.domain.model.PlannedNudge
 import app.flowpulse.core.domain.model.StrainKind
 import app.flowpulse.core.domain.model.debt
+import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.NudgeScheduler
 import app.flowpulse.core.domain.port.TimeSource
 import app.flowpulse.core.domain.usecase.ObserveAppearanceUseCase
@@ -33,6 +34,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Break nudges via WorkManager: inexact, battery friendly, survives reboots,
@@ -83,8 +85,15 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         if (!app.breakNudges || !app.onboardingDone) return false
         val time = get<TimeSource>()
         val prefs = get<ObserveHydrationPrefsUseCase>()().first()
-        val now = time.clock.now().toLocalDateTime(time.zone()).time
+        val nowInstant = time.clock.now()
+        val now = nowInstant.toLocalDateTime(time.zone()).time
         if (now < prefs.workStart || now >= prefs.workEnd) return false
+        if (app.calendarShield) {
+            val cal = get<CalendarEventsPort>()
+            if (cal.hasPermission() && cal.busyMeetings(nowInstant - 1.minutes, nowInstant + 1.minutes).any { it.contains(nowInstant) }) {
+                return false
+            }
+        }
         val strain = get<ObserveStrainUseCase>()().first()
         fun due(k: StrainKind) = strain.debt(k).ratio >= DUE_TOLERANCE
         when (kind) {
