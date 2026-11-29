@@ -130,3 +130,8 @@ class RecordingGlanceSurface : app.flowpulse.core.domain.port.GlanceSurface {
     val published = mutableListOf<app.flowpulse.core.domain.model.GlanceSnapshot>()
     override fun publish(snapshot: app.flowpulse.core.domain.model.GlanceSnapshot) { published += snapshot }
 }
+
+class RecordingNudgeScheduler : app.flowpulse.core.domain.port.NudgeScheduler {
+    val calls = mutableListOf<List<app.flowpulse.core.domain.model.PlannedNudge>>()
+    override fun replaceAll(nudges: List<app.flowpulse.core.domain.model.PlannedNudge>) { calls += nudges }
+}

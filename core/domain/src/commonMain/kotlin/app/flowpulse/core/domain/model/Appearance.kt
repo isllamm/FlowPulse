@@ -9,4 +9,6 @@ public data class AppearancePrefs(
     val onboardingDone: Boolean = false,
     /** Live Activity / Lock Screen notification during work hours (plan §7). */
     val lockScreenGlance: Boolean = true,
+    /** Local "break due" notifications while the app is closed. */
+    val breakNudges: Boolean = true,
 )

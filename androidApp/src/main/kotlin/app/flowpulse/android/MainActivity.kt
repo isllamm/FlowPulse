@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Ask once, in context: after onboarding, only if the Lock Screen glance is on (plan §2:
+     * Ask once, in context: after onboarding, only if the Lock Screen glance or nudges are on (plan §2:
      * "ask at the moment of use, not at launch").
      */
     private fun maybeAskForNotifications() {
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
         if (prefs.getBoolean(KEY_ASKED, false)) return
         lifecycleScope.launch {
             val appearance = get<ObserveAppearanceUseCase>()().first { it.onboardingDone }
-            if (!appearance.lockScreenGlance) return@launch
+            if (!appearance.lockScreenGlance && !appearance.breakNudges) return@launch
             prefs.edit().putBoolean(KEY_ASKED, true).apply()
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

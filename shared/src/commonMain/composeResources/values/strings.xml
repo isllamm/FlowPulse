@@ -14,6 +14,8 @@
     <string name="reduce_motion_sub">No waves or bubbles</string>
     <string name="lock_screen">Lock Screen glance</string>
     <string name="lock_screen_sub">Water and focus on your Lock Screen during work hours</string>
+    <string name="break_nudges">Break nudges</string>
+    <string name="break_nudges_sub">A gentle notification when a break is due and the app is closed</string>
     <string name="onb_title">Work in flow.\nRest at the edges.</string>
     <string name="onb_body">FlowPulse stays quiet while you code and nudges you at natural breaks — after a commit, during a build, after a meeting.</string>
     <string name="onb_goal_label">Your daily water goal</string>

@@ -212,6 +212,7 @@ private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.Appearance
             SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
             SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) }, showDivider = true)
             SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
+            SwitchRow(stringResource(Res.string.break_nudges), stringResource(Res.string.break_nudges_sub), appearance.breakNudges, { onIntent(AppIntent.SetBreakNudges(it)) }, showDivider = true)
         }
     }
 }

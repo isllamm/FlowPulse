@@ -120,11 +120,14 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
 }
 
 internal const val ACTION_LOG_WATER = "app.flowpulse.action.LOG_WATER"
+internal const val EXTRA_NOTIFICATION_ID = "notification_id"
 
 /** "+250 ml" from the notification. Works on the Lock Screen without unlocking. */
 public class GlanceActionReceiver : BroadcastReceiver(), KoinComponent {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_LOG_WATER) return
+        // From a break nudge: close that notification too.
+        intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1).takeIf { it >= 0 }?.let { NotificationManagerCompat.from(context).cancel(it) }
         val pending = goAsync()
         surfaceScope.launch {
             try { get<LogWaterFromGlanceUseCase>()(Milliliters(250), LogSource.LockScreen) } finally { pending.finish() }

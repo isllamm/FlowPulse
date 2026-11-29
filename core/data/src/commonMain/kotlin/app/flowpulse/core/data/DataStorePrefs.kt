@@ -53,6 +53,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
                 p[REDUCE_MOTION] = next.reduceMotion
                 p[ONBOARDING_DONE] = next.onboardingDone
                 p[LOCK_SCREEN_GLANCE] = next.lockScreenGlance
+                p[BREAK_NUDGES] = next.breakNudges
             }
         }
     }
@@ -75,6 +76,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         reduceMotion = this[REDUCE_MOTION] ?: false,
         onboardingDone = this[ONBOARDING_DONE] ?: false,
         lockScreenGlance = this[LOCK_SCREEN_GLANCE] ?: true,
+        breakNudges = this[BREAK_NUDGES] ?: true,
     )
 
     private companion object {
@@ -89,5 +91,6 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         val REDUCE_MOTION = booleanPreferencesKey("appearance.reduce_motion")
         val ONBOARDING_DONE = booleanPreferencesKey("app.onboarding_done")
         val LOCK_SCREEN_GLANCE = booleanPreferencesKey("app.lock_screen_glance")
+        val BREAK_NUDGES = booleanPreferencesKey("app.break_nudges")
     }
 }

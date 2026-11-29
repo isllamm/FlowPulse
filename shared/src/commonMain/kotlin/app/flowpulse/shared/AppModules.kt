@@ -25,7 +25,10 @@ import app.flowpulse.feature.hydration.hydrationFeatureModule
 import app.flowpulse.feature.insights.insightsFeatureModule
 import app.flowpulse.feature.rituals.ritualsFeatureModule
 import app.flowpulse.core.domain.port.GlanceSurface
+import app.flowpulse.core.domain.port.NudgeScheduler
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
+import app.flowpulse.core.domain.usecase.PlanNudgesUseCase
+import app.flowpulse.core.domain.usecase.SyncNudgesUseCase
 import app.flowpulse.core.domain.usecase.ObserveGlanceSnapshotUseCase
 import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +56,7 @@ public val useCaseModule: Module = module {
     factoryOf(::ObserveGlanceSnapshotUseCase)
     factory { SyncGlanceSurfacesUseCase(get(), getAll<GlanceSurface>().toSet()) }
     factory { LogWaterFromGlanceUseCase(get(), get(), getAll<GlanceSurface>().toSet()) }
+    factoryOf(::PlanNudgesUseCase)
     factoryOf(::EvaluateBoundaryUseCase)
     factoryOf(::SendSignalUseCase)
     factoryOf(::LogWaterUseCase)
@@ -85,18 +89,23 @@ public fun initKoin(config: KoinAppDeclaration = {}): KoinApplication = startKoi
     modules(appModules)
 }
 
-private var glanceSyncStarted = false
+private var appSyncStarted = false
 
 /**
- * Keeps the Live Activity, widgets and Lock Screen notification in sync with the database.
- * Call once after [initKoin] (Android Application / iOS app start). Safe to call twice.
+ * Background work that follows the database while the process lives:
+ * - Lock Screen surfaces (Live Activity, widgets, Android notification)
+ * - Break nudges (local notifications for when the app is closed)
+ * Call once after [initKoin]. Safe to call twice. Platforms without a [NudgeScheduler] skip nudges.
  */
-public fun startGlanceSync() {
-    if (glanceSyncStarted) return
-    glanceSyncStarted = true
+public fun startAppSync() {
+    if (appSyncStarted) return
+    appSyncStarted = true
     val koin = KoinPlatform.getKoin()
+    val scope = koin.get<CoroutineScope>(AppScope)
     // Resolve the graph (database, DataStore) off the main thread: keeps app start fast.
-    koin.get<CoroutineScope>(AppScope).launch {
-        koin.get<SyncGlanceSurfacesUseCase>()().collect { }
+    scope.launch { koin.get<SyncGlanceSurfacesUseCase>()().collect { } }
+    scope.launch {
+        val scheduler = koin.getOrNull<NudgeScheduler>() ?: return@launch
+        SyncNudgesUseCase(koin.get(), koin.get(), koin.get(), koin.get(), scheduler, koin.get())().collect { }
     }
 }

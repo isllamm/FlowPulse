@@ -2,6 +2,7 @@ package app.flowpulse.core.domain.port
 
 import app.flowpulse.core.domain.model.GlanceSnapshot
 import app.flowpulse.core.domain.model.HydrationLog
+import app.flowpulse.core.domain.model.PlannedNudge
 import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.WorkstationSignal
 import kotlinx.coroutines.flow.Flow
@@ -59,4 +60,12 @@ public interface TimeSource {
  */
 public interface GlanceSurface {
     public fun publish(snapshot: GlanceSnapshot)
+}
+
+/**
+ * Schedules local notifications (iOS UNUserNotificationCenter, Android WorkManager).
+ * `replaceAll` cancels every pending nudge and schedules the new list. Never throws.
+ */
+public interface NudgeScheduler {
+    public fun replaceAll(nudges: List<PlannedNudge>)
 }

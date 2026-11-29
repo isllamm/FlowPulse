@@ -4,6 +4,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import app.flowpulse.core.domain.model.LogSource
 import app.flowpulse.core.domain.model.Milliliters
 import app.flowpulse.core.domain.port.GlanceSurface
+import app.flowpulse.core.domain.port.NudgeScheduler
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
@@ -16,11 +17,16 @@ import platform.UIKit.UIViewController
 public object FlowPulseIos {
     private var started = false
 
-    public fun start(glanceSurface: GlanceSurface) {
+    public fun start(glanceSurface: GlanceSurface, nudgeScheduler: NudgeScheduler) {
         if (started) return
         started = true
-        initKoin { modules(module { single<GlanceSurface> { glanceSurface } }) }
-        startGlanceSync()
+        initKoin {
+            modules(module {
+                single<GlanceSurface> { glanceSurface }
+                single<NudgeScheduler> { nudgeScheduler }
+            })
+        }
+        startAppSync()
     }
 
     /** "+250 ml" from the Lock Screen, Live Activity or widget (LiveActivityIntent → app process). */

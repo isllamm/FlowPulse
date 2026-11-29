@@ -27,7 +27,9 @@ class ArchitectureTest {
 
     @Test fun `every use case has exactly one public invoke operator`() {
         production.classes().withNameEndingWith("UseCase").assertTrue { cls ->
-            val publicFns = cls.functions().filter { !it.hasPrivateModifier && !it.hasInternalModifier && !it.hasProtectedModifier }
+            // Only the class's own members: helpers in private nested classes or local functions are fine.
+            val publicFns = cls.functions(includeNested = false, includeLocal = false)
+                .filter { !it.hasPrivateModifier && !it.hasInternalModifier && !it.hasProtectedModifier }
             publicFns.size == 1 && publicFns.single().name == "invoke" && publicFns.single().hasOperatorModifier
         }
     }

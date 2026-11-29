@@ -10,4 +10,17 @@
     <string name="flow_meeting">In a meeting · shield on</string>
     <string name="water_of_goal">Water %1$s of %2$s</string>
     <string name="due_suffix">%1$s due</string>
+    <string name="nudge_channel_name">Break nudges</string>
+    <string name="nudge_channel_description">A gentle reminder when a break is due and the app is closed.</string>
+    <string name="action_start_break_short">Start break</string>
+    <string name="nudge_eyes_title">Rest your eyes</string>
+    <string name="nudge_eyes_text">20 minutes on screen. Look about 6 m away for 20 seconds.</string>
+    <string name="nudge_water_title">Time for water</string>
+    <string name="nudge_water_text">A glass now keeps you on pace for today.</string>
+    <string name="nudge_wrists_title">Loosen your wrists</string>
+    <string name="nudge_wrists_text">60 seconds of gentle glides when you reach a stopping point.</string>
+    <string name="nudge_neck_title">Open your neck</string>
+    <string name="nudge_neck_text">45 seconds: chin tucks and a chest opener.</string>
+    <string name="nudge_combo_title">25s Gaze + Sip</string>
+    <string name="nudge_combo_text">Eyes and water are both due. One short break covers both.</string>
 </resources>
