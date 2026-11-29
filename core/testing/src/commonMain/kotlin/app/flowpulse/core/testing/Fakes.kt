@@ -167,6 +167,26 @@ class FakeCalendarEvents(
         if (!granted) emptyList() else meetings.filter { it.end > from && it.start < to }
 }
 
+class FakeConnectorGateway(
+    initial: app.flowpulse.core.domain.model.ConnectorStatus = app.flowpulse.core.domain.model.ConnectorStatus.Disconnected,
+) : app.flowpulse.core.domain.port.ConnectorGateway {
+    val state = MutableStateFlow(initial)
+    var lastStartedRelay: String? = null
+    var unpairCalls: Int = 0
+    override fun observeStatus(): Flow<app.flowpulse.core.domain.model.ConnectorStatus> = state
+    override suspend fun startPairing(relayUrl: String): Result<Unit> {
+        lastStartedRelay = relayUrl
+        return Result.success(Unit)
+    }
+    override suspend fun unpair(): Result<Unit> {
+        unpairCalls++
+        state.value = app.flowpulse.core.domain.model.ConnectorStatus.Disconnected
+        return Result.success(Unit)
+    }
+    override suspend fun ingestPushPayload(id: String, nonceB64: String, ciphertextB64: String): Result<Boolean> =
+        Result.success(true)
+}
+
 class RecordingGlanceSurface : app.flowpulse.core.domain.port.GlanceSurface {
     val published = mutableListOf<app.flowpulse.core.domain.model.GlanceSnapshot>()
     override fun publish(snapshot: app.flowpulse.core.domain.model.GlanceSnapshot) { published += snapshot }

@@ -1,0 +1,17 @@
+{
+  "name": "flowpulse-cli",
+  "version": "0.1.0",
+  "description": "End-to-end encrypted Git hook and build-wait connector for FlowPulse",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "flowpulse-cli": "./bin/flowpulse.mjs",
+    "flowpulse": "./bin/flowpulse.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/cli.test.mjs"
+  },
+  "license": "MIT"
+}

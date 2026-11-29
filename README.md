@@ -23,6 +23,8 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "W
 | `androidApp` | Android entry point and launcher icon |
 | `androidWidgets` | Glance home widget + silent Lock Screen notification (Android) |
 | `iosApp` | Xcode project: SwiftUI host, `FlowPulseWidgets` extension (Live Activity, Dynamic Island, widget) |
+| `server` | Stateless Ktor push relay (X25519 pairing, rate limit, 2-min TTL, APNs/FCM forwarder) |
+| `cli` | `flowpulse-cli` Node package (X25519 + ChaCha20-Poly1305 E2E, `< 50 ms` git hooks, `wait` wrapper) |
 | `konsist-tests` | Architecture rules (domain purity, no data in features, use case shape, immutable UI state) |
 | `build-logic` | Convention plugins: `flowpulse.kmp.library`, `.compose`, `.feature` |
 
@@ -31,7 +33,9 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "W
 ```bash
 ./gradlew :androidApp:installDebug          # Android (API 26+)
 open iosApp/iosApp.xcodeproj               # iOS 17+, run the iosApp scheme
-./gradlew jvmTest :konsist-tests:test       # all unit + architecture tests
+./gradlew :server:run                       # Local stateless push relay on :8080
+node cli/bin/flowpulse.mjs pair <code>      # Pair laptop CLI with the phone
+./gradlew jvmTest :server:test :konsist-tests:test && npm --prefix cli test
 ```
 
 ## Lock Screen and widgets (phase 4)

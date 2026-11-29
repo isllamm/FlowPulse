@@ -1,0 +1,22 @@
+package app.flowpulse.core.domain.usecase
+
+import app.flowpulse.core.domain.model.ConnectorStatus
+import app.flowpulse.core.domain.port.ConnectorGateway
+import kotlinx.coroutines.flow.Flow
+
+public class ObserveConnectorStatusUseCase(private val gateway: ConnectorGateway) {
+    public operator fun invoke(): Flow<ConnectorStatus> = gateway.observeStatus()
+}
+
+public class StartPairingUseCase(private val gateway: ConnectorGateway) {
+    public suspend operator fun invoke(relayUrl: String): Result<Unit> = gateway.startPairing(relayUrl)
+}
+
+public class UnpairConnectorUseCase(private val gateway: ConnectorGateway) {
+    public suspend operator fun invoke(): Result<Unit> = gateway.unpair()
+}
+
+public class IngestRelayPushUseCase(private val gateway: ConnectorGateway) {
+    public suspend operator fun invoke(id: String, nonceB64: String, ciphertextB64: String): Result<Boolean> =
+        gateway.ingestPushPayload(id, nonceB64, ciphertextB64)
+}

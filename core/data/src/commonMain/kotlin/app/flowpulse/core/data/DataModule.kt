@@ -7,6 +7,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.flowpulse.core.data.db.FlowPulseDatabase
 import app.flowpulse.core.domain.port.AppearanceReader
 import app.flowpulse.core.domain.port.AppearanceWriter
+import app.flowpulse.core.domain.port.ConnectorGateway
 import app.flowpulse.core.domain.port.FlowSignalSource
 import app.flowpulse.core.domain.port.HydrationPrefsReader
 import app.flowpulse.core.domain.port.HydrationPrefsWriter
@@ -61,4 +62,7 @@ public val dataModule: Module = module {
 
     single { InAppSignalSource() } bind FlowSignalSource::class
     single<SignalSink> { get<InAppSignalSource>() }
+
+    single { GitRelayConnector(get(), get(), get(), get(IO)) } bind FlowSignalSource::class
+    single<ConnectorGateway> { get<GitRelayConnector>() }
 }

@@ -9,10 +9,12 @@ import app.flowpulse.core.domain.strain.defaultStrainStrategies
 import app.flowpulse.core.domain.usecase.CalculateStrainUseCase
 import app.flowpulse.core.domain.usecase.CompleteRitualUseCase
 import app.flowpulse.core.domain.usecase.EvaluateBoundaryUseCase
+import app.flowpulse.core.domain.usecase.IngestRelayPushUseCase
 import app.flowpulse.core.domain.usecase.LogCoffeeUseCase
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.LogWaterUseCase
 import app.flowpulse.core.domain.usecase.ObserveAppearanceUseCase
+import app.flowpulse.core.domain.usecase.ObserveConnectorStatusUseCase
 import app.flowpulse.core.domain.usecase.ObserveFlowStateUseCase
 import app.flowpulse.core.domain.usecase.ObserveGlanceSnapshotUseCase
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
@@ -24,9 +26,11 @@ import app.flowpulse.core.domain.usecase.PlanNudgesUseCase
 import app.flowpulse.core.domain.usecase.SendSignalUseCase
 import app.flowpulse.core.domain.usecase.SetCalendarShieldUseCase
 import app.flowpulse.core.domain.usecase.SetHealthSyncUseCase
+import app.flowpulse.core.domain.usecase.StartPairingUseCase
 import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
 import app.flowpulse.core.domain.usecase.SyncNudgesUseCase
 import app.flowpulse.core.domain.usecase.UndoWaterLogUseCase
+import app.flowpulse.core.domain.usecase.UnpairConnectorUseCase
 import app.flowpulse.core.domain.usecase.UpdateAppearanceUseCase
 import app.flowpulse.core.domain.usecase.UpdateHydrationPrefsUseCase
 import app.flowpulse.core.health.healthModule
@@ -80,6 +84,10 @@ public val useCaseModule: Module = module {
     factoryOf(::UpdateAppearanceUseCase)
     factoryOf(::SetCalendarShieldUseCase)
     factoryOf(::SetHealthSyncUseCase)
+    factoryOf(::ObserveConnectorStatusUseCase)
+    factoryOf(::StartPairingUseCase)
+    factoryOf(::UnpairConnectorUseCase)
+    factoryOf(::IngestRelayPushUseCase)
 }
 
 /** Lives as long as the process: Lock Screen sync and shared flow state. */

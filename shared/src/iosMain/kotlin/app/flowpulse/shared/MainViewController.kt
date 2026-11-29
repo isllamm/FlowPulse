@@ -5,6 +5,7 @@ import app.flowpulse.core.domain.model.LogSource
 import app.flowpulse.core.domain.model.Milliliters
 import app.flowpulse.core.domain.port.GlanceSurface
 import app.flowpulse.core.domain.port.NudgeScheduler
+import app.flowpulse.core.domain.usecase.IngestRelayPushUseCase
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
@@ -37,6 +38,13 @@ public object FlowPulseIos {
     }
 
     public fun handleDeepLink(url: String): Boolean = DeepLinks.handle(url)
+
+    /** Decrypts an APNs relay push event (`{id, nonce, ciphertext}`) into the shared Flow state. */
+    @Throws(Throwable::class)
+    public suspend fun handleRelayPush(id: String, nonce: String, ciphertext: String): Boolean {
+        check(started) { "FlowPulseIos.start() must be called first" }
+        return KoinPlatform.getKoin().get<IngestRelayPushUseCase>()(id, nonce, ciphertext).getOrThrow()
+    }
 }
 
 /** Called from SwiftUI (iosApp/ContentView.swift). */
