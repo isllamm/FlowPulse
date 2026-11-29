@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.Milliliters
 import app.flowpulse.core.domain.model.RitualKind
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 @Immutable
 public data class PlayerState(
@@ -19,7 +21,7 @@ public data class PlayerState(
 
 @Immutable
 public data class RitualsUiState(
-    val rituals: List<RitualKind> = RitualKind.entries,
+    val rituals: ImmutableList<RitualKind> = RitualKind.entries.toImmutableList(),
     val player: PlayerState? = null,
 )
 

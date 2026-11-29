@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From docs/icons/android-foreground.svg. Logo sits inside the 66dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="11.2" android:translateY="10.95" android:scaleX="0.0836" android:scaleY="0.0836">
+        <path android:pathData="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" android:fillColor="#33FFFFFF" />
+        <group>
+            <clip-path android:pathData="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" />
+            <path android:pathData="M220 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L804 604 L804 900 L220 900 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="0" android:startY="520" android:endX="0" android:endY="900">
+                        <item android:offset="0" android:color="#FFE0F7FF" />
+                        <item android:offset="1" android:color="#FFFFFFFF" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path android:pathData="M262 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L762 604" android:strokeColor="#FF0369A1" android:strokeWidth="22" android:strokeLineCap="round" android:strokeLineJoin="round" />
+            <path android:pathData="M592,730 A20,20 0 1,0 632,730 A20,20 0 1,0 592,730 Z M648,672 A12,12 0 1,0 672,672 A12,12 0 1,0 648,672 Z M426,770 A14,14 0 1,0 454,770 A14,14 0 1,0 426,770 Z" android:fillColor="#660369A1" />
+        </group>
+        <path android:pathData="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" android:strokeColor="#B3FFFFFF" android:strokeWidth="16" />
+        <path android:pathData="M352 590 C340 500 372 410 440 330" android:strokeColor="#CCFFFFFF" android:strokeWidth="28" android:strokeLineCap="round" />
+    </group>
+</vector>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="tab_flow">Flow</string>
+    <string name="tab_water">Water</string>
+    <string name="tab_rituals">Rituals</string>
+    <string name="tab_insights">Insights</string>
+    <string name="tab_connect">Connect</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="reduce_transparency">Reduce transparency</string>
+    <string name="reduce_transparency_sub">Solid surfaces, no blur</string>
+    <string name="reduce_motion">Reduce motion</string>
+    <string name="reduce_motion_sub">No waves or bubbles</string>
+</resources>

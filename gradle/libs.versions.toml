@@ -21,8 +21,8 @@ kotest = "6.2.7"
 konsist = "0.18.1"
 junit = "4.13.2"
 
-android-compileSdk = "36"
-android-targetSdk = "36"
+android-compileSdk = "37"
+android-targetSdk = "37"
 android-minSdk = "26"
 
 [libraries]

@@ -1,0 +1,197 @@
+package app.flowpulse.shared
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import app.flowpulse.core.designsystem.FlowPulseIcons
+import app.flowpulse.core.designsystem.LocalHazeState
+import app.flowpulse.core.designsystem.ThemeChoice
+import app.flowpulse.core.designsystem.WaterGlass
+import app.flowpulse.core.designsystem.WaterGlassShapes
+import app.flowpulse.core.designsystem.WaterGlassSpacing
+import app.flowpulse.core.designsystem.WaterGlassTheme
+import app.flowpulse.core.designsystem.component.CausticBackdrop
+import app.flowpulse.core.designsystem.component.DockItem
+import app.flowpulse.core.designsystem.component.GlassDock
+import app.flowpulse.core.designsystem.component.SwitchRow
+import app.flowpulse.core.designsystem.component.waterGlass
+import app.flowpulse.core.domain.model.Boundary
+import app.flowpulse.core.domain.model.RitualKind
+import app.flowpulse.core.domain.model.ThemeMode
+import app.flowpulse.feature.connector.ConnectorRoute
+import app.flowpulse.feature.flowsession.FlowRoute
+import app.flowpulse.feature.hydration.HydrationRoute
+import app.flowpulse.feature.insights.InsightsRoute
+import app.flowpulse.feature.rituals.RitualsRoute
+import app.flowpulse.shared.resources.Res
+import app.flowpulse.shared.resources.*
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+// Type-safe routes
+@Serializable internal data object FlowDest
+@Serializable internal data object WaterDest
+@Serializable internal data class RitualsDest(val start: String? = null, val trigger: String? = null)
+@Serializable internal data object InsightsDest
+@Serializable internal data object ConnectDest
+
+@Composable
+public fun App(store: AppStore = koinViewModel()) {
+    val appearance by store.appearance.collectAsStateWithLifecycle()
+    WaterGlassTheme(
+        choice = when (appearance.themeMode) { ThemeMode.System -> ThemeChoice.System; ThemeMode.Light -> ThemeChoice.Light; ThemeMode.Dark -> ThemeChoice.Dark },
+        userReduceTransparency = appearance.reduceTransparency,
+        userReduceMotion = appearance.reduceMotion,
+    ) {
+        AppShell(appearance, store::onIntent)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs, onIntent: (AppIntent) -> Unit) {
+    val nav = rememberNavController()
+    val haze = rememberHazeState()
+    val snackbar = remember { SnackbarHostState() }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    val entry by nav.currentBackStackEntryAsState()
+    val dest = entry?.destination
+    val selected = when {
+        dest?.hasRoute(WaterDest::class) == true -> 1
+        dest?.hasRoute(RitualsDest::class) == true -> 2
+        dest?.hasRoute(InsightsDest::class) == true -> 3
+        dest?.hasRoute(ConnectDest::class) == true -> 4
+        else -> 0
+    }
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    val content = PaddingValues(top = insets.calculateTopPadding() + 8.dp, bottom = insets.calculateBottomPadding() + 110.dp)
+
+    fun go(route: Any) = nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
+    CompositionLocalProvider(LocalHazeState provides haze) {
+        Box(Modifier.fillMaxSize()) {
+            CausticBackdrop(Modifier.hazeSource(haze))
+            NavHost(nav, startDestination = FlowDest) {
+                composable<FlowDest> {
+                    FlowRoute(content, onOpenRitual = { kind, trigger -> go(RitualsDest(kind.name, trigger?.name)) }, onOpenSettings = { showSettings = true })
+                }
+                composable<WaterDest> { HydrationRoute(snackbar, content) }
+                composable<RitualsDest> { e ->
+                    val args = e.toRoute<RitualsDest>()
+                    RitualsRoute(
+                        snackbar, content,
+                        autoStart = args.start?.let { s -> RitualKind.entries.firstOrNull { it.name == s } },
+                        trigger = args.trigger?.let { s -> Boundary.entries.firstOrNull { it.name == s } },
+                    )
+                }
+                composable<InsightsDest> { InsightsRoute(content) }
+                composable<ConnectDest> { ConnectorRoute(content) }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                SnackbarHost(snackbar) { data -> GlassSnackbar(data) }
+                GlassDock(
+                    items = listOf(
+                        DockItem(stringResource(Res.string.tab_flow), FlowPulseIcons.Flow),
+                        DockItem(stringResource(Res.string.tab_water), FlowPulseIcons.Water),
+                        DockItem(stringResource(Res.string.tab_rituals), FlowPulseIcons.Eye),
+                        DockItem(stringResource(Res.string.tab_insights), FlowPulseIcons.Insights),
+                        DockItem(stringResource(Res.string.tab_connect), FlowPulseIcons.Connect),
+                    ),
+                    selected = selected,
+                    onSelect = { i -> go(listOf(FlowDest, WaterDest, RitualsDest(), InsightsDest, ConnectDest)[i]) },
+                )
+            }
+        }
+    }
+
+    if (showSettings) {
+        ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = WaterGlass.colors.glassSolid) {
+            SettingsSheet(appearance, onIntent)
+        }
+    }
+}
+
+@Composable
+private fun GlassSnackbar(data: androidx.compose.material3.SnackbarData) {
+    val c = WaterGlass.colors
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).waterGlass(WaterGlassShapes.card, strong = true)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(data.visuals.message, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+        data.visuals.actionLabel?.let { label ->
+            androidx.compose.material3.TextButton(onClick = { data.performAction() }) {
+                Text(label, color = c.accent, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.AppearancePrefs, onIntent: (AppIntent) -> Unit) {
+    val c = WaterGlass.colors
+    Column(Modifier.padding(horizontal = WaterGlassSpacing.screenMargin).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m)) {
+        Text(stringResource(Res.string.appearance), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+        val options = listOf(
+            ThemeMode.System to stringResource(Res.string.theme_system),
+            ThemeMode.Light to stringResource(Res.string.theme_light),
+            ThemeMode.Dark to stringResource(Res.string.theme_dark),
+        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            options.forEachIndexed { i, (mode, label) ->
+                SegmentedButton(
+                    selected = appearance.themeMode == mode,
+                    onClick = { onIntent(AppIntent.SetTheme(mode)) },
+                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                ) { Text(label) }
+            }
+        }
+        SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
+        SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) })
+    }
+}

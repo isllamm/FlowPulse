@@ -10,16 +10,16 @@
     <string name="vessel_glass">Glass</string>
     <string name="vessel_bottle">Bottle</string>
     <string name="coffee_title">Had a coffee?</string>
-    <string name="coffee_subtitle">Adds 150 ml to today\'s goal</string>
+    <string name="coffee_subtitle">Adds 150 ml to today's goal</string>
     <string name="bundle_title">Bundle with eye breaks</string>
     <string name="bundle_subtitle">One 25s break: look far + sip</string>
     <string name="wind_down_title">Evening wind-down</string>
     <string name="wind_down_subtitle">No water nudges 2h before bed</string>
-    <string name="log_title">Today\'s log</string>
+    <string name="log_title">Today's log</string>
     <string name="log_empty">Nothing yet today.</string>
     <string name="logged_snack">+%1$s logged</string>
     <string name="coffee_snack">Goal +150 ml for coffee</string>
     <string name="undo">Undo</string>
-    <string name="error_save">Couldn\'t save. Try again.</string>
+    <string name="error_save">Couldn't save. Try again.</string>
     <string name="vessel_a11y">Water level %1$d percent</string>
 </resources>

@@ -98,12 +98,16 @@ public fun FlowScreen(
         val orbA11y = stringResource(Res.string.orb_a11y, pct)
         Box(Modifier.align(Alignment.CenterHorizontally).size(250.dp).clearAndSetSemantics { contentDescription = orbA11y }, contentAlignment = Alignment.Center) {
             LiquidOrb(level = state.readiness, boundaryOpen = boundary != null, swellKey = boundary, modifier = Modifier.fillMaxSize())
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Text sits on a strong glass lens so it keeps 4.5:1 contrast over any water level.
+            Column(
+                Modifier.waterGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), strong = true, elevation = 0.dp)
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text("$pct%", style = MaterialTheme.typography.displayLarge.tabular, color = c.textPrimary)
                 Text(
                     stringResource(if (boundary != null) Res.string.orb_break_open else Res.string.orb_ready),
-                    style = MaterialTheme.typography.labelLarge, color = c.textPrimary,
-                    modifier = Modifier.waterGlass(WaterGlassShapes.pill, strong = true, elevation = 0.dp).padding(horizontal = 10.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelLarge, color = if (boundary != null) c.boundary else c.textSecondary,
                 )
             }
         }
