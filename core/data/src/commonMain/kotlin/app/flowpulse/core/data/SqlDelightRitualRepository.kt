@@ -26,8 +26,8 @@ internal class SqlDelightRitualRepository(
 
     private val rituals = db.ritualCompletionQueries
     private val logs = db.hydrationLogQueries
+    private val sessions = db.workSessionQueries
 
-    /** TODO(phase 1): replace with the work_session table once sessions are tracked. */
     private val processStart: Instant = time.clock.now()
 
     override suspend fun record(completion: RitualCompletion): Result<Unit> = withContext(io) {
@@ -50,15 +50,17 @@ internal class SqlDelightRitualRepository(
         val lastRituals = rituals.lastByKind(key).asFlow().mapToList(io)
         val lastWater = logs.lastWaterLog(key).asFlow().mapToOneOrNull(io)
         val firstLog = logs.firstLog(key).asFlow().mapToOneOrNull(io)
+        val sessionRow = sessions.selectById(SqlDelightWorkSessionRepository.sessionId(day)).asFlow().mapToOneOrNull(io)
         val breaks = rituals.countDay(key).asFlow().mapToOneOrNull(io)
-        return combine(lastRituals, lastWater, firstLog, breaks) { byKind, water, first, count ->
+        return combine(lastRituals, lastWater, firstLog, sessionRow, breaks) { byKind, water, first, session, count ->
             fun last(vararg kinds: RitualKind): Instant? = byKind
                 .filter { row -> kinds.any { it.name == row.ritual_kind } }
                 .mapNotNull { it.last?.let(Instant::fromEpochMilliseconds) }
                 .maxOrNull()
             val firstLogAt = first?.first?.let(Instant::fromEpochMilliseconds)
+            val persistedStart = session?.started_at_ms?.let(Instant::fromEpochMilliseconds)
             ReliefHistory(
-                sessionStart = listOfNotNull(firstLogAt, processStart).min(),
+                sessionStart = listOfNotNull(persistedStart, firstLogAt, processStart).min(),
                 lastEyeRelief = last(RitualKind.GazeAndSip, RitualKind.Gaze202020),
                 lastWaterLog = water?.last?.let(Instant::fromEpochMilliseconds),
                 lastWristRelief = last(RitualKind.CarpalGlide),

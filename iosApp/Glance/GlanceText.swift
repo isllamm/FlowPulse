@@ -7,6 +7,7 @@ import SwiftUI
 enum GlanceText {
     enum Key: String {
         case deepFocus, breakOpen, inMeeting, strain, gazeAndSip, plus250, startBreak, ofGoal, liter
+        case strainA11y, strainDueA11y, log250A11y, waterA11y
         case eyesTitle, eyesBody, waterTitle, waterBody, wristsTitle, wristsBody, neckTitle, neckBody, comboTitle, comboBody
     }
 
@@ -20,6 +21,8 @@ enum GlanceText {
         .deepFocus: "Deep focus", .breakOpen: "Break open", .inMeeting: "In a meeting",
         .strain: "Strain", .gazeAndSip: "25s Gaze + Sip", .plus250: "+250 ml", .startBreak: "Start break",
         .ofGoal: "of %@", .liter: "L",
+        .strainA11y: "Strain %d percent", .strainDueA11y: "Strain %d percent, break due",
+        .log250A11y: "Log 250 milliliters of water", .waterA11y: "Water %@",
         .eyesTitle: "Rest your eyes", .eyesBody: "20 minutes on screen. Look about 6 m away for 20 seconds.",
         .waterTitle: "Time for water", .waterBody: "A glass now keeps you on pace for today.",
         .wristsTitle: "Loosen your wrists", .wristsBody: "60 seconds of gentle glides when you reach a stopping point.",
@@ -31,6 +34,8 @@ enum GlanceText {
         .deepFocus: "مركّز", .breakOpen: "وقت بريك", .inMeeting: "في ميتنج",
         .strain: "الإجهاد", .gazeAndSip: "بُص واشرب 25 ث", .plus250: "+250 مل", .startBreak: "ابدأ البريك",
         .ofGoal: "من %@", .liter: "لتر",
+        .strainA11y: "الإجهاد %d في المئة", .strainDueA11y: "الإجهاد %d في المئة، وقت البريك",
+        .log250A11y: "سجّل 250 مل مية", .waterA11y: "المية %@",
         .eyesTitle: "عينيك قلبت شاشة يا باشا 👀", .eyesBody: "بقالك 20 دقيقة على الشاشة. بُص على حاجة بعيدة 20 ثانية، الشباك مش هيعضّك.",
         .waterTitle: "الكوباية زعلانة منك 💧", .waterBody: "اشرب كوباية دلوقتي وصالحها، وكمان تفضل ماشي على هدفك.",
         .wristsTitle: "رسغك بيقولك كفاية 🙌", .wristsBody: "دقيقة حركات هادية أول ما توصل لنقطة تقف فيها.",

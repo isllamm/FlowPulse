@@ -9,6 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,13 +51,16 @@ public fun LiquidOrb(
     }
     val time = remember { mutableFloatStateOf(0f) }
     val omega = if (boundaryOpen) WaterGlassMotion.WAVE_OMEGA_BOUNDARY else WaterGlassMotion.WAVE_OMEGA_FOCUS
-    LaunchedEffect(reduceMotion, omega) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(reduceMotion, omega, lifecycleOwner) {
         if (reduceMotion) return@LaunchedEffect
-        var last = withFrameNanos { it }
-        while (true) {
-            withFrameNanos { now ->
-                time.floatValue += (now - last) / 1_000_000_000f * omega
-                last = now
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var last = withFrameNanos { it }
+            while (true) {
+                withFrameNanos { now ->
+                    time.floatValue += (now - last) / 1_000_000_000f * omega
+                    last = now
+                }
             }
         }
     }

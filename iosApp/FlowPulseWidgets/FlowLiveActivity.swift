@@ -81,7 +81,7 @@ struct StrainBar: View {
                 .tint(due ? GlassPalette.due : GlassPalette.accent)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(due ? "Strain \(percent) percent, break due" : "Strain \(percent) percent")
+        .accessibilityLabel(String(format: GlanceText.t(due ? .strainDueA11y : .strainA11y, lang), percent))
     }
 }
 
@@ -103,7 +103,7 @@ struct GlanceButtons: View {
             .buttonStyle(.plain)
             .background(GlassPalette.water, in: Capsule())
             .foregroundStyle(.white)
-            .accessibilityLabel("Log 250 milliliters of water")
+            .accessibilityLabel(GlanceText.t(.log250A11y, lang))
         }
     }
 }

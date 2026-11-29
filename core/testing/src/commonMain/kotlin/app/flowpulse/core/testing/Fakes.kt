@@ -187,6 +187,28 @@ class FakeConnectorGateway(
         Result.success(true)
 }
 
+class FakeWorkSessionRepository(
+    initial: app.flowpulse.core.domain.model.WeeklyFocusStats = app.flowpulse.core.domain.model.WeeklyFocusStats(),
+) : app.flowpulse.core.domain.port.WorkSessionReader, app.flowpulse.core.domain.port.WorkSessionWriter {
+    val stats = MutableStateFlow(initial)
+    override fun observeRange(from: LocalDate, to: LocalDate): Flow<app.flowpulse.core.domain.model.WeeklyFocusStats> = stats
+    override suspend fun ensureSession(day: LocalDate, startedAt: Instant, activeTier: SignalTier): Result<Unit> =
+        Result.success(Unit)
+    override suspend fun recordProgress(
+        day: LocalDate,
+        endedAt: Instant,
+        activeTier: SignalTier,
+        addFocusSeconds: Long,
+        addBoundariesHit: Int,
+    ): Result<Unit> {
+        stats.value = stats.value.copy(
+            focusProtectedSeconds = stats.value.focusProtectedSeconds + addFocusSeconds,
+            boundariesHit = stats.value.boundariesHit + addBoundariesHit,
+        )
+        return Result.success(Unit)
+    }
+}
+
 class RecordingGlanceSurface : app.flowpulse.core.domain.port.GlanceSurface {
     val published = mutableListOf<app.flowpulse.core.domain.model.GlanceSnapshot>()
     override fun publish(snapshot: app.flowpulse.core.domain.model.GlanceSnapshot) { published += snapshot }

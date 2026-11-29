@@ -166,7 +166,13 @@ internal object NudgeNotifications {
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+        val existing = nm.getNotificationChannel(CHANNEL_ID)
+        if (existing != null) {
+            existing.name = context.getString(R.string.nudge_channel_name)
+            existing.description = context.getString(R.string.nudge_channel_description)
+            nm.createNotificationChannel(existing)
+            return
+        }
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.nudge_channel_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.nudge_channel_description)

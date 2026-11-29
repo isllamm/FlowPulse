@@ -21,6 +21,7 @@ import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
 import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
 import app.flowpulse.core.domain.usecase.ObserveTodayHydrationUseCase
 import app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase
+import app.flowpulse.core.domain.usecase.ObserveWeeklyFocusUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase
 import app.flowpulse.core.domain.usecase.PlanNudgesUseCase
 import app.flowpulse.core.domain.usecase.SendSignalUseCase
@@ -29,6 +30,7 @@ import app.flowpulse.core.domain.usecase.SetHealthSyncUseCase
 import app.flowpulse.core.domain.usecase.StartPairingUseCase
 import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
 import app.flowpulse.core.domain.usecase.SyncNudgesUseCase
+import app.flowpulse.core.domain.usecase.TrackWorkSessionUseCase
 import app.flowpulse.core.domain.usecase.UndoWaterLogUseCase
 import app.flowpulse.core.domain.usecase.UnpairConnectorUseCase
 import app.flowpulse.core.domain.usecase.UpdateAppearanceUseCase
@@ -79,6 +81,8 @@ public val useCaseModule: Module = module {
     factoryOf(::ObserveHydrationPrefsUseCase)
     factoryOf(::ObserveTodayHydrationUseCase)
     factoryOf(::ObserveWeeklyWaterUseCase)
+    factoryOf(::ObserveWeeklyFocusUseCase)
+    factory { TrackWorkSessionUseCase(get(), get(), get(), get()) }
     factoryOf(::CompleteRitualUseCase)
     factoryOf(::ObserveAppearanceUseCase)
     factoryOf(::UpdateAppearanceUseCase)
@@ -123,6 +127,7 @@ public fun startAppSync() {
     val scope = koin.get<CoroutineScope>(AppScope)
     // Resolve the graph (database, DataStore) off the main thread: keeps app start fast.
     scope.launch { koin.get<SyncGlanceSurfacesUseCase>()().collect { } }
+    scope.launch { koin.get<TrackWorkSessionUseCase>()().collect { } }
     scope.launch {
         val scheduler = koin.getOrNull<NudgeScheduler>() ?: return@launch
         SyncNudgesUseCase(koin.get(), koin.get(), koin.get(), koin.get(), scheduler, koin.get(), koin.getOrNull())().collect { }

@@ -18,6 +18,8 @@ import app.flowpulse.core.domain.port.ReliefHistoryReader
 import app.flowpulse.core.domain.port.RitualWriter
 import app.flowpulse.core.domain.port.SignalSink
 import app.flowpulse.core.domain.port.TimeSource
+import app.flowpulse.core.domain.port.WorkSessionReader
+import app.flowpulse.core.domain.port.WorkSessionWriter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -53,6 +55,10 @@ public val dataModule: Module = module {
     single { SqlDelightRitualRepository(get(), get(), get(IO)) }
     single<RitualWriter> { get<SqlDelightRitualRepository>() }
     single<ReliefHistoryReader> { get<SqlDelightRitualRepository>() }
+
+    single { SqlDelightWorkSessionRepository(get(), get(), get(IO)) }
+    single<WorkSessionWriter> { get<SqlDelightWorkSessionRepository>() }
+    single<WorkSessionReader> { get<SqlDelightWorkSessionRepository>() }
 
     single { DataStorePrefs(get()) }
     single<HydrationPrefsReader> { get<DataStorePrefs>() }

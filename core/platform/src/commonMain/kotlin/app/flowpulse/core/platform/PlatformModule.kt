@@ -8,13 +8,9 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.time.Instant
 
-/** Platform-specific haptics and calendar access. */
+/** Platform-specific haptics, chimes and calendar access. */
 public expect fun platformFeedbackModule(): Module
 
-/**
- * TODO(phase 6): real low-latency chimes (AVAudioEngine / SoundPool) and spatial audio later.
- * NoOp keeps callers simple (LSP): they never check "is audio available?".
- */
 public object NoOpChime : ChimePort {
     override fun droplet(): Unit = Unit
     override fun boundaryOpen(): Unit = Unit
@@ -23,7 +19,6 @@ public object NoOpChime : ChimePort {
 
 public val platformModule: Module = module {
     includes(platformFeedbackModule())
-    single<ChimePort> { NoOpChime }
 }
 
 public object NoOpHaptics : HapticsPort {

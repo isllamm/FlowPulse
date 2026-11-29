@@ -20,8 +20,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests (JVM, relay server) + Konsist
-        run: ./gradlew jvmTest :server:test :konsist-tests:test --continue
+      - name: Unit tests (JVM, relay server), SQLDelight migrations + Konsist
+        run: ./gradlew jvmTest :server:test :core:data:verifySqlDelightMigration :konsist-tests:test --continue
       - name: CLI tests (Node)
         run: npm --prefix cli test
       - name: Android debug build

@@ -10,6 +10,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -44,14 +47,17 @@ public fun GlassVessel(fill: Float, modifier: Modifier = Modifier, splashKey: An
         repeat(22) { bubbles += Bubble(Random.nextFloat(), 1f - Random.nextFloat() * 0.1f, 2f + Random.nextFloat() * 5f, 0.12f + Random.nextFloat() * 0.2f, Random.nextFloat() * 6f) }
         amp.snapTo(3f); amp.animateTo(1f, WaterGlassMotion.gentle())
     }
-    LaunchedEffect(reduceMotion) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(reduceMotion, lifecycleOwner) {
         if (reduceMotion) { bubbles.clear(); return@LaunchedEffect }
-        var last = withFrameNanos { it }
-        while (true) withFrameNanos { now ->
-            val dt = (now - last) / 1_000_000_000f; last = now
-            time.floatValue += dt
-            bubbles.forEach { it.y -= it.speed * dt }
-            bubbles.removeAll { it.y < 1f - level }
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var last = withFrameNanos { it }
+            while (true) withFrameNanos { now ->
+                val dt = (now - last) / 1_000_000_000f; last = now
+                time.floatValue += dt
+                bubbles.forEach { it.y -= it.speed * dt }
+                bubbles.removeAll { it.y < 1f - level }
+            }
         }
     }
 

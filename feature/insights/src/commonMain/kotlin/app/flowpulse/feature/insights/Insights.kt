@@ -1,5 +1,6 @@
 package app.flowpulse.feature.insights
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,10 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +26,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -36,18 +45,9 @@ import app.flowpulse.core.designsystem.component.ScreenHeader
 import app.flowpulse.core.designsystem.formatLiters
 import app.flowpulse.core.designsystem.formatVolume
 import app.flowpulse.core.designsystem.tabular
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import app.flowpulse.core.domain.model.DayTotal
-import kotlinx.datetime.isoDayNumber
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
+import app.flowpulse.core.domain.usecase.ObserveWeeklyFocusUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase
 import app.flowpulse.feature.insights.resources.Res
 import app.flowpulse.feature.insights.resources.*
@@ -58,25 +58,37 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.isoDayNumber
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import org.koin.compose.viewmodel.koinViewModel
 
 @Immutable
 public data class InsightsUiState(
     val week: ImmutableList<DayTotal> = persistentListOf(),
     val goalMl: Int = 2_000,
+    val focusMinutes: Long = 0,
+    val boundaryBreakPercent: Int? = null,
 ) {
     val daysOnGoal: Int get() = week.count { it.water.value >= goalMl }
 }
 
-/** Read-only screen: no intents yet. Focus minutes and boundary hit rate come in phase 6. */
-public class InsightsStore(observeWeek: ObserveWeeklyWaterUseCase, observePrefs: ObserveHydrationPrefsUseCase) : ViewModel() {
+public class InsightsStore(
+    observeWeek: ObserveWeeklyWaterUseCase,
+    observePrefs: ObserveHydrationPrefsUseCase,
+    observeFocus: ObserveWeeklyFocusUseCase,
+) : ViewModel() {
     public val state: StateFlow<InsightsUiState> =
-        combine(observeWeek(), observePrefs()) { week, prefs -> InsightsUiState(week.toImmutableList(), prefs.dailyGoal.value) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightsUiState())
+        combine(observeWeek(), observePrefs(), observeFocus()) { week, prefs, focus ->
+            InsightsUiState(
+                week = week.toImmutableList(),
+                goalMl = prefs.dailyGoal.value,
+                focusMinutes = focus.focusProtectedSeconds / 60,
+                boundaryBreakPercent = focus.boundaryBreakPercent,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightsUiState())
 }
 
 public val insightsFeatureModule: Module = module { viewModelOf(::InsightsStore) }
@@ -95,7 +107,12 @@ public fun InsightsScreen(state: InsightsUiState, contentPadding: PaddingValues 
         verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
     ) {
         ScreenHeader(stringResource(Res.string.insights_title), stringResource(Res.string.insights_subtitle))
-        // Prototype: two stat tiles on top
+        val hours = (state.focusMinutes / 60).toInt()
+        val mins = (state.focusMinutes % 60).toInt()
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile(stringResource(Res.string.stat_focus_protected), stringResource(Res.string.duration_hm, hours, mins), Modifier.weight(1f))
+            StatTile(stringResource(Res.string.stat_boundary_breaks), state.boundaryBreakPercent?.let { "$it%" } ?: "—", Modifier.weight(1f))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile(stringResource(Res.string.stat_week_water), formatLiters(state.week.sumOf { it.water.value }), Modifier.weight(1f))
             StatTile(stringResource(Res.string.stat_days_on_goal), "${state.daysOnGoal} / 7", Modifier.weight(1f))
@@ -135,13 +152,10 @@ private fun WeekChart(state: InsightsUiState) {
     val summary = state.week.joinToString { "${names[it.day.dayOfWeek.isoDayNumber - 1]} ${formatVolume(it.water.value)}" }
     val a11y = stringResource(Res.string.chart_a11y, summary)
     val todayLabel = stringResource(Res.string.today)
-    val shortDays = listOf(Res.string.day_s_1, Res.string.day_s_2, Res.string.day_s_3, Res.string.day_s_4, Res.string.day_s_5, Res.string.day_s_6, Res.string.day_s_7)
-        .map { stringResource(it) }
     val goalLabel = stringResource(Res.string.goal)
     val maxMl = (state.week.maxOfOrNull { it.water.value } ?: 0).coerceAtLeast(state.goalMl) * 1.15f
     val barArea = 120.dp
     Box(Modifier.fillMaxWidth().height(barArea + 26.dp).clearAndSetSemantics { contentDescription = a11y }) {
-        // goal line
         val goalY = barArea * (1f - state.goalMl / maxMl)
         Canvas(Modifier.fillMaxWidth().height(barArea)) {
             val y = size.height * (1f - state.goalMl / maxMl)
@@ -165,12 +179,11 @@ private fun WeekChart(state: InsightsUiState) {
                                 .background(Brush.verticalGradient(listOf(c.waterTop, c.waterBottom)), shape)
                                 .alpha(0.9f),
                         ) {
-                            // glass highlight stripe
                             Box(Modifier.padding(start = 3.dp, top = 4.dp, bottom = 4.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.5f)))
                         }
                     }
                     Text(
-                        if (isToday) todayLabel else shortDays[d.day.dayOfWeek.isoDayNumber - 1],
+                        if (isToday) todayLabel else names[d.day.dayOfWeek.isoDayNumber - 1],
                         style = MaterialTheme.typography.labelMedium, color = c.textSecondary, maxLines = 1,
                     )
                 }

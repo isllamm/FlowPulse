@@ -1,5 +1,6 @@
 package app.flowpulse.core.domain.model
 
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 public enum class Boundary { Commit, BuildWait, MeetingEnd, IdlePause }
@@ -30,4 +31,16 @@ public data class CalendarMeeting(
     val end: Instant,
 ) {
     public fun contains(instant: Instant): Boolean = instant >= start && instant < end
+}
+
+/** 7-day focus and boundary quality metrics for the Insights screen (plan §6). */
+public data class WeeklyFocusStats(
+    val focusProtectedSeconds: Long = 0,
+    val boundariesHit: Int = 0,
+    val ritualsCompleted: Int = 0,
+    val boundaryRitualsCompleted: Int = 0,
+) {
+    /** Share of completed breaks that started at a natural boundary (0..100), or null when none yet. */
+    public val boundaryBreakPercent: Int?
+        get() = if (ritualsCompleted <= 0) null else ((boundaryRitualsCompleted * 100.0) / ritualsCompleted).roundToInt().coerceIn(0, 100)
 }

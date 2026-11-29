@@ -50,8 +50,9 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
             manager.cancel(NOTIFICATION_ID)
             return
         }
-        ensureChannel()
-        runCatching { manager.notify(NOTIFICATION_ID, build(snapshot, context.inLanguage(snapshot.languageTag))) }
+        val localized = context.inLanguage(snapshot.languageTag)
+        ensureChannel(localized)
+        runCatching { manager.notify(NOTIFICATION_ID, build(snapshot, localized)) }
     }
 
     /** Call after the user grants notification permission. */
@@ -62,13 +63,19 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    private fun ensureChannel() {
+    private fun ensureChannel(localized: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+        val existing = nm.getNotificationChannel(CHANNEL_ID)
+        if (existing != null) {
+            existing.name = localized.getString(R.string.channel_name)
+            existing.description = localized.getString(R.string.channel_description)
+            nm.createNotificationChannel(existing)
+            return
+        }
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply {
-                description = context.getString(R.string.channel_description)
+            NotificationChannel(CHANNEL_ID, localized.getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+                description = localized.getString(R.string.channel_description)
                 setShowBadge(false)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             },

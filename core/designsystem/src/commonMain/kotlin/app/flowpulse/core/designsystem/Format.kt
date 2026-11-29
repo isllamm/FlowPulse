@@ -1,15 +1,17 @@
 package app.flowpulse.core.designsystem
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.roundToInt
 
 /**
- * Unit labels for the current app language ("L"/"ml" or "لتر"/"مل").
- * Set by [AppLanguageProvider]; plain functions below can then be used anywhere (also in effects).
+ * Unit labels for the current app language ("L"/"ml" or "لتر"/"مل"), backed by Compose state.
  * Digits stay Western (0-9): tabular, and what Egyptian apps commonly use.
  */
 public object VolumeUnits {
-    public var liter: String = "L"; private set
-    public var milliliter: String = "ml"; private set
+    public var liter: String by mutableStateOf("L"); private set
+    public var milliliter: String by mutableStateOf("ml"); private set
 
     public fun use(languageTag: String) {
         val arabic = languageTag.startsWith("ar")
@@ -18,7 +20,7 @@ public object VolumeUnits {
     }
 }
 
-/** "1.25 L" / "1.25 لتر". TODO: oz option from user settings. */
+/** "1.25 L" / "1.25 لتر". */
 public fun formatLiters(ml: Int): String {
     val hundredths = (ml / 10.0).roundToInt()
     return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')} ${VolumeUnits.liter}"

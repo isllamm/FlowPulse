@@ -6,6 +6,7 @@ import app.flowpulse.core.domain.model.Debt
 import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
 import app.flowpulse.core.domain.usecase.CompleteRitualUseCase
+import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,6 +27,7 @@ public class RitualsStore(
     private val haptics: HapticsPort,
     private val chime: ChimePort,
     private val tick: Duration = 1.seconds,
+    private val observeStrain: ObserveStrainUseCase? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RitualsUiState())
@@ -52,7 +55,12 @@ public class RitualsStore(
                 reduce(RitualsPartial.Ticked)
             }
             val player = _state.value.player ?: return@launch
-            complete(player.ritual, player.trigger, Debt.of(1f))
+            val peakDebt = observeStrain?.let { obs ->
+                runCatching { obs().first() }.getOrNull()
+                    ?.filterKeys { it in player.ritual.relieves }
+                    ?.values?.maxOrNull()
+            } ?: Debt.of(1f)
+            complete(player.ritual, player.trigger, peakDebt)
                 .onSuccess {
                     haptics.success(); chime.ritualDone()
                     _effects.send(RitualsEffect.Done(player.ritual, player.ritual.waterLogged))

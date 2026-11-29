@@ -57,7 +57,7 @@ struct WaterWidgetView: View {
             }
             .gaugeStyle(.accessoryCircular)
             .widgetURL(GlanceConfig.waterURL)
-            .accessibilityLabel("Water \(data.waterText)")
+            .accessibilityLabel(String(format: GlanceText.t(.waterA11y, data.lang), data.waterText))
 
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
@@ -90,7 +90,7 @@ struct WaterWidgetView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(GlassPalette.accentDeep)
-                .accessibilityLabel("Log 250 milliliters of water")
+                .accessibilityLabel(GlanceText.t(.log250A11y, data.lang))
             }
         }
     }

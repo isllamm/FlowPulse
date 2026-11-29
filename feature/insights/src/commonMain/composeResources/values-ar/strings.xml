@@ -3,8 +3,11 @@
 <resources>
     <string name="insights_title">الأرقام</string>
     <string name="insights_subtitle">الأسبوع ده</string>
+    <string name="stat_focus_protected">تركيز من غير مقاطعة</string>
+    <string name="stat_boundary_breaks">بريكات في وقتها</string>
     <string name="stat_week_water">مية الأسبوع</string>
     <string name="stat_days_on_goal">أيام الهدف</string>
+    <string name="duration_hm">%1$d س %2$d د</string>
     <string name="water_per_day">المية كل يوم</string>
     <string name="goal">الهدف</string>
     <string name="today">النهارده</string>

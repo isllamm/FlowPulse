@@ -2,6 +2,8 @@ package app.flowpulse.core.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.lowPowerModeEnabled
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIAccessibilityIsReduceTransparencyEnabled
 
@@ -9,7 +11,7 @@ import platform.UIKit.UIAccessibilityIsReduceTransparencyEnabled
 public actual fun rememberPlatformGlassSupport(): PlatformGlassSupport = remember {
     PlatformGlassSupport(
         blurSupported = true,
-        reduceMotion = UIAccessibilityIsReduceMotionEnabled(),
+        reduceMotion = UIAccessibilityIsReduceMotionEnabled() || NSProcessInfo.processInfo.lowPowerModeEnabled,
         reduceTransparency = UIAccessibilityIsReduceTransparencyEnabled(),
     )
 }

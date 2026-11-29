@@ -20,3 +20,6 @@ WHERE local_day = :day GROUP BY ritual_kind;
 
 countDay:
 SELECT COUNT(*) FROM ritual_completion WHERE local_day = :day;
+
+selectRange:
+SELECT * FROM ritual_completion WHERE local_day BETWEEN :fromDay AND :toDay;

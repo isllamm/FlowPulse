@@ -7,3 +7,21 @@ CREATE TABLE work_session (
   flow_protected_sec INTEGER NOT NULL DEFAULT 0,
   boundaries_hit INTEGER NOT NULL DEFAULT 0
 );
+
+ensureSession:
+INSERT OR IGNORE INTO work_session(id, started_at_ms, ended_at_ms, zone_offset_min, active_tier, flow_protected_sec, boundaries_hit)
+VALUES (:id, :startedAtMs, :startedAtMs, :zoneOffsetMin, :activeTier, 0, 0);
+
+addProgress:
+UPDATE work_session
+SET ended_at_ms = :endedAtMs,
+    active_tier = :activeTier,
+    flow_protected_sec = flow_protected_sec + :addFocusSec,
+    boundaries_hit = boundaries_hit + :addBoundaries
+WHERE id = :id;
+
+selectById:
+SELECT * FROM work_session WHERE id = :id;
+
+selectByIds:
+SELECT * FROM work_session WHERE id IN :ids;

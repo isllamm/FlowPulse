@@ -2,12 +2,22 @@ package app.flowpulse.core.platform
 
 import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.port.CalendarEventsPort
+import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.get
+import kotlinx.cinterop.set
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import platform.AVFAudio.AVAudioEngine
+import platform.AVFAudio.AVAudioFormat
+import platform.AVFAudio.AVAudioPCMBuffer
+import platform.AVFAudio.AVAudioPlayerNode
+import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.AVAudioSessionCategoryAmbient
 import platform.EventKit.EKAuthorizationStatusAuthorized
 import platform.EventKit.EKAuthorizationStatusFullAccess
 import platform.EventKit.EKEntityType
@@ -29,16 +39,56 @@ import kotlin.time.Instant
 
 public actual fun platformFeedbackModule(): Module = module {
     single<HapticsPort> { IosHaptics() }
+    single<ChimePort> { IosChime() }
     single<CalendarEventsPort> { IosCalendarEvents() }
 }
 
-/** TODO(phase 6): CoreHaptics .ahap "water ripple" patterns. */
 internal class IosHaptics : HapticsPort {
     override fun light() {
         UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleSoft).impactOccurred()
     }
     override fun success() {
         UINotificationFeedbackGenerator().notificationOccurred(UINotificationFeedbackType.UINotificationFeedbackTypeSuccess)
+    }
+}
+
+/**
+ * Low-latency AVAudioEngine PCM chime player using `AVAudioSessionCategoryAmbient`,
+ * so cues obey the iPhone Silent switch and mix cleanly with music or calls.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal class IosChime : ChimePort {
+    private val format = AVAudioFormat(standardFormatWithSampleRate = ChimeSynth.SAMPLE_RATE.toDouble(), channels = 1u)
+    private val engine = AVAudioEngine()
+    private val player = AVAudioPlayerNode()
+    private var attached = false
+
+    override fun droplet() = play(ChimeSynth.droplet)
+    override fun boundaryOpen() = play(ChimeSynth.boundaryOpen)
+    override fun ritualDone() = play(ChimeSynth.ritualDone)
+
+    private fun play(samples: ShortArray) {
+        runCatching {
+            val fmt = format
+            if (!attached) {
+                AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryAmbient, error = null)
+                engine.attachNode(player)
+                engine.connect(player, to = engine.mainMixerNode, format = fmt)
+                attached = true
+            }
+            if (!engine.running) {
+                engine.startAndReturnError(null)
+            }
+            val capacity = samples.size.toUInt()
+            val buffer = AVAudioPCMBuffer(pCMFormat = fmt, frameCapacity = capacity)
+            buffer.frameLength = capacity
+            val ch = buffer.floatChannelData?.get(0) ?: return
+            for (i in samples.indices) {
+                ch[i] = samples[i] / 32768f
+            }
+            player.scheduleBuffer(buffer, completionHandler = null)
+            if (!player.playing) player.play()
+        }
     }
 }
 

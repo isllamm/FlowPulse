@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -38,6 +39,8 @@ import app.flowpulse.core.domain.model.BeverageType
 import app.flowpulse.core.domain.model.PaceStatus
 import app.flowpulse.core.designsystem.CollectEffects
 import app.flowpulse.core.designsystem.FlowPulseIcons
+import app.flowpulse.core.designsystem.Illustration
+import app.flowpulse.core.designsystem.IllustrationKind
 import app.flowpulse.core.designsystem.WaterGlass
 import app.flowpulse.core.designsystem.WaterGlassShapes
 import app.flowpulse.core.designsystem.WaterGlassSpacing
@@ -159,7 +162,18 @@ public fun HydrationScreen(
         GlassCard(strong = true) {
             Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
                 Text(stringResource(Res.string.log_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                if (state.recentLogs.isEmpty()) Text(stringResource(Res.string.log_empty), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                if (state.recentLogs.isEmpty()) {
+                    Illustration(
+                        IllustrationKind.EmptyWater,
+                        Modifier.align(Alignment.CenterHorizontally).widthIn(max = 200.dp).fillMaxWidth(),
+                    )
+                    Text(
+                        stringResource(Res.string.log_empty),
+                        color = c.textSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                }
                 // Prototype row: "Glass            13:30 · 250 ml"
                 state.recentLogs.forEachIndexed { i, log ->
                     if (i > 0) GlassDivider()

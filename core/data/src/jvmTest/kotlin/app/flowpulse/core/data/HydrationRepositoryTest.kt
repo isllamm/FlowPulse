@@ -8,6 +8,7 @@ import app.flowpulse.core.domain.model.Debt
 import app.flowpulse.core.domain.model.LogSource
 import app.flowpulse.core.domain.model.RitualCompletion
 import app.flowpulse.core.domain.model.RitualKind
+import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.ml
 import app.flowpulse.core.domain.usecase.LogCoffeeUseCase
 import app.flowpulse.core.domain.usecase.LogWaterUseCase
@@ -72,6 +73,29 @@ class HydrationRepositoryTest {
             h.lastWaterLog shouldBe waterAt
             h.lastEyeRelief shouldBe time.now
             h.lastWristRelief shouldBe null
+        }
+    }
+
+    @Test fun `work session tracks focus seconds, boundaries, and persists session start`() = runTest {
+        val sessions = SqlDelightWorkSessionRepository(db, time, Dispatchers.Unconfined)
+        val earlier = time.now - 45.minutes
+        sessions.ensureSession(today, earlier, SignalTier.GitRelay)
+        sessions.recordProgress(today, time.now, SignalTier.GitRelay, addFocusSeconds = 1_800L, addBoundariesHit = 2)
+        rituals.record(RitualCompletion("r-b1", RitualKind.GazeAndSip, Boundary.Commit, Debt.of(1f), time.now))
+        rituals.record(RitualCompletion("r-m1", RitualKind.CarpalGlide, null, Debt.of(0.9f), time.now))
+
+        rituals.observe(today).test {
+            awaitItem().sessionStart shouldBe earlier
+            cancelAndIgnoreRemainingEvents()
+        }
+        sessions.observeRange(today, today).test {
+            val stats = awaitItem()
+            stats.focusProtectedSeconds shouldBe 1_800L
+            stats.boundariesHit shouldBe 2
+            stats.ritualsCompleted shouldBe 2
+            stats.boundaryRitualsCompleted shouldBe 1
+            stats.boundaryBreakPercent shouldBe 50
+            cancelAndIgnoreRemainingEvents()
         }
     }
 }
