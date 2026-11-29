@@ -133,5 +133,6 @@ class RecordingGlanceSurface : app.flowpulse.core.domain.port.GlanceSurface {
 
 class RecordingNudgeScheduler : app.flowpulse.core.domain.port.NudgeScheduler {
     val calls = mutableListOf<List<app.flowpulse.core.domain.model.PlannedNudge>>()
-    override fun replaceAll(nudges: List<app.flowpulse.core.domain.model.PlannedNudge>) { calls += nudges }
+    val languages = mutableListOf<String>()
+    override fun replaceAll(nudges: List<app.flowpulse.core.domain.model.PlannedNudge>, languageTag: String) { calls += nudges; languages += languageTag }
 }

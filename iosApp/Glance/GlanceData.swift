@@ -17,20 +17,23 @@ struct GlanceData: Codable, Hashable {
     var strainPercent: Int    // 0...100, steps of 5
     var dueKind: String?      // "Eyes" | "Water" | "Wrists" | "Neck"
     var updatedAt: Date
+    var lang: String = "ar"   // app language: "ar" (default) | "en"
 
     /// Shown before the app has written anything. Real zeros, no sample numbers.
     static let empty = GlanceData(waterMl: 0, goalMl: 2000, flow: "Focus", strainPercent: 0, dueKind: nil, updatedAt: .now)
 
     var fraction: Double { goalMl > 0 ? min(1, Double(waterMl) / Double(goalMl)) : 0 }
-    var waterText: String { String(format: "%.2f / %.2f L", Double(waterMl) / 1000, Double(goalMl) / 1000) }
-    var waterShort: String { String(format: "%.1f L", Double(waterMl) / 1000) }
+    var liter: String { GlanceText.t(.liter, lang) }
+    var waterText: String { String(format: "%.2f / %.2f %@", Double(waterMl) / 1000, Double(goalMl) / 1000, liter) }
+    var waterShort: String { String(format: "%.1f %@", Double(waterMl) / 1000, liter) }
+    var goalText: String { String(format: GlanceText.t(.ofGoal, lang), String(format: "%.2f %@", Double(goalMl) / 1000, liter)) }
     var isBreakOpen: Bool { flow == "BreakOpen" }
 
     var flowTitle: String {
         switch flow {
-        case "BreakOpen": return String(localized: "Break open")
-        case "Meeting": return String(localized: "In a meeting")
-        default: return String(localized: "Deep focus")
+        case "BreakOpen": return GlanceText.t(.breakOpen, lang)
+        case "Meeting": return GlanceText.t(.inMeeting, lang)
+        default: return GlanceText.t(.deepFocus, lang)
         }
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import app.flowpulse.core.domain.model.DayTotal
+import kotlinx.datetime.isoDayNumber
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase
 import app.flowpulse.feature.insights.resources.Res
@@ -130,9 +131,12 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
 @Composable
 private fun WeekChart(state: InsightsUiState) {
     val c = WaterGlass.colors
-    val summary = state.week.joinToString { "${it.day.dayOfWeek.name.take(3)} ${formatVolume(it.water.value)}" }
+    val names = listOf(Res.string.day_s_1, Res.string.day_s_2, Res.string.day_s_3, Res.string.day_s_4, Res.string.day_s_5, Res.string.day_s_6, Res.string.day_s_7).map { stringResource(it) }
+    val summary = state.week.joinToString { "${names[it.day.dayOfWeek.isoDayNumber - 1]} ${formatVolume(it.water.value)}" }
     val a11y = stringResource(Res.string.chart_a11y, summary)
     val todayLabel = stringResource(Res.string.today)
+    val shortDays = listOf(Res.string.day_s_1, Res.string.day_s_2, Res.string.day_s_3, Res.string.day_s_4, Res.string.day_s_5, Res.string.day_s_6, Res.string.day_s_7)
+        .map { stringResource(it) }
     val goalLabel = stringResource(Res.string.goal)
     val maxMl = (state.week.maxOfOrNull { it.water.value } ?: 0).coerceAtLeast(state.goalMl) * 1.15f
     val barArea = 120.dp
@@ -166,7 +170,7 @@ private fun WeekChart(state: InsightsUiState) {
                         }
                     }
                     Text(
-                        if (isToday) todayLabel else d.day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() },
+                        if (isToday) todayLabel else shortDays[d.day.dayOfWeek.isoDayNumber - 1],
                         style = MaterialTheme.typography.labelMedium, color = c.textSecondary, maxLines = 1,
                     )
                 }

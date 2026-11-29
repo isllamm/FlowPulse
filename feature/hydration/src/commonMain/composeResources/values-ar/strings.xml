@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egyptian Arabic (main language). Light and friendly; settings, errors and medical notes stay clear. -->
+<resources>
+    <string name="water_title">المية</string>
+    <string name="water_subtitle">متقسّمة على %1$s–%2$s</string>
+    <string name="water_of_goal">من هدف %1$s</string>
+    <string name="water_of_goal_coffee">من هدف %1$s (منهم %2$s عشان القهوة)</string>
+    <string name="pace_on_track">ماشي تمام 👌</string>
+    <string name="pace_behind">متأخر شوية</string>
+    <string name="pace_done">خلّصت الهدف 🎉</string>
+    <string name="vessel_sip">بُق</string>
+    <string name="vessel_glass">كوباية</string>
+    <string name="vessel_bottle">إزازة</string>
+    <string name="coffee_title">شربت قهوة؟ ☕</string>
+    <string name="coffee_subtitle">هنزوّد 150 مل على هدف النهارده</string>
+    <string name="bundle_title">مع بريك العين</string>
+    <string name="bundle_subtitle">بريك واحد 25 ثانية: بُص بعيد واشرب</string>
+    <string name="wind_down_title">تهدية بالليل</string>
+    <string name="wind_down_subtitle">مفيش تنبيهات مية قبل النوم بساعتين</string>
+    <string name="log_title">شربت إيه النهارده</string>
+    <string name="log_empty">لسه ما شربتش ولا نقطة 🌵</string>
+    <string name="logged_snack">+%1$s اتسجلوا 💧</string>
+    <string name="coffee_snack">زوّدنا الهدف 150 مل عشان القهوة</string>
+    <string name="undo">تراجع</string>
+    <string name="error_save">ماعرفناش نحفظ. جرّب تاني.</string>
+    <string name="vessel_a11y">مستوى المية %1$d في المئة</string>
+    <string name="log_coffee">قهوة</string>
+    <string name="log_water">مية</string>
+</resources>

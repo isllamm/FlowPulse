@@ -2,6 +2,7 @@ package app.flowpulse.shared
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.flowpulse.core.domain.model.AppLanguage
 import app.flowpulse.core.domain.model.AppearancePrefs
 import app.flowpulse.core.domain.model.Milliliters
 import app.flowpulse.core.domain.model.ThemeMode
@@ -20,6 +21,7 @@ public sealed interface AppIntent {
     public data class FinishOnboarding(val dailyGoal: Milliliters) : AppIntent
     public data class SetLockScreenGlance(val on: Boolean) : AppIntent
     public data class SetBreakNudges(val on: Boolean) : AppIntent
+    public data class SetLanguage(val language: AppLanguage) : AppIntent
 }
 
 /**
@@ -42,6 +44,7 @@ public class AppStore(
                 is AppIntent.SetReduceMotion -> update { it.copy(reduceMotion = intent.on) }
                 is AppIntent.SetLockScreenGlance -> update { it.copy(lockScreenGlance = intent.on) }
                 is AppIntent.SetBreakNudges -> update { it.copy(breakNudges = intent.on) }
+                is AppIntent.SetLanguage -> update { it.copy(language = intent.language) }
                 is AppIntent.FinishOnboarding -> {
                     updateHydration { it.copy(dailyGoal = intent.dailyGoal) }
                     update { it.copy(onboardingDone = true) }

@@ -2,23 +2,25 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Lets Compose render at 120 Hz on ProMotion screens. -->
-    <key>CADisableMinimumFrameDurationOnPhone</key>
-    <true/>
-    <!-- Lock Screen + Dynamic Island glance (plan §7). -->
-    <key>NSSupportsLiveActivities</key>
-    <true/>
-    <!-- flowpulse://ritual/GazeAndSip, flowpulse://water -->
-    <key>CFBundleURLTypes</key>
-    <array>
-        <dict>
-            <key>CFBundleURLName</key>
-            <string>app.flowpulse</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <string>flowpulse</string>
-            </array>
-        </dict>
-    </array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.flowpulse</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>flowpulse</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

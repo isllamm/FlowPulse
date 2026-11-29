@@ -50,10 +50,18 @@ One snapshot (`GlanceSnapshot`, `core:domain`) feeds every surface through the `
 - iOS uses App Group `group.app.flowpulse`. To run on a real iPhone, set your team in Xcode for both targets (`iosApp`, `FlowPulseWidgets`).
 - iOS ends a Live Activity after 8 hours; opening the app starts a new one.
 
+## Languages
+
+- **Egyptian Arabic is the main language** (right-to-left), **English** is the second. Settings → Language switches in the app, whatever the phone language is.
+- Tone: light and friendly in nudges, onboarding, empty states and break messages; clear and serious in settings, errors, permissions and the "not medical advice" note.
+- App text: `composeResources/values-ar/strings.xml` (Arabic) next to `values/strings.xml` (English) in each module.
+- Android widget / notifications: `androidWidgets/src/main/res/values-ar`. iOS Live Activity / widget / nudges: `iosApp/Glance/GlanceText.swift` (the widget extension cannot see the app's language, so the app passes it along).
+- Digits stay 0-9; units are "لتر" / "مل" in Arabic.
+
 ## Rules of the road
 
 - Dependencies point inward. `core:domain` has no framework imports.
 - The database is the single source of truth. Screens observe it; intents only write.
 - Every `*UseCase` has one public `operator fun invoke`.
 - UI state is an `@Immutable` data class with immutable collections. Animation state stays in Composables.
-- All user-facing text lives in `composeResources/values/strings.xml`.
+- All user-facing text lives in `composeResources/values*/strings.xml` — add the Arabic line whenever you add an English one.

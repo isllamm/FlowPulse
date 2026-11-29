@@ -12,17 +12,18 @@ final class NudgeBridge: NSObject, NudgeScheduler {
     private static let idPrefix = "nudge."
 
     /// Register once at launch so the buttons show on the notification.
-    static func registerCategories() {
-        let start = UNNotificationAction(identifier: actionStartBreak, title: String(localized: "Start break"), options: [.foreground])
-        let water = UNNotificationAction(identifier: actionLogWater, title: String(localized: "+250 ml"), options: [])
+    static func registerCategories(lang: String = GlanceStore.load().lang) {
+        let start = UNNotificationAction(identifier: actionStartBreak, title: GlanceText.t(.startBreak, lang), options: [.foreground])
+        let water = UNNotificationAction(identifier: actionLogWater, title: GlanceText.t(.plus250, lang), options: [])
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: categoryWater, actions: [start, water], intentIdentifiers: []),
             UNNotificationCategory(identifier: categoryBreak, actions: [start], intentIdentifiers: []),
         ])
     }
 
-    func replaceAll(nudges: [PlannedNudge]) {
+    func replaceAll(nudges: [PlannedNudge], languageTag: String) {
         let center = UNUserNotificationCenter.current()
+        Self.registerCategories(lang: languageTag) // button titles follow the app language
         let allIds = ["Eyes", "Water", "Wrists", "Neck", "GazeAndSip"].map { Self.idPrefix + $0 }
         center.removePendingNotificationRequests(withIdentifiers: allIds)
         guard !nudges.isEmpty else { return }
@@ -30,7 +31,7 @@ final class NudgeBridge: NSObject, NudgeScheduler {
         let requests: [UNNotificationRequest] = nudges.map { nudge in
             let kind = nudge.kind.name
             let content = UNMutableNotificationContent()
-            (content.title, content.body) = Self.text(for: kind)
+            (content.title, content.body) = Self.text(for: kind, lang: languageTag)
             content.sound = .default
             content.threadIdentifier = "nudges"
             content.interruptionLevel = .active
@@ -55,13 +56,13 @@ final class NudgeBridge: NSObject, NudgeScheduler {
         }
     }
 
-    private static func text(for kind: String) -> (String, String) {
+    private static func text(for kind: String, lang: String) -> (String, String) {
         switch kind {
-        case "Eyes": return (String(localized: "Rest your eyes"), String(localized: "20 minutes on screen. Look about 6 m away for 20 seconds."))
-        case "Water": return (String(localized: "Time for water"), String(localized: "A glass now keeps you on pace for today."))
-        case "Wrists": return (String(localized: "Loosen your wrists"), String(localized: "60 seconds of gentle glides when you reach a stopping point."))
-        case "Neck": return (String(localized: "Open your neck"), String(localized: "45 seconds: chin tucks and a chest opener."))
-        default: return (String(localized: "25s Gaze + Sip"), String(localized: "Eyes and water are both due. One short break covers both."))
+        case "Eyes": return (GlanceText.t(.eyesTitle, lang), GlanceText.t(.eyesBody, lang))
+        case "Water": return (GlanceText.t(.waterTitle, lang), GlanceText.t(.waterBody, lang))
+        case "Wrists": return (GlanceText.t(.wristsTitle, lang), GlanceText.t(.wristsBody, lang))
+        case "Neck": return (GlanceText.t(.neckTitle, lang), GlanceText.t(.neckBody, lang))
+        default: return (GlanceText.t(.comboTitle, lang), GlanceText.t(.comboBody, lang))
         }
     }
 }

@@ -67,5 +67,6 @@ public interface GlanceSurface {
  * `replaceAll` cancels every pending nudge and schedules the new list. Never throws.
  */
 public interface NudgeScheduler {
-    public fun replaceAll(nudges: List<PlannedNudge>)
+    /** [languageTag] "ar" / "en": the language for notification text. */
+    public fun replaceAll(nudges: List<PlannedNudge>, languageTag: String)
 }

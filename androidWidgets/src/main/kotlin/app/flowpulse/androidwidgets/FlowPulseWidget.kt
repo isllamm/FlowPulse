@@ -62,7 +62,8 @@ private object WidgetColors {
 public class FlowPulseWidget : GlanceAppWidget(), KoinComponent {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snapshot = withTimeoutOrNull(3_000) { get<ObserveGlanceSnapshotUseCase>()().first() }
-        provideContent { WidgetContent(context, snapshot) }
+        val localized = context.inLanguage(snapshot?.languageTag ?: "ar")
+        provideContent { WidgetContent(localized, snapshot) }
     }
 }
 
@@ -70,6 +71,7 @@ public class FlowPulseWidget : GlanceAppWidget(), KoinComponent {
 private fun WidgetContent(context: Context, s: GlanceSnapshot?) {
     val water = s?.waterMl ?: 0
     val goal = s?.goalMl ?: 2000
+    val tag = s?.languageTag ?: "ar"
     val open = Intent(Intent.ACTION_VIEW, Uri.parse(WATER_LINK)).setPackage(context.packageName)
     Column(
         GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(WidgetColors.surface).padding(14.dp)
@@ -87,8 +89,8 @@ private fun WidgetContent(context: Context, s: GlanceSnapshot?) {
             )
         }
         Spacer(GlanceModifier.height(4.dp))
-        Text(liters(water), style = TextStyle(color = WidgetColors.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold))
-        Text("of ${liters(goal)}", style = TextStyle(color = WidgetColors.textSecondary, fontSize = 12.sp))
+        Text(liters(water, tag), style = TextStyle(color = WidgetColors.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold))
+        Text(context.getString(R.string.of_goal, liters(goal, tag)), style = TextStyle(color = WidgetColors.textSecondary, fontSize = 12.sp))
         Spacer(GlanceModifier.height(8.dp))
         LinearProgressIndicator(
             progress = if (goal > 0) (water.toFloat() / goal).coerceIn(0f, 1f) else 0f,
@@ -109,8 +111,6 @@ private fun WidgetContent(context: Context, s: GlanceSnapshot?) {
         }
     }
 }
-
-internal fun liters(ml: Int): String = "%.2f L".format(java.util.Locale.ROOT, ml / 1000.0)
 
 /** "+250 ml" from the widget. */
 public class LogWaterCallback : ActionCallback, KoinComponent {

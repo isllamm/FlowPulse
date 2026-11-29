@@ -51,7 +51,7 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
             return
         }
         ensureChannel()
-        runCatching { manager.notify(NOTIFICATION_ID, build(snapshot)) }
+        runCatching { manager.notify(NOTIFICATION_ID, build(snapshot, context.inLanguage(snapshot.languageTag))) }
     }
 
     /** Call after the user grants notification permission. */
@@ -75,12 +75,12 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
         )
     }
 
-    private fun build(s: GlanceSnapshot): android.app.Notification {
-        val title = context.getString(
+    private fun build(s: GlanceSnapshot, l: Context): android.app.Notification {
+        val title = l.getString(
             when (s.flow) { GlanceFlow.BreakOpen -> R.string.flow_break; GlanceFlow.Meeting -> R.string.flow_meeting; GlanceFlow.Focus -> R.string.flow_focus },
         )
-        var text = context.getString(R.string.water_of_goal, liters(s.waterMl), liters(s.goalMl))
-        s.dueKind?.let { text += " · " + context.getString(R.string.due_suffix, it.name) }
+        var text = l.getString(R.string.water_of_goal, liters(s.waterMl, s.languageTag), liters(s.goalMl, s.languageTag))
+        s.dueKind?.let { text += " · " + l.getString(R.string.due_suffix, l.getString(strainName(it))) }
 
         val logWater = PendingIntent.getBroadcast(
             context, 1, Intent(context, GlanceActionReceiver::class.java).setAction(ACTION_LOG_WATER),
@@ -101,8 +101,8 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
             .setContentText(text)
             .setProgress(s.goalMl.coerceAtLeast(1), s.waterMl.coerceAtMost(s.goalMl), false)
             .setContentIntent(open)
-            .addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.action_log_water), logWater).setAuthenticationRequired(false).build())
-            .addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.action_start_break), startBreak).build())
+            .addAction(NotificationCompat.Action.Builder(0, l.getString(R.string.action_log_water), logWater).setAuthenticationRequired(false).build())
+            .addAction(NotificationCompat.Action.Builder(0, l.getString(R.string.action_start_break), startBreak).build())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -133,4 +133,11 @@ public class GlanceActionReceiver : BroadcastReceiver(), KoinComponent {
             try { get<LogWaterFromGlanceUseCase>()(Milliliters(250), LogSource.LockScreen) } finally { pending.finish() }
         }
     }
+}
+
+internal fun strainName(kind: app.flowpulse.core.domain.model.StrainKind): Int = when (kind) {
+    app.flowpulse.core.domain.model.StrainKind.Eyes -> R.string.strain_eyes
+    app.flowpulse.core.domain.model.StrainKind.Water -> R.string.strain_water
+    app.flowpulse.core.domain.model.StrainKind.Wrists -> R.string.strain_wrists
+    app.flowpulse.core.domain.model.StrainKind.Neck -> R.string.strain_neck
 }

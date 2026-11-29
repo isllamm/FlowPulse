@@ -23,4 +23,9 @@
     <string name="nudge_neck_text">45 seconds: chin tucks and a chest opener.</string>
     <string name="nudge_combo_title">25s Gaze + Sip</string>
     <string name="nudge_combo_text">Eyes and water are both due. One short break covers both.</string>
+    <string name="of_goal">of %1$s</string>
+    <string name="strain_eyes">Eyes</string>
+    <string name="strain_water">Water</string>
+    <string name="strain_wrists">Wrists</string>
+    <string name="strain_neck">Neck</string>
 </resources>

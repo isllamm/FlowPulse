@@ -13,6 +13,7 @@ import app.flowpulse.core.domain.port.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
@@ -114,9 +115,10 @@ public class SyncNudgesUseCase(
     public operator fun invoke(): Flow<List<PlannedNudge>> {
         val today = time.clock.now().toLocalDateTime(time.zone()).date
         return combine(relief.observe(today), hydrationPrefs.observe(), appearance.observe()) { h, p, a ->
-            plan(time.clock.now(), h, p, time.zone(), enabled = a.breakNudges && a.onboardingDone)
+            plan(time.clock.now(), h, p, time.zone(), enabled = a.breakNudges && a.onboardingDone) to a.language.tag
         }
             .distinctUntilChanged()
-            .onEach { scheduler.replaceAll(it) }
+            .onEach { (nudges, lang) -> scheduler.replaceAll(nudges, lang) }
+            .map { it.first }
     }
 }

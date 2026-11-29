@@ -9,9 +9,10 @@ struct FlowActivityAttributes: ActivityAttributes {
         var flow: String
         var strainPercent: Int
         var dueKind: String?
+        var lang: String = "ar"
 
         var glance: GlanceData {
-            GlanceData(waterMl: waterMl, goalMl: goalMl, flow: flow, strainPercent: strainPercent, dueKind: dueKind, updatedAt: .now)
+            GlanceData(waterMl: waterMl, goalMl: goalMl, flow: flow, strainPercent: strainPercent, dueKind: dueKind, updatedAt: .now, lang: lang)
         }
     }
 }

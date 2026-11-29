@@ -102,6 +102,7 @@ class NudgePlannerTest {
             rituals.history.value = rituals.history.value!!.copy(lastEyeRelief = time.now + kotlin.time.Duration.parse("10m"))
             awaitItem().first().atEpochMs shouldBe first.first().atEpochMs + 10 * 60_000
             scheduler.calls.size shouldBe 3
+            scheduler.languages.last() shouldBe "ar" // Egyptian Arabic is the default
             cancelAndIgnoreRemainingEvents()
         }
     }

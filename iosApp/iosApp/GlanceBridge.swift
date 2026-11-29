@@ -13,7 +13,8 @@ final class GlanceBridge: NSObject, GlanceSurface {
             flow: snapshot.flow.name,
             strainPercent: Int(snapshot.strainPercent),
             dueKind: snapshot.dueKind?.name,
-            updatedAt: .now
+            updatedAt: .now,
+            lang: snapshot.languageTag
         )
         let show = snapshot.showOnLockScreen
         let workEnd = Date(timeIntervalSince1970: Double(snapshot.workEndEpochMs) / 1000)
@@ -40,7 +41,7 @@ final class LiveActivityController {
         }
         let state = FlowActivityAttributes.ContentState(
             waterMl: data.waterMl, goalMl: data.goalMl, flow: data.flow,
-            strainPercent: data.strainPercent, dueKind: data.dueKind
+            strainPercent: data.strainPercent, dueKind: data.dueKind, lang: data.lang
         )
         let content = ActivityContent(state: state, staleDate: workEnd)
         if let current = running.first {

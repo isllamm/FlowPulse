@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egyptian Arabic (main language). Light and friendly; settings, errors and medical notes stay clear. -->
+<resources>
+    <string name="insights_title">الأرقام</string>
+    <string name="insights_subtitle">الأسبوع ده</string>
+    <string name="stat_week_water">مية الأسبوع</string>
+    <string name="stat_days_on_goal">أيام الهدف</string>
+    <string name="water_per_day">المية كل يوم</string>
+    <string name="goal">الهدف</string>
+    <string name="today">النهارده</string>
+    <string name="days_on_goal">%1$d من 7 أيام وصلت للهدف</string>
+    <string name="no_streaks_title">مفيش ستريك يضيع منك</string>
+    <string name="no_streaks_body">فوّت يوم؟ ولا يهمك. المهم العادة، مش الأيام المثالية.</string>
+    <string name="chart_a11y">المية كل يوم. %1$s</string>
+    <string name="day_s_1">اتنين</string>
+    <string name="day_s_2">تلات</string>
+    <string name="day_s_3">أربع</string>
+    <string name="day_s_4">خميس</string>
+    <string name="day_s_5">جمعة</string>
+    <string name="day_s_6">سبت</string>
+    <string name="day_s_7">حد</string>
+</resources>

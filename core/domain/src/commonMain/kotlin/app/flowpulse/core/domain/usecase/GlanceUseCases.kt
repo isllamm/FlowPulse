@@ -86,5 +86,6 @@ internal fun glanceSnapshotOf(
         dueKind = worst?.takeIf { it.value.isDue }?.key,
         showOnLockScreen = app.lockScreenGlance && app.onboardingDone && inWorkHours,
         workEndEpochMs = local.date.atTime(day.prefs.workEnd).toInstant(zone).toEpochMilliseconds(),
+        languageTag = app.language.tag,
     )
 }

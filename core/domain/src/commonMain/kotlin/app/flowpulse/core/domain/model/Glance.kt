@@ -17,4 +17,6 @@ public data class GlanceSnapshot(
     val showOnLockScreen: Boolean,
     /** End of today's work hours; Live Activity stale date. */
     val workEndEpochMs: Long,
+    /** "ar" or "en": native surfaces render in the app's language, not the phone's. */
+    val languageTag: String = "ar",
 )

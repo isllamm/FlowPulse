@@ -10,21 +10,23 @@ struct FlowLiveActivity: Widget {
         ActivityConfiguration(for: FlowActivityAttributes.self) { context in
             LockScreenGlance(data: context.state.glance)
                 .padding(16)
+                .glanceLanguage(context.state.lang)
                 .activitySystemActionForegroundColor(GlassPalette.accent)
         } dynamicIsland: { context in
             let data = context.state.glance
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FlowBadge(data: data).padding(.leading, 4)
+                    FlowBadge(data: data).padding(.leading, 4).glanceLanguage(data.lang)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(data.waterText).font(.callout.weight(.semibold)).monospacedDigit()
+                    Text(data.waterText).font(.callout.weight(.semibold)).monospacedDigit().glanceLanguage(data.lang)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 10) {
-                        StrainBar(percent: data.strainPercent, due: data.dueKind != nil)
-                        GlanceButtons()
+                        StrainBar(percent: data.strainPercent, due: data.dueKind != nil, lang: data.lang)
+                        GlanceButtons(lang: data.lang)
                     }
+                    .glanceLanguage(data.lang)
                 }
             } compactLeading: {
                 Image(systemName: "drop.fill").foregroundStyle(GlassPalette.accent)
@@ -50,8 +52,8 @@ struct LockScreenGlance: View {
                 Spacer()
                 Text(data.waterText).font(.title3.weight(.semibold)).monospacedDigit()
             }
-            StrainBar(percent: data.strainPercent, due: data.dueKind != nil)
-            GlanceButtons()
+            StrainBar(percent: data.strainPercent, due: data.dueKind != nil, lang: data.lang)
+            GlanceButtons(lang: data.lang)
         }
     }
 }
@@ -71,9 +73,10 @@ struct FlowBadge: View {
 struct StrainBar: View {
     let percent: Int
     let due: Bool
+    var lang: String = "ar"
     var body: some View {
         HStack(spacing: 8) {
-            Text("Strain").font(.caption).foregroundStyle(.secondary)
+            Text(GlanceText.t(.strain, lang)).font(.caption).foregroundStyle(.secondary)
             ProgressView(value: Double(percent) / 100)
                 .tint(due ? GlassPalette.due : GlassPalette.accent)
         }
@@ -83,16 +86,17 @@ struct StrainBar: View {
 }
 
 struct GlanceButtons: View {
+    var lang: String = "ar"
     var body: some View {
         HStack(spacing: 10) {
             Link(destination: GlanceConfig.gazeAndSipURL) {
-                Label("25s Gaze + Sip", systemImage: "eye")
+                Label(GlanceText.t(.gazeAndSip, lang), systemImage: "eye")
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .background(.white.opacity(0.15), in: Capsule())
             }
             Button(intent: LogWaterIntent(milliliters: 250)) {
-                Label("+250 ml", systemImage: "drop.fill")
+                Label(GlanceText.t(.plus250, lang), systemImage: "drop.fill")
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 36)
             }

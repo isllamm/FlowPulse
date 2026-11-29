@@ -39,7 +39,8 @@ import java.util.concurrent.TimeUnit
  * no exact-alarm permission (plan §2). One unique job per kind.
  */
 public class WorkManagerNudgeScheduler(private val context: Context) : NudgeScheduler {
-    override fun replaceAll(nudges: List<PlannedNudge>) {
+    // Android reads the language again when the nudge fires (see NudgeWorker).
+    override fun replaceAll(nudges: List<PlannedNudge>, languageTag: String) {
         runCatching {
             val wm = WorkManager.getInstance(context)
             val now = System.currentTimeMillis()
@@ -72,7 +73,8 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         val kind = inputData.getString(WorkManagerNudgeScheduler.KEY_KIND)
             ?.let { name -> NudgeKind.entries.firstOrNull { it.name == name } } ?: return Result.success()
         if (!stillDue(kind)) return Result.success()
-        NudgeNotifications.show(applicationContext, kind)
+        val language = runCatching { get<ObserveAppearanceUseCase>()().first().language.tag }.getOrDefault("ar")
+        NudgeNotifications.show(applicationContext, kind, language)
         return Result.success()
     }
 
@@ -103,8 +105,9 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
 internal object NudgeNotifications {
     private const val CHANNEL_ID = "break_nudges"
 
-    fun show(context: Context, kind: NudgeKind) {
-        if (!canNotify(context)) return
+    fun show(appContext: Context, kind: NudgeKind, languageTag: String) {
+        if (!canNotify(appContext)) return
+        val context = appContext.inLanguage(languageTag)
         ensureChannel(context)
         val (title, text) = when (kind) {
             NudgeKind.Eyes -> R.string.nudge_eyes_title to R.string.nudge_eyes_text

@@ -23,4 +23,7 @@
     <string name="onb_goal_more">Raise goal</string>
     <string name="onb_start">Get started</string>
     <string name="onb_fine">Suggestions only, not medical advice. You can change the goal anytime.</string>
+    <string name="language">Language</string>
+    <string name="language_ar">العربي</string>
+    <string name="language_en">English</string>
 </resources>

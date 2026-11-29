@@ -60,6 +60,7 @@ import app.flowpulse.feature.rituals.resources.Res
 import app.flowpulse.feature.rituals.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -73,11 +74,12 @@ public fun RitualsRoute(
 ) {
     val state by store.state.collectAsStateWithLifecycle()
     LaunchedEffect(autoStart) { if (autoStart != null) store.onIntent(RitualsIntent.Start(autoStart, trigger)) }
+    val env = rememberResourceEnvironment() // the app's language, not the phone's
     CollectEffects(store.effects) { e ->
         when (e) {
             is RitualsEffect.Done -> snackbar.showSnackbar(
-                if (e.waterLogged.value > 0) getString(Res.string.done_water, formatVolume(e.waterLogged.value))
-                else getString(Res.string.done_simple),
+                if (e.waterLogged.value > 0) getString(env, Res.string.done_water, formatVolume(e.waterLogged.value))
+                else getString(env, Res.string.done_simple),
             )
             RitualsEffect.SaveFailed -> Unit
         }
@@ -125,7 +127,7 @@ private fun RitualRow(r: RitualKind, onClick: () -> Unit) {
             Text(stringResource(name), color = c.textPrimary, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(desc), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
         }
-        Text("${r.duration.inWholeSeconds}s", color = c.accent, style = MaterialTheme.typography.titleMedium.tabular)
+        Text(stringResource(Res.string.seconds_short, r.duration.inWholeSeconds.toInt()), color = c.accent, style = MaterialTheme.typography.titleMedium.tabular)
     }
 }
 

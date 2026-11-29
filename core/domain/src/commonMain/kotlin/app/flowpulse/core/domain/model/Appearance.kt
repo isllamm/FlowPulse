@@ -2,6 +2,9 @@ package app.flowpulse.core.domain.model
 
 public enum class ThemeMode { System, Light, Dark }
 
+/** App language. Egyptian Arabic is the main language (right-to-left); English is the second. */
+public enum class AppLanguage(public val tag: String) { Arabic("ar"), English("en") }
+
 public data class AppearancePrefs(
     val themeMode: ThemeMode = ThemeMode.System,
     val reduceTransparency: Boolean = false,
@@ -11,4 +14,5 @@ public data class AppearancePrefs(
     val lockScreenGlance: Boolean = true,
     /** Local "break due" notifications while the app is closed. */
     val breakNudges: Boolean = true,
+    val language: AppLanguage = AppLanguage.Arabic,
 )

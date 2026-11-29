@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egyptian Arabic (main language). Light and friendly; settings, errors and medical notes stay clear. -->
+<resources>
+    <string name="rituals_title">البريكات</string>
+    <string name="rituals_subtitle">من غير شاشة · الشاشة بتغمّق</string>
+    <string name="best_at_commit">أحسن حاجة بعد الكوميت</string>
+    <string name="r_combo_name">بُص واشرب</string>
+    <string name="r_combo_desc">بُص لبعيد واشرب كوباية</string>
+    <string name="r_gaze_name">20-20-20 للعين</string>
+    <string name="r_gaze_desc">بُص على حاجة بعيدة 6 متر لمدة 20 ثانية</string>
+    <string name="r_wrist_name">فك الرسغ</string>
+    <string name="r_wrist_desc">حركات هادية للرسغ والصوابع</string>
+    <string name="r_neck_name">فك الرقبة</string>
+    <string name="r_neck_desc">دقنك لورا وافتح صدرك</string>
+    <string name="s_look_far">بُص لبعيد</string>
+    <string name="s_look_far_body">دوّر على حاجة بعيدة حوالي 6 متر، زي الشباك.</string>
+    <string name="s_sip">اشرب على مهلك</string>
+    <string name="s_sip_body">خليك باصص بعيد وانت بتشرب.</string>
+    <string name="s_blink">رمّش براحة</string>
+    <string name="s_blink_body">رمشات هادية وكاملة. خلاص قرّبنا.</string>
+    <string name="s_open_hands">افتح إيديك</string>
+    <string name="s_open_hands_body">افرد صوابعك على الآخر، وبعدين ريّح.</string>
+    <string name="s_circles">لف الرسغ</string>
+    <string name="s_circles_body">لفّات بطيئة، يمين وشمال.</string>
+    <string name="s_prayer">ضم كفوفك</string>
+    <string name="s_prayer_body">كفوفك في بعض، ونزّلهم براحة.</string>
+    <string name="s_chin">دقنك لورا</string>
+    <string name="s_chin_body">رجّع دقنك لورا. اثبت. ريّح.</string>
+    <string name="s_chest">افتح صدرك</string>
+    <string name="s_chest_body">إيديك ورا ضهرك، وكتافك لتحت.</string>
+    <string name="s_look_up">بُص لفوق براحة</string>
+    <string name="s_look_up_body">حركة صغيرة وبطيئة.</string>
+    <string name="end_early">خلّص بدري</string>
+    <string name="done_water">عينيك ارتاحت · +%1$s اتسجلوا 💧</string>
+    <string name="done_simple">عاش! البريك خلص 💪</string>
+    <string name="not_medical">دي اقتراحات، مش نصيحة طبية.</string>
+    <string name="seconds_left">فاضل %1$d ثانية</string>
+    <string name="seconds_short">%1$d ث</string>
+</resources>

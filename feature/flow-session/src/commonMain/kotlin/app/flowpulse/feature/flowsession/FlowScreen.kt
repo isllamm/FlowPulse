@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.flowpulse.core.domain.model.Boundary
+import kotlinx.datetime.isoDayNumber
 import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.StrainKind
 import app.flowpulse.core.designsystem.CollectEffects
@@ -83,7 +84,8 @@ public fun FlowScreen(
         verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
     ) {
         // Prototype header: "Tuesday · 14:20"
-        val subtitle = state.now?.let { "${it.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)} · ${formatHm(it.hour, it.minute)}" }
+        val days = listOf(Res.string.day_1, Res.string.day_2, Res.string.day_3, Res.string.day_4, Res.string.day_5, Res.string.day_6, Res.string.day_7)
+        val subtitle = state.now?.let { "${stringResource(days[it.dayOfWeek.isoDayNumber - 1])} · ${formatHm(it.hour, it.minute)}" }
             ?: stringResource(Res.string.flow_subtitle)
         ScreenHeader(stringResource(Res.string.flow_title), subtitle) {
             IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp).waterGlass(WaterGlassShapes.pill, elevation = 2.dp)) {
@@ -165,7 +167,7 @@ public fun FlowScreen(
                 Text(stringResource(Res.string.today_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 val h = state.sessionMinutes / 60; val m = state.sessionMinutes % 60
                 Text(
-                    stringResource(Res.string.today_body, "${h}h ${m}m", state.breaksToday),
+                    stringResource(Res.string.today_body, stringResource(Res.string.duration_hm, h.toInt(), m.toInt()), state.breaksToday),
                     style = MaterialTheme.typography.bodyMedium.tabular, color = c.textSecondary,
                 )
             }

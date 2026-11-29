@@ -54,7 +54,9 @@ import app.flowpulse.core.designsystem.component.SwitchRow
 import app.flowpulse.core.designsystem.component.waterGlass
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.RitualKind
+import app.flowpulse.core.domain.model.AppLanguage
 import app.flowpulse.core.domain.model.ThemeMode
+import app.flowpulse.core.designsystem.AppLanguageProvider
 import app.flowpulse.feature.connector.ConnectorRoute
 import app.flowpulse.feature.flowsession.FlowRoute
 import app.flowpulse.feature.hydration.HydrationRoute
@@ -84,10 +86,13 @@ public fun App(store: AppStore = koinViewModel()) {
         userReduceTransparency = appearance.reduceTransparency,
         userReduceMotion = appearance.reduceMotion,
     ) {
-        when {
-            loaded == null -> CausticBackdrop() // preferences loading: calm background only
-            !appearance.onboardingDone -> OnboardingScreen { goal -> store.onIntent(AppIntent.FinishOnboarding(goal)) }
-            else -> AppShell(appearance, store::onIntent)
+        // Egyptian Arabic by default (RTL); English as the second language.
+        AppLanguageProvider(appearance.language.tag) {
+            when {
+                loaded == null -> CausticBackdrop() // preferences loading: calm background only
+                !appearance.onboardingDone -> OnboardingScreen { goal -> store.onIntent(AppIntent.FinishOnboarding(goal)) }
+                else -> AppShell(appearance, store::onIntent)
+            }
         }
     }
 }
@@ -198,6 +203,15 @@ private fun GlassSnackbar(data: androidx.compose.material3.SnackbarData) {
 private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.AppearancePrefs, onIntent: (AppIntent) -> Unit) {
     val c = WaterGlass.colors
     Column(Modifier.padding(horizontal = WaterGlassSpacing.screenMargin).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m)) {
+        Text(stringResource(Res.string.language), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+        GlassSegmented(
+            options = listOf(
+                AppLanguage.Arabic to stringResource(Res.string.language_ar),
+                AppLanguage.English to stringResource(Res.string.language_en),
+            ),
+            selected = appearance.language,
+            onSelect = { onIntent(AppIntent.SetLanguage(it)) },
+        )
         Text(stringResource(Res.string.appearance), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
         GlassSegmented(
             options = listOf(

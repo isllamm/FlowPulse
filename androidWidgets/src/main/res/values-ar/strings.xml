@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egyptian Arabic (main language). Light and friendly; settings, errors and medical notes stay clear. -->
+<resources>
+    <string name="widget_name">مية FlowPulse</string>
+    <string name="widget_description">مية النهارده وحالة تركيزك، و+250 مل بضغطة.</string>
+    <string name="channel_name">على شاشة القفل</string>
+    <string name="channel_description">المية والتركيز وقت الشغل. من غير صوت.</string>
+    <string name="action_log_water">+250 مل</string>
+    <string name="action_start_break">بُص واشرب 25 ث</string>
+    <string name="flow_focus">مركّز · التنبيهات ساكتة</string>
+    <string name="flow_break">وقت بريك · لحظة حلوة</string>
+    <string name="flow_meeting">في ميتنج · مش هنزعجك</string>
+    <string name="water_of_goal">المية %1$s من %2$s</string>
+    <string name="due_suffix">%1$s محتاجة بريك</string>
+    <string name="of_goal">من %1$s</string>
+    <string name="strain_eyes">العين</string>
+    <string name="strain_water">المية</string>
+    <string name="strain_wrists">الرسغ</string>
+    <string name="strain_neck">الرقبة</string>
+    <string name="nudge_channel_name">تنبيهات البريك</string>
+    <string name="nudge_channel_description">تنبيه هادي لما ييجي وقت البريك والأبلكيشن مقفول.</string>
+    <string name="action_start_break_short">ابدأ البريك</string>
+    <string name="nudge_eyes_title">عينيك قلبت شاشة يا باشا 👀</string>
+    <string name="nudge_eyes_text">بقالك 20 دقيقة على الشاشة. بُص على حاجة بعيدة 20 ثانية، الشباك مش هيعضّك.</string>
+    <string name="nudge_water_title">الكوباية زعلانة منك 💧</string>
+    <string name="nudge_water_text">اشرب كوباية دلوقتي وصالحها، وكمان تفضل ماشي على هدفك.</string>
+    <string name="nudge_wrists_title">رسغك بيقولك كفاية 🙌</string>
+    <string name="nudge_wrists_text">دقيقة حركات هادية أول ما توصل لنقطة تقف فيها.</string>
+    <string name="nudge_neck_title">رقبتك بقت علامة استفهام ❓</string>
+    <string name="nudge_neck_text">45 ثانية: دقنك لورا وافتح صدرك.</string>
+    <string name="nudge_combo_title">بُص واشرب في 25 ثانية 😎</string>
+    <string name="nudge_combo_text">عينيك عايزة تبص بعيد وجسمك عايز مية — بريك واحد يحل الاتنين.</string>
+</resources>

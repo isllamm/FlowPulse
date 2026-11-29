@@ -23,6 +23,7 @@ struct WaterWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FlowPulseWater", provider: GlanceProvider()) { entry in
             WaterWidgetView(data: entry.data)
+                .glanceLanguage(entry.data.lang)
                 .containerBackground(for: .widget) { WidgetGlassBackground() }
         }
         .configurationDisplayName("Water & focus")
@@ -78,12 +79,12 @@ struct WaterWidgetView: View {
                 }
                 Text(data.waterShort)
                     .font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(String(format: "of %.2f L", Double(data.goalMl) / 1000))
+                Text(data.goalText)
                     .font(.caption).foregroundStyle(.secondary)
                 ProgressView(value: data.fraction).tint(GlassPalette.accent)
                 Spacer(minLength: 0)
                 Button(intent: LogWaterIntent(milliliters: 250)) {
-                    Label("+250 ml", systemImage: "drop.fill")
+                    Label(GlanceText.t(.plus250, data.lang), systemImage: "drop.fill")
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }

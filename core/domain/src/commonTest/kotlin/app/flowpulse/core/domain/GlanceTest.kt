@@ -63,6 +63,7 @@ class GlanceTest {
             s.strainPercent shouldBe 100
             s.dueKind shouldBe StrainKind.Eyes
             s.showOnLockScreen shouldBe true // 14:20 is inside 09:00-18:00
+            s.languageTag shouldBe "ar"
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -55,6 +55,7 @@ import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.feature.hydration.resources.Res
 import app.flowpulse.feature.hydration.resources.*
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -66,14 +67,15 @@ public fun HydrationRoute(
 ) {
     val state by store.state.collectAsStateWithLifecycle()
     var splash by remember { mutableStateOf(0) }
+    val env = rememberResourceEnvironment() // the app's language, not the phone's
     CollectEffects(store.effects) { effect ->
         when (effect) {
             is HydrationEffect.Splash -> splash++
-            is HydrationEffect.ShowSaveError -> snackbar.showSnackbar(getString(Res.string.error_save))
+            is HydrationEffect.ShowSaveError -> snackbar.showSnackbar(getString(env, Res.string.error_save))
             is HydrationEffect.ShowUndo -> {
-                val msg = if (effect.isCoffee) getString(Res.string.coffee_snack)
-                else getString(Res.string.logged_snack, formatVolume(effect.amount.value))
-                val result = snackbar.showSnackbar(msg, actionLabel = getString(Res.string.undo), duration = SnackbarDuration.Short)
+                val msg = if (effect.isCoffee) getString(env, Res.string.coffee_snack)
+                else getString(env, Res.string.logged_snack, formatVolume(effect.amount.value))
+                val result = snackbar.showSnackbar(msg, actionLabel = getString(env, Res.string.undo), duration = SnackbarDuration.Short)
                 if (result == SnackbarResult.ActionPerformed) store.onIntent(HydrationIntent.Undo(effect.logId))
             }
         }

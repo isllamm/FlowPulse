@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.flowpulse.core.domain.model.AppLanguage
 import app.flowpulse.core.domain.model.AppearancePrefs
 import app.flowpulse.core.domain.model.HydrationPrefs
 import app.flowpulse.core.domain.model.Milliliters
@@ -54,6 +55,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
                 p[ONBOARDING_DONE] = next.onboardingDone
                 p[LOCK_SCREEN_GLANCE] = next.lockScreenGlance
                 p[BREAK_NUDGES] = next.breakNudges
+                p[LANGUAGE] = next.language.name
             }
         }
     }
@@ -77,6 +79,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         onboardingDone = this[ONBOARDING_DONE] ?: false,
         lockScreenGlance = this[LOCK_SCREEN_GLANCE] ?: true,
         breakNudges = this[BREAK_NUDGES] ?: true,
+        language = enumValueOrDefault(this[LANGUAGE] ?: "", AppLanguage.Arabic),
     )
 
     private companion object {
@@ -92,5 +95,6 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         val ONBOARDING_DONE = booleanPreferencesKey("app.onboarding_done")
         val LOCK_SCREEN_GLANCE = booleanPreferencesKey("app.lock_screen_glance")
         val BREAK_NUDGES = booleanPreferencesKey("app.break_nudges")
+        val LANGUAGE = stringPreferencesKey("app.language")
     }
 }
