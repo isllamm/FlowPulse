@@ -6,6 +6,7 @@ import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.StrainKind
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.LocalDateTime
 
 public enum class StrainStatus { Ok, Soon, Due }
 
@@ -28,6 +29,9 @@ public data class FlowUiState(
     val readiness: Float = 1f,
     val strain: ImmutableList<StrainUi> = persistentListOf(),
     val suggestion: SuggestionUi? = null,
+    val sessionMinutes: Long = 0,
+    val breaksToday: Int = 0,
+    val now: LocalDateTime? = null,
 )
 
 public sealed interface FlowIntent {

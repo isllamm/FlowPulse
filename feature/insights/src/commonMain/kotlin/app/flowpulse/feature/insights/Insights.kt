@@ -33,7 +33,18 @@ import app.flowpulse.core.designsystem.WaterGlass
 import app.flowpulse.core.designsystem.WaterGlassSpacing
 import app.flowpulse.core.designsystem.component.GlassCard
 import app.flowpulse.core.designsystem.component.ScreenHeader
+import app.flowpulse.core.designsystem.formatLiters
 import app.flowpulse.core.designsystem.formatVolume
+import app.flowpulse.core.designsystem.tabular
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import app.flowpulse.core.domain.model.DayTotal
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase
@@ -83,32 +94,15 @@ public fun InsightsScreen(state: InsightsUiState, contentPadding: PaddingValues 
         verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
     ) {
         ScreenHeader(stringResource(Res.string.insights_title), stringResource(Res.string.insights_subtitle))
+        // Prototype: two stat tiles on top
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile(stringResource(Res.string.stat_week_water), formatLiters(state.week.sumOf { it.water.value }), Modifier.weight(1f))
+            StatTile(stringResource(Res.string.stat_days_on_goal), "${state.daysOnGoal} / 7", Modifier.weight(1f))
+        }
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
-                Text(stringResource(Res.string.water_per_day), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                Text(stringResource(Res.string.days_on_goal, state.daysOnGoal), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                val summary = state.week.joinToString { "${it.day.dayOfWeek.name.take(3)} ${formatVolume(it.water.value)}" }
-                val a11y = stringResource(Res.string.chart_a11y, summary)
-                val max = (state.week.maxOfOrNull { it.water.value } ?: 0).coerceAtLeast(state.goalMl) * 1.15f
-                val todayLabel = stringResource(Res.string.today)
-                Row(
-                    Modifier.fillMaxWidth().height(170.dp).clearAndSetSemantics { contentDescription = a11y },
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom,
-                ) {
-                    state.week.forEachIndexed { i, d ->
-                        val isToday = i == state.week.lastIndex
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            val h = (140 * d.water.value / max).coerceAtLeast(4f)
-                            val shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
-                            Box(
-                                Modifier.fillMaxWidth().height(h.dp)
-                                    .then(if (isToday) Modifier.border(2.dp, c.accent, shape) else Modifier)
-                                    .background(Brush.verticalGradient(listOf(c.waterTop, c.waterBottom)), shape),
-                            )
-                            Text(if (isToday) todayLabel else d.day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = c.textSecondary, maxLines = 1)
-                        }
-                    }
-                }
+                Text(stringResource(Res.string.water_per_day), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                WeekChart(state)
             }
         }
         GlassCard {
@@ -118,5 +112,65 @@ public fun InsightsScreen(state: InsightsUiState, contentPadding: PaddingValues 
             }
         }
         Spacer(Modifier.height(WaterGlassSpacing.xl))
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, modifier: Modifier) {
+    val c = WaterGlass.colors
+    GlassCard(modifier, padding = 14.dp) {
+        Column {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            Text(value, style = MaterialTheme.typography.titleLarge.tabular, color = c.textPrimary)
+        }
+    }
+}
+
+/** Glass bars + dashed goal line, like the prototype. */
+@Composable
+private fun WeekChart(state: InsightsUiState) {
+    val c = WaterGlass.colors
+    val summary = state.week.joinToString { "${it.day.dayOfWeek.name.take(3)} ${formatVolume(it.water.value)}" }
+    val a11y = stringResource(Res.string.chart_a11y, summary)
+    val todayLabel = stringResource(Res.string.today)
+    val goalLabel = stringResource(Res.string.goal)
+    val maxMl = (state.week.maxOfOrNull { it.water.value } ?: 0).coerceAtLeast(state.goalMl) * 1.15f
+    val barArea = 120.dp
+    Box(Modifier.fillMaxWidth().height(barArea + 26.dp).clearAndSetSemantics { contentDescription = a11y }) {
+        // goal line
+        val goalY = barArea * (1f - state.goalMl / maxMl)
+        Canvas(Modifier.fillMaxWidth().height(barArea)) {
+            val y = size.height * (1f - state.goalMl / maxMl)
+            drawLine(
+                c.textSecondary.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 3f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+            )
+        }
+        Text(goalLabel, style = MaterialTheme.typography.labelMedium, color = c.textSecondary, modifier = Modifier.align(Alignment.TopEnd).offset(y = goalY - 18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            state.week.forEachIndexed { i, d ->
+                val isToday = i == state.week.lastIndex
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.height(barArea), contentAlignment = Alignment.BottomCenter) {
+                        val h = (barArea.value * d.water.value / maxMl).coerceAtLeast(4f).dp
+                        val shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+                        Box(
+                            Modifier.fillMaxWidth().height(h)
+                                .then(if (isToday) Modifier.border(2.dp, c.accent, shape) else Modifier)
+                                .clip(shape)
+                                .background(Brush.verticalGradient(listOf(c.waterTop, c.waterBottom)), shape)
+                                .alpha(0.9f),
+                        ) {
+                            // glass highlight stripe
+                            Box(Modifier.padding(start = 3.dp, top = 4.dp, bottom = 4.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.5f)))
+                        }
+                    }
+                    Text(
+                        if (isToday) todayLabel else d.day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelMedium, color = c.textSecondary, maxLines = 1,
+                    )
+                }
+            }
+        }
     }
 }

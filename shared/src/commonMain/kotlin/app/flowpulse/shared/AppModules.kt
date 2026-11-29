@@ -37,6 +37,7 @@ public val useCaseModule: Module = module {
     single { defaultStrainStrategies() }
     factory { CalculateStrainUseCase(get()) }
     factory { ObserveStrainUseCase(get(), get(), get()) }
+    factory { app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase(get(), get()) }
     factory { ObserveFlowStateUseCase(getAll<app.flowpulse.core.domain.port.FlowSignalSource>().toSet()) }
     factoryOf(::EvaluateBoundaryUseCase)
     factoryOf(::SendSignalUseCase)

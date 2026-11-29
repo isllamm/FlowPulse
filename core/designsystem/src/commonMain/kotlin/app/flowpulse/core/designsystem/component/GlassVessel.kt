@@ -81,6 +81,7 @@ public fun GlassVessel(fill: Float, modifier: Modifier = Modifier, splashKey: An
             }
         }
         drawPath(glass, Color.White.copy(alpha = 0.7f), style = Stroke(3f))
+        drawOval(Color.White.copy(alpha = 0.6f), topLeft = Offset(w / 2 - topW / 2, top - 10f), size = androidx.compose.ui.geometry.Size(topW, 20f), style = Stroke(2f))
         drawLine(Color.White.copy(alpha = 0.5f), Offset(w / 2 - topW / 2 + 24f, top + 26f), Offset(w / 2 - botW / 2 + 18f, bot - 56f), strokeWidth = 8f, cap = StrokeCap.Round)
     }
 }

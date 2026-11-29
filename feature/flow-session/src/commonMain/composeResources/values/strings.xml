@@ -24,4 +24,9 @@
     <string name="status_ok">OK</string>
     <string name="status_soon">Soon</string>
     <string name="status_due">Due</string>
+    <string name="today_title">Today</string>
+    <string name="today_body">%1$s in session · %2$d breaks at good moments</string>
+    <string name="banner_none">Nothing is due yet. Keep going — we will nudge you at the next good moment.</string>
+    <string name="ok">OK</string>
+    <string name="settings">Settings</string>
 </resources>

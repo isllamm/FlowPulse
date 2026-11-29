@@ -50,7 +50,8 @@ internal class SqlDelightRitualRepository(
         val lastRituals = rituals.lastByKind(key).asFlow().mapToList(io)
         val lastWater = logs.lastWaterLog(key).asFlow().mapToOneOrNull(io)
         val firstLog = logs.firstLog(key).asFlow().mapToOneOrNull(io)
-        return combine(lastRituals, lastWater, firstLog) { byKind, water, first ->
+        val breaks = rituals.countDay(key).asFlow().mapToOneOrNull(io)
+        return combine(lastRituals, lastWater, firstLog, breaks) { byKind, water, first, count ->
             fun last(vararg kinds: RitualKind): Instant? = byKind
                 .filter { row -> kinds.any { it.name == row.ritual_kind } }
                 .mapNotNull { it.last?.let(Instant::fromEpochMilliseconds) }
@@ -62,6 +63,7 @@ internal class SqlDelightRitualRepository(
                 lastWaterLog = water?.last?.let(Instant::fromEpochMilliseconds),
                 lastWristRelief = last(RitualKind.CarpalGlide),
                 lastNeckRelief = last(RitualKind.TechNeckOpener),
+                breaksToday = (count ?: 0L).toInt(),
             )
         }
     }

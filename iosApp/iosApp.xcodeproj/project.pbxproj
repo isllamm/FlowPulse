@@ -226,6 +226,7 @@
 					"$(inherited)",
 					"-framework",
 					Shared,
+					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.flowpulse;
 				PRODUCT_NAME = FlowPulse;
@@ -263,6 +264,7 @@
 					"$(inherited)",
 					"-framework",
 					Shared,
+					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.flowpulse;
 				PRODUCT_NAME = FlowPulse;

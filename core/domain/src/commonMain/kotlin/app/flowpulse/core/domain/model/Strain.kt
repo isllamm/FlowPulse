@@ -13,6 +13,7 @@ public data class ReliefHistory(
     val lastWaterLog: Instant? = null,
     val lastWristRelief: Instant? = null,
     val lastNeckRelief: Instant? = null,
+    val breaksToday: Int = 0,
 )
 
 /** How long until each kind of strain is due. User-tunable. */

@@ -41,6 +41,15 @@ class HydrationRepositoryTest {
         }
     }
 
+    @Test fun `weekly totals come from the real database`() = runTest {
+        logWater(250.ml, LogSource.WaterTab)
+        app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase(repo, time)().test {
+            val week = awaitItem()
+            week.size shouldBe 7
+            week.last().water shouldBe 250.ml
+        }
+    }
+
     @Test fun `same id twice is stored once`() = runTest {
         val log = logWater(250.ml, LogSource.LockScreen).getOrThrow()
         repo.insert(log).isSuccess shouldBe true

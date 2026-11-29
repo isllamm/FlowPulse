@@ -1,11 +1,12 @@
 package app.flowpulse.core.designsystem.component
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlin.time.TimeSource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -23,11 +24,18 @@ import app.flowpulse.core.designsystem.WaterGlass
 public fun CausticBackdrop(modifier: Modifier = Modifier) {
     val c = WaterGlass.colors
     val p = WaterGlass.prefs
-    val drift = if (p.reduceMotion || p.reduceTransparency) {
-        0.5f
-    } else {
-        val t = rememberInfiniteTransition(label = "caustic")
-        t.animateFloat(0f, 1f, infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Reverse), label = "drift").value
+    // Battery: every glass panel re-blurs when this backdrop changes. The drift is very slow
+    // (26 s per cycle), so 4 updates per second look identical to 60 fps at a fraction of the cost.
+    val animate = !p.reduceMotion && !p.reduceTransparency
+    var drift by remember { mutableFloatStateOf(0.5f) }
+    LaunchedEffect(animate) {
+        if (!animate) { drift = 0.5f; return@LaunchedEffect }
+        val start = TimeSource.Monotonic.markNow()
+        while (true) {
+            val t = (start.elapsedNow().inWholeMilliseconds % 52_000L) / 26_000f // 0..2
+            drift = if (t <= 1f) t else 2f - t                                     // ping-pong
+            delay(250)
+        }
     }
     Canvas(modifier.fillMaxSize()) {
         drawRect(Brush.verticalGradient(listOf(c.bgTop, c.bgBottom)))

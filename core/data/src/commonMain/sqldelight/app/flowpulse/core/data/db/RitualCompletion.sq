@@ -17,3 +17,6 @@ INSERT OR IGNORE INTO ritual_completion VALUES (?, NULL, ?, ?, ?, ?, ?, ?);
 lastByKind:
 SELECT ritual_kind, MAX(completed_at_ms) AS last FROM ritual_completion
 WHERE local_day = :day GROUP BY ritual_kind;
+
+countDay:
+SELECT COUNT(*) FROM ritual_completion WHERE local_day = :day;

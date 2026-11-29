@@ -118,7 +118,10 @@ private fun RitualRow(r: RitualKind, onClick: () -> Unit) {
             Icon(r.icon(), null, tint = c.accent, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = WaterGlassSpacing.m)) {
-            if (r == RitualKind.GazeAndSip) Text(stringResource(Res.string.best_at_commit).uppercase(), color = c.boundary, style = MaterialTheme.typography.labelMedium)
+            if (r == RitualKind.GazeAndSip) Text(
+                stringResource(Res.string.best_at_commit).uppercase(), color = c.boundary,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.5.sp),
+            )
             Text(stringResource(name), color = c.textPrimary, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(desc), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
         }
@@ -142,7 +145,7 @@ private fun Player(p: PlayerState, onEnd: () -> Unit) {
                 drawArc(c.textPrimary.copy(alpha = 0.12f), 0f, 360f, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke))
                 drawArc(c.shimmer, -90f, 360f * (1 - progress), false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke, cap = StrokeCap.Round))
             }
-            Text("${p.secondsLeft}", color = c.textPrimary, fontSize = 56.sp, style = MaterialTheme.typography.displayLarge.tabular)
+            Text("${p.secondsLeft}", color = c.textPrimary, style = MaterialTheme.typography.displayLarge.tabular.copy(fontSize = 56.sp, lineHeight = 60.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
         }
         Spacer(Modifier.height(28.dp))
         Text(stringResource(step.title), color = c.textPrimary, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)

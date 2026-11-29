@@ -12,4 +12,11 @@
     <string name="reduce_transparency_sub">Solid surfaces, no blur</string>
     <string name="reduce_motion">Reduce motion</string>
     <string name="reduce_motion_sub">No waves or bubbles</string>
+    <string name="onb_title">Work in flow.\nRest at the edges.</string>
+    <string name="onb_body">FlowPulse stays quiet while you code and nudges you at natural breaks — after a commit, during a build, after a meeting.</string>
+    <string name="onb_goal_label">Your daily water goal</string>
+    <string name="onb_goal_less">Lower goal</string>
+    <string name="onb_goal_more">Raise goal</string>
+    <string name="onb_start">Get started</string>
+    <string name="onb_fine">Suggestions only, not medical advice. You can change the goal anytime.</string>
 </resources>

@@ -44,3 +44,20 @@ public class ObserveStrainUseCase(
         return reliefReader.observe(today).combine(ticker) { history, now -> calculate(now, history, settings) }
     }
 }
+
+public data class TodaySummary(val sessionMinutes: Long, val breaks: Int)
+
+/** "2h 47m in session · 4 breaks" for the Flow screen. */
+public class ObserveTodaySummaryUseCase(
+    private val reliefReader: ReliefHistoryReader,
+    private val time: TimeSource,
+    private val tick: Duration = 30.seconds,
+) {
+    public operator fun invoke(): Flow<TodaySummary> {
+        val today = time.clock.now().toLocalDateTime(time.zone()).date
+        val ticker = flow { while (true) { emit(time.clock.now()); delay(tick) } }
+        return reliefReader.observe(today).combine(ticker) { h, now ->
+            TodaySummary((now - h.sessionStart).inWholeMinutes.coerceAtLeast(0), h.breaksToday)
+        }
+    }
+}

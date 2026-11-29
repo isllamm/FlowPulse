@@ -15,6 +15,8 @@ import app.flowpulse.core.domain.usecase.EvaluateBoundaryUseCase
 import app.flowpulse.core.domain.usecase.ObserveFlowStateUseCase
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
 import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
+import app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase
+import kotlinx.datetime.toLocalDateTime
 import app.flowpulse.core.domain.usecase.SendSignalUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
@@ -34,6 +36,7 @@ public class FlowStore(
     observeFlow: ObserveFlowStateUseCase,
     observeStrain: ObserveStrainUseCase,
     observePrefs: ObserveHydrationPrefsUseCase,
+    observeSummary: ObserveTodaySummaryUseCase,
     private val evaluate: EvaluateBoundaryUseCase,
     private val sendSignal: SendSignalUseCase,
     private val haptics: HapticsPort,
@@ -44,9 +47,13 @@ public class FlowStore(
     private val flowState = observeFlow().shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
     public val state: StateFlow<FlowUiState> =
-        combine(flowState, observeStrain(), observePrefs()) { flow, strain, prefs ->
-            val suggestion = evaluate(flow, strain, prefs, time.clock.now(), time.zone())
+        combine(flowState, observeStrain(), observePrefs(), observeSummary()) { flow, strain, prefs, summary ->
+            val now = time.clock.now()
+            val suggestion = evaluate(flow, strain, prefs, now, time.zone())
             FlowUiState(
+                sessionMinutes = summary.sessionMinutes,
+                breaksToday = summary.breaks,
+                now = now.toLocalDateTime(time.zone()),
                 isLoading = false,
                 flow = flow.toUi(),
                 readiness = 1f - StrainKind.entries.map { (strain[it] ?: Debt.None).ratio.coerceAtMost(1f) }.average().toFloat(),

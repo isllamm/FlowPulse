@@ -1,6 +1,19 @@
 package app.flowpulse.feature.connector
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.sp
+import app.flowpulse.core.designsystem.FlowPulseIcons
+import app.flowpulse.core.designsystem.component.waterGlass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -93,14 +106,23 @@ public fun ConnectorScreen(code: String, onIntent: (ConnectorIntent) -> Unit, co
             Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
                 Text(stringResource(Res.string.pair_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 Text(stringResource(Res.string.pair_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                Text(stringResource(Res.string.pair_code), style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
-                Text(code, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace), color = c.textPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PairingQr(code, Modifier.size(112.dp))
+                    Column {
+                        Text(stringResource(Res.string.pair_code), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                        Text(code, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp), color = c.textPrimary)
+                        Text(stringResource(Res.string.pair_expires), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    }
+                }
                 Text(
                     "$ npx flowpulse-cli pair $code",
                     color = Color(0xFFBDE8F7), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().background(Color(0xE0031520), RoundedCornerShape(14.dp)).padding(12.dp),
                 )
-                Text(stringResource(Res.string.pair_waiting), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(14.dp), color = c.accent, trackColor = c.track, strokeWidth = 2.dp)
+                    Text(stringResource(Res.string.pair_waiting), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                }
             }
         }
         GlassCard {
@@ -115,13 +137,47 @@ public fun ConnectorScreen(code: String, onIntent: (ConnectorIntent) -> Unit, co
                 }
             }
         }
-        GlassCard {
-            Column {
-                Text(stringResource(Res.string.later_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                Text("• " + stringResource(Res.string.later_mac), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                Text("• " + stringResource(Res.string.later_ide), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-            }
-        }
+        Text(stringResource(Res.string.later_title), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.padding(start = 4.dp))
+        LaterRow(FlowPulseIcons.Connect, stringResource(Res.string.later_mac), stringResource(Res.string.later_mac_sub))
+        LaterRow(FlowPulseIcons.Insights, stringResource(Res.string.later_ide), stringResource(Res.string.later_ide_sub))
         Spacer(Modifier.height(WaterGlassSpacing.xl))
+    }
+}
+
+/** Prototype "coming later" row: icon tile, title, subtitle, dimmed. */
+@Composable
+private fun LaterRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String) {
+    val c = WaterGlass.colors
+    Row(
+        Modifier.fillMaxWidth().alpha(0.6f).waterGlass().padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.track), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = c.accent, modifier = Modifier.size(24.dp))
+        }
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+        }
+    }
+}
+
+/**
+ * TODO(phase 5): replace with a real QR (pairing URL + public key). This draws a stable
+ * placeholder pattern from the code so the layout matches the design.
+ */
+@Composable
+private fun PairingQr(code: String, modifier: Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) {
+        val n = 25; val cell = size.minDimension / n
+        var seed = code.hashCode().toLong() and 0x7fffffff
+        fun rnd(): Float { seed = (seed * 16807) % 2147483647; return seed / 2147483647f }
+        val ink = Color(0xFF0B2533)
+        for (i in 0 until n) for (j in 0 until n) if (rnd() > 0.52f) drawRect(ink, Offset(i * cell, j * cell), Size(cell, cell))
+        listOf(0 to 0, n - 7 to 0, 0 to n - 7).forEach { (x, y) ->
+            drawRect(ink, Offset(x * cell, y * cell), Size(7 * cell, 7 * cell))
+            drawRect(Color.White, Offset((x + 1) * cell, (y + 1) * cell), Size(5 * cell, 5 * cell))
+            drawRect(ink, Offset((x + 2) * cell, (y + 2) * cell), Size(3 * cell, 3 * cell))
+        }
     }
 }

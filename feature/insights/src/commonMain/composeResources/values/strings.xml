@@ -1,6 +1,8 @@
 <resources>
     <string name="insights_title">Insights</string>
-    <string name="insights_subtitle">Last 7 days</string>
+    <string name="insights_subtitle">This week</string>
+    <string name="stat_week_water">Water this week</string>
+    <string name="stat_days_on_goal">Days on goal</string>
     <string name="water_per_day">Water per day</string>
     <string name="goal">goal</string>
     <string name="today">Today</string>

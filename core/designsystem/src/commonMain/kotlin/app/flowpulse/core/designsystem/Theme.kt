@@ -69,24 +69,37 @@ public fun WaterGlassTheme(
         reduceMotion = userReduceMotion || platform.reduceMotion,
         blurSupported = platform.blurSupported,
     )
-    val scheme = if (dark) {
-        darkColorScheme(
-            primary = c.accent, onPrimary = c.onAccent, background = c.bgTop, onBackground = c.textPrimary,
-            surface = c.glassSolid, onSurface = c.textPrimary, onSurfaceVariant = c.textSecondary,
-            tertiary = c.boundary, surfaceContainer = c.glassSolid, surfaceContainerHigh = c.glassSolid,
-            inverseSurface = c.textPrimary, inverseOnSurface = c.bgTop, inversePrimary = c.bgTop,
-        )
-    } else {
-        lightColorScheme(
-            primary = c.accent, onPrimary = c.onAccent, background = c.bgTop, onBackground = c.textPrimary,
-            surface = c.glassSolid, onSurface = c.textPrimary, onSurfaceVariant = c.textSecondary,
-            tertiary = c.boundary, surfaceContainer = c.glassSolid, surfaceContainerHigh = c.glassSolid,
-            inverseSurface = c.textPrimary, inverseOnSurface = c.bgTop, inversePrimary = c.waterTop,
-        )
-    }
+    val scheme = materialSchemeFor(c)
     CompositionLocalProvider(LocalWaterGlassColors provides c, LocalGlassPrefs provides prefs) {
         MaterialTheme(colorScheme = scheme, typography = WaterGlassTypography, content = content)
     }
+}
+
+/**
+ * Maps every Material 3 role to a Water-Glass token, so stock components
+ * (sheets, dialogs, ripples, text fields) never fall back to the default purple palette.
+ */
+internal fun materialSchemeFor(c: WaterGlassColors): androidx.compose.material3.ColorScheme {
+    val base = if (c.isDark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = c.accent, onPrimary = c.onAccent,
+        primaryContainer = c.glassFillStrong, onPrimaryContainer = c.textPrimary,
+        inversePrimary = c.waterTop,
+        secondary = c.accent, onSecondary = c.onAccent,
+        secondaryContainer = c.glassSolid, onSecondaryContainer = c.textPrimary,
+        tertiary = c.boundary, onTertiary = c.onAccent,
+        tertiaryContainer = c.glassSolid, onTertiaryContainer = c.boundary,
+        background = c.bgTop, onBackground = c.textPrimary,
+        surface = c.glassSolid, onSurface = c.textPrimary,
+        surfaceVariant = c.track, onSurfaceVariant = c.textSecondary,
+        surfaceTint = androidx.compose.ui.graphics.Color.Transparent,
+        inverseSurface = c.textPrimary, inverseOnSurface = c.bgTop,
+        outline = c.glassRimEdge, outlineVariant = c.track,
+        surfaceBright = c.glassSolid, surfaceDim = c.bgBottom,
+        surfaceContainerLowest = c.glassSolid, surfaceContainerLow = c.glassSolid,
+        surfaceContainer = c.glassSolid, surfaceContainerHigh = c.glassSolid, surfaceContainerHighest = c.glassSolid,
+        scrim = androidx.compose.ui.graphics.Color(0x59031520),
+    )
 }
 
 /** Forces the eyes-free palette for the ritual player. */

@@ -15,9 +15,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import app.flowpulse.core.designsystem.component.GlassSegmented
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -76,13 +77,18 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 public fun App(store: AppStore = koinViewModel()) {
-    val appearance by store.appearance.collectAsStateWithLifecycle()
+    val loaded by store.appearance.collectAsStateWithLifecycle()
+    val appearance = loaded ?: app.flowpulse.core.domain.model.AppearancePrefs()
     WaterGlassTheme(
         choice = when (appearance.themeMode) { ThemeMode.System -> ThemeChoice.System; ThemeMode.Light -> ThemeChoice.Light; ThemeMode.Dark -> ThemeChoice.Dark },
         userReduceTransparency = appearance.reduceTransparency,
         userReduceMotion = appearance.reduceMotion,
     ) {
-        AppShell(appearance, store::onIntent)
+        when {
+            loaded == null -> CausticBackdrop() // preferences loading: calm background only
+            !appearance.onboardingDone -> OnboardingScreen { goal -> store.onIntent(AppIntent.FinishOnboarding(goal)) }
+            else -> AppShell(appearance, store::onIntent)
+        }
     }
 }
 
@@ -148,7 +154,12 @@ private fun AppShell(appearance: app.flowpulse.core.domain.model.AppearancePrefs
     }
 
     if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = WaterGlass.colors.glassSolid) {
+        ModalBottomSheet(
+            onDismissRequest = { showSettings = false },
+            containerColor = WaterGlass.colors.glassSolid,
+            shape = WaterGlassShapes.sheet,
+            dragHandle = { androidx.compose.foundation.layout.Box(Modifier.padding(top = 12.dp, bottom = 14.dp).size(40.dp, 5.dp).clip(WaterGlassShapes.pill).background(WaterGlass.colors.track)) },
+        ) {
             SettingsSheet(appearance, onIntent)
         }
     }
@@ -177,21 +188,18 @@ private fun SettingsSheet(appearance: app.flowpulse.core.domain.model.Appearance
     val c = WaterGlass.colors
     Column(Modifier.padding(horizontal = WaterGlassSpacing.screenMargin).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m)) {
         Text(stringResource(Res.string.appearance), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-        val options = listOf(
-            ThemeMode.System to stringResource(Res.string.theme_system),
-            ThemeMode.Light to stringResource(Res.string.theme_light),
-            ThemeMode.Dark to stringResource(Res.string.theme_dark),
+        GlassSegmented(
+            options = listOf(
+                ThemeMode.System to stringResource(Res.string.theme_system),
+                ThemeMode.Light to stringResource(Res.string.theme_light),
+                ThemeMode.Dark to stringResource(Res.string.theme_dark),
+            ),
+            selected = appearance.themeMode,
+            onSelect = { onIntent(AppIntent.SetTheme(it)) },
         )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { i, (mode, label) ->
-                SegmentedButton(
-                    selected = appearance.themeMode == mode,
-                    onClick = { onIntent(AppIntent.SetTheme(mode)) },
-                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                ) { Text(label) }
-            }
+        Column {
+            SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
+            SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) }, showDivider = true)
         }
-        SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
-        SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) })
     }
 }

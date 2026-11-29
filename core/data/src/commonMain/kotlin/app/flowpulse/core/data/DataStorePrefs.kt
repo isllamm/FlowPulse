@@ -51,6 +51,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
                 p[THEME] = next.themeMode.name
                 p[REDUCE_TRANSPARENCY] = next.reduceTransparency
                 p[REDUCE_MOTION] = next.reduceMotion
+                p[ONBOARDING_DONE] = next.onboardingDone
             }
         }
     }
@@ -71,6 +72,7 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         themeMode = enumValueOrDefault(this[THEME] ?: "", ThemeMode.System),
         reduceTransparency = this[REDUCE_TRANSPARENCY] ?: false,
         reduceMotion = this[REDUCE_MOTION] ?: false,
+        onboardingDone = this[ONBOARDING_DONE] ?: false,
     )
 
     private companion object {
@@ -83,5 +85,6 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         val THEME = stringPreferencesKey("appearance.theme")
         val REDUCE_TRANSPARENCY = booleanPreferencesKey("appearance.reduce_transparency")
         val REDUCE_MOTION = booleanPreferencesKey("appearance.reduce_motion")
+        val ONBOARDING_DONE = booleanPreferencesKey("app.onboarding_done")
     }
 }

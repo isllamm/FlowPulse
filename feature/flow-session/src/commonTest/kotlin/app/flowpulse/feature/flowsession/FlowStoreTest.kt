@@ -47,6 +47,7 @@ class FlowStoreTest {
             observeFlow = ObserveFlowStateUseCase(setOf(signals)),
             observeStrain = ObserveStrainUseCase(rituals, CalculateStrainUseCase(defaultStrainStrategies()), time),
             observePrefs = ObserveHydrationPrefsUseCase(FakeHydrationPrefs()),
+            observeSummary = app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase(rituals, time),
             evaluate = EvaluateBoundaryUseCase(),
             sendSignal = SendSignalUseCase(signals),
             haptics = feedback, chime = feedback, time = time,

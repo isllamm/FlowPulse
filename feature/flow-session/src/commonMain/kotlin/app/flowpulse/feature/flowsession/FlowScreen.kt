@@ -42,7 +42,11 @@ import app.flowpulse.core.designsystem.component.GlassCard
 import app.flowpulse.core.designsystem.component.LiquidOrb
 import app.flowpulse.core.designsystem.component.PrimaryButton
 import app.flowpulse.core.designsystem.component.ScreenHeader
+import app.flowpulse.core.designsystem.component.StatusChip
 import app.flowpulse.core.designsystem.component.StrainBar
+import app.flowpulse.core.designsystem.formatHm
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import app.flowpulse.core.designsystem.component.waterGlass
 import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.feature.flowsession.resources.Res
@@ -78,42 +82,62 @@ public fun FlowScreen(
             .padding(contentPadding).padding(horizontal = WaterGlassSpacing.screenMargin),
         verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
     ) {
-        ScreenHeader(stringResource(Res.string.flow_title), stringResource(Res.string.flow_subtitle)) {
-            IconButton(onClick = onOpenSettings, modifier = Modifier.waterGlass(WaterGlassShapes.pill, elevation = 2.dp)) {
-                Icon(FlowPulseIcons.Settings, contentDescription = "Settings", tint = c.textPrimary)
+        // Prototype header: "Tuesday · 14:20"
+        val subtitle = state.now?.let { "${it.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)} · ${formatHm(it.hour, it.minute)}" }
+            ?: stringResource(Res.string.flow_subtitle)
+        ScreenHeader(stringResource(Res.string.flow_title), subtitle) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp).waterGlass(WaterGlassShapes.pill, elevation = 2.dp)) {
+                Icon(FlowPulseIcons.Settings, contentDescription = stringResource(Res.string.settings), tint = c.textPrimary, modifier = Modifier.size(22.dp))
             }
         }
-        val chip = when (state.flow) {
-            FlowUi.Focus -> stringResource(Res.string.state_focus)
-            FlowUi.Meeting -> stringResource(Res.string.state_meeting)
-            is FlowUi.BoundaryOpen -> stringResource(Res.string.state_boundary)
+        val (chip, dot) = when (state.flow) {
+            FlowUi.Focus -> stringResource(Res.string.state_focus) to c.accent
+            FlowUi.Meeting -> stringResource(Res.string.state_meeting) to c.textSecondary
+            is FlowUi.BoundaryOpen -> stringResource(Res.string.state_boundary) to c.boundary
         }
-        Text(
-            chip, color = if (boundary != null) c.boundary else c.textPrimary, style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-                .waterGlass(WaterGlassShapes.pill, elevation = 2.dp).padding(horizontal = 14.dp, vertical = 8.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+        StatusChip(
+            chip, dotColor = dot,
+            modifier = Modifier.align(Alignment.CenterHorizontally).semantics { liveRegion = LiveRegionMode.Polite },
         )
         val pct = (state.readiness * 100).toInt()
         val orbA11y = stringResource(Res.string.orb_a11y, pct)
         Box(Modifier.align(Alignment.CenterHorizontally).size(250.dp).clearAndSetSemantics { contentDescription = orbA11y }, contentAlignment = Alignment.Center) {
             LiquidOrb(level = state.readiness, boundaryOpen = boundary != null, swellKey = boundary, modifier = Modifier.fillMaxSize())
-            // Text sits on a strong glass lens so it keeps 4.5:1 contrast over any water level.
+            // Prototype style: plain number + small glass pill. A soft glass-colored halo keeps the
+            // number readable when the liquid rises behind it.
+            // When the liquid rises behind the number, add a soft glass backing to keep 4.5:1 contrast.
+            val covered = state.readiness > 0.42f
             Column(
-                Modifier.waterGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), strong = true, elevation = 0.dp)
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                Modifier.then(
+                    if (covered) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+                        .background(c.glassFillStrong).padding(horizontal = 16.dp, vertical = 6.dp) else Modifier,
+                ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("$pct%", style = MaterialTheme.typography.displayLarge.tabular, color = c.textPrimary)
+                Text(
+                    "$pct%", color = c.textPrimary,
+                    style = MaterialTheme.typography.displayLarge.tabular.copy(
+                        shadow = androidx.compose.ui.graphics.Shadow(c.glassFillStrong, blurRadius = 18f),
+                    ),
+                )
                 Text(
                     stringResource(if (boundary != null) Res.string.orb_break_open else Res.string.orb_ready),
-                    style = MaterialTheme.typography.labelLarge, color = if (boundary != null) c.boundary else c.textSecondary,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    color = c.textPrimary,
+                    modifier = Modifier.clip(WaterGlassShapes.pill).background(c.glassFillStrong).padding(horizontal = 10.dp, vertical = 2.dp),
                 )
             }
         }
-        AnimatedVisibility(visible = boundary != null && state.suggestion != null) {
+        AnimatedVisibility(visible = boundary != null) {
             val s = state.suggestion
             GlassCard(strong = true) {
+                if (s == null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+                        Text(stringResource(Res.string.banner_none), style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
+                        GhostButton(stringResource(Res.string.ok), { onIntent(FlowIntent.Dismiss) })
+                    }
+                    return@GlassCard
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
                     Text(stringResource(Res.string.banner_title), style = MaterialTheme.typography.titleMedium, color = c.boundary)
                     val lead = when (boundary?.boundary) {
@@ -132,8 +156,18 @@ public fun FlowScreen(
             }
         }
         state.strain.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { StrainPill(it, Modifier.weight(1f)) }
+            }
+        }
+        GlassCard {
+            Column {
+                Text(stringResource(Res.string.today_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                val h = state.sessionMinutes / 60; val m = state.sessionMinutes % 60
+                Text(
+                    stringResource(Res.string.today_body, "${h}h ${m}m", state.breaksToday),
+                    style = MaterialTheme.typography.bodyMedium.tabular, color = c.textSecondary,
+                )
             }
         }
         Spacer(Modifier.height(WaterGlassSpacing.xl))

@@ -42,6 +42,8 @@ import app.flowpulse.core.designsystem.WaterGlass
 import app.flowpulse.core.designsystem.WaterGlassShapes
 import app.flowpulse.core.designsystem.WaterGlassSpacing
 import app.flowpulse.core.designsystem.component.GlassCard
+import app.flowpulse.core.designsystem.component.GlassDivider
+import androidx.compose.ui.unit.sp
 import app.flowpulse.core.designsystem.component.GlassVessel
 import app.flowpulse.core.designsystem.component.ScreenHeader
 import app.flowpulse.core.designsystem.component.SwitchRow
@@ -102,7 +104,10 @@ public fun HydrationScreen(
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(formatLiters(state.logged.value), style = MaterialTheme.typography.displayLarge.tabular, color = c.textPrimary)
+                Text(
+                    formatLiters(state.logged.value), color = c.textPrimary,
+                    style = MaterialTheme.typography.displayLarge.tabular.copy(fontSize = 32.sp, lineHeight = 38.sp),
+                )
                 Text(
                     if (state.coffeeOffset.value > 0) stringResource(Res.string.water_of_goal_coffee, formatLiters(state.totalGoal.value), formatVolume(state.coffeeOffset.value))
                     else stringResource(Res.string.water_of_goal, formatLiters(state.totalGoal.value)),
@@ -146,24 +151,37 @@ public fun HydrationScreen(
         GlassCard(strong = true) {
             Column {
                 SwitchRow(stringResource(Res.string.bundle_title), stringResource(Res.string.bundle_subtitle), state.bundleWithEyeBreaks, { onIntent(HydrationIntent.SetBundling(it)) })
-                SwitchRow(stringResource(Res.string.wind_down_title), stringResource(Res.string.wind_down_subtitle), state.eveningWindDown, { onIntent(HydrationIntent.SetEveningWindDown(it)) })
+                SwitchRow(stringResource(Res.string.wind_down_title), stringResource(Res.string.wind_down_subtitle), state.eveningWindDown, { onIntent(HydrationIntent.SetEveningWindDown(it)) }, showDivider = true)
             }
         }
         GlassCard(strong = true) {
             Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
                 Text(stringResource(Res.string.log_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 if (state.recentLogs.isEmpty()) Text(stringResource(Res.string.log_empty), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                state.recentLogs.forEach { log ->
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(if (log.beverage == BeverageType.CoffeeTea) "☕" else "💧", modifier = Modifier.width(28.dp))
-                        Text(formatHm(log.time.hour, log.time.minute), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium.tabular, modifier = Modifier.weight(1f))
-                        Text(formatVolume(log.amount.value), color = c.textPrimary, style = MaterialTheme.typography.bodyLarge.tabular)
+                // Prototype row: "Glass            13:30 · 250 ml"
+                state.recentLogs.forEachIndexed { i, log ->
+                    if (i > 0) GlassDivider()
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(logLabel(log), color = c.textPrimary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(
+                            "${formatHm(log.time.hour, log.time.minute)} · ${formatVolume(log.amount.value)}",
+                            color = c.textSecondary, style = MaterialTheme.typography.bodyMedium.tabular,
+                        )
                     }
                 }
             }
         }
         Spacer(Modifier.height(WaterGlassSpacing.xl))
     }
+}
+
+@Composable
+private fun logLabel(log: LogUiModel): String = when {
+    log.beverage == BeverageType.CoffeeTea -> stringResource(Res.string.log_coffee)
+    log.amount == VesselId.Sip.amount -> stringResource(Res.string.vessel_sip)
+    log.amount == VesselId.Glass.amount -> stringResource(Res.string.vessel_glass)
+    log.amount == VesselId.Bottle.amount -> stringResource(Res.string.vessel_bottle)
+    else -> stringResource(Res.string.log_water)
 }
 
 @Composable
