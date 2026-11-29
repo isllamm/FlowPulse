@@ -1,0 +1,17 @@
+<resources>
+    <string name="connect_title">Connect</string>
+    <string name="connect_subtitle">Tier 2 · Git CLI</string>
+    <string name="pair_title">Pair your laptop</string>
+    <string name="pair_body">Breaks will open when you commit or wait for a build.</string>
+    <string name="pair_code">Pairing code</string>
+    <string name="pair_waiting">Waiting for your laptop… (relay comes in phase 5)</string>
+    <string name="try_title">Try it without a laptop</string>
+    <string name="try_body">Send the events the CLI will send.</string>
+    <string name="sim_commit">git commit</string>
+    <string name="sim_build">Build started</string>
+    <string name="sim_meeting">Meeting starts</string>
+    <string name="sim_meeting_end">Meeting ends</string>
+    <string name="later_title">Coming later</string>
+    <string name="later_mac">macOS menu-bar app · local network</string>
+    <string name="later_ide">VS Code and JetBrains</string>
+</resources>

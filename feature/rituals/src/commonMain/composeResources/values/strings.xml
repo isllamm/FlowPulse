@@ -1,0 +1,36 @@
+<resources>
+    <string name="rituals_title">Rituals</string>
+    <string name="rituals_subtitle">Eyes-free · screen dims</string>
+    <string name="best_at_commit">Best at a commit</string>
+    <string name="r_combo_name">Gaze + Sip</string>
+    <string name="r_combo_desc">Look far away and drink a glass</string>
+    <string name="r_gaze_name">20-20-20 Gaze</string>
+    <string name="r_gaze_desc">Look 6 m away for 20 seconds</string>
+    <string name="r_wrist_name">Carpal Glide</string>
+    <string name="r_wrist_desc">Gentle wrist and finger glides</string>
+    <string name="r_neck_name">Tech-Neck Opener</string>
+    <string name="r_neck_desc">Chin tucks and chest opener</string>
+    <string name="s_look_far">Look far away</string>
+    <string name="s_look_far_body">Find something about 6 m away, like a window.</string>
+    <string name="s_sip">Take a slow sip</string>
+    <string name="s_sip_body">Keep looking far while you drink.</string>
+    <string name="s_blink">Blink slowly</string>
+    <string name="s_blink_body">Soft, full blinks. Almost done.</string>
+    <string name="s_open_hands">Open your hands</string>
+    <string name="s_open_hands_body">Spread your fingers wide, then relax.</string>
+    <string name="s_circles">Circle your wrists</string>
+    <string name="s_circles_body">Slow circles, both directions.</string>
+    <string name="s_prayer">Prayer stretch</string>
+    <string name="s_prayer_body">Palms together, lower them gently.</string>
+    <string name="s_chin">Chin tucks</string>
+    <string name="s_chin_body">Slide your chin back. Hold. Release.</string>
+    <string name="s_chest">Open your chest</string>
+    <string name="s_chest_body">Hands behind you, shoulders down.</string>
+    <string name="s_look_up">Look up gently</string>
+    <string name="s_look_up_body">Slow, small movement.</string>
+    <string name="end_early">End early</string>
+    <string name="done_water">Eyes rested · +%1$s logged</string>
+    <string name="done_simple">Nice. Break done.</string>
+    <string name="not_medical">Suggestions, not medical advice.</string>
+    <string name="seconds_left">%1$d seconds left</string>
+</resources>

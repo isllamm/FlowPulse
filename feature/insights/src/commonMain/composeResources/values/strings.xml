@@ -1,0 +1,11 @@
+<resources>
+    <string name="insights_title">Insights</string>
+    <string name="insights_subtitle">Last 7 days</string>
+    <string name="water_per_day">Water per day</string>
+    <string name="goal">goal</string>
+    <string name="today">Today</string>
+    <string name="days_on_goal">%1$d of 7 days reached your goal</string>
+    <string name="no_streaks_title">No streaks to lose</string>
+    <string name="no_streaks_body">Missed a day? Nothing breaks. Patterns matter, not perfect days.</string>
+    <string name="chart_a11y">Water per day. %1$s</string>
+</resources>
