@@ -100,10 +100,33 @@ Cards and rows that hold content use `surface`: fill `surface`, 1 dp `glassRimEd
 
 ## 4. Typography
 
-Use the **system font** (SF Pro / Roboto). It scales with Dynamic Type and handles all languages.
+Two open-license fonts (SIL OFL). The **app language** picks the font, and it is used for all text, so the language switch in Settings changes the font with it. Files and licenses: [licenses/README.md](licenses/README.md).
+
+| App language | Font | Why |
+|---|---|---|
+| Arabic (default, right-to-left) | **IBM Plex Sans Arabic** | Clean and technical. It also has Latin letters and digits, so words like FlowPulse and numbers inside Arabic sentences stay in the same family. |
+| English | **Space Grotesk** | Techy, distinctive letters. English only: a glyph it lacks falls back to the system font. |
+
+Weights: Light 300 · Regular 400 · Medium 500 · SemiBold 600 (fixed-weight files; a Bold request uses SemiBold). The fonts load from Compose Resources through `rememberAppFonts()`. Until a file has loaded, the system font shows.
+
+The type scale is the same in both fonts. Sizes and line heights do not depend on the font, so Dynamic Type / font scale keep working.
 
 | Style | Size / line | Weight | Use |
 |---|---|---|---|
+| `display` | 44 / 48 | 600 | Orb number |
+| `title` | 24 / 30 | 600 | Screen title |
+| `headline` | 17 / 22 | 600 | Card title |
+| `body` | 15 / 21 | 400 | Text |
+| `label` | 13 / 16 | 500 | Pills, buttons |
+| `caption` | 12 / 16 | 400 | Hints |
+
+- Numbers: **tabular figures**, so values don't jump while animating. Space Grotesk digits are proportional by default, so the app turns on its `tnum` feature (`fontFeatureSettings = "tnum"`). IBM Plex Sans Arabic digits are already tabular.
+- Digits stay 0-9 in both languages.
+- The language switch shows each name in its own font ("العربي" in IBM Plex Sans Arabic, "English" in Space Grotesk), whatever the app language is.
+- Widgets: the iOS widget and Live Activity use the same two fonts (copies in `iosApp/FlowPulseWidgets/Fonts`). Android widgets and notifications keep the system font.
+- Test at 200% font scale. Long labels wrap; they never truncate the number. Space Grotesk is wider than the system font, so the chart bar labels stay on one line and ignore font scales above 120% (the chart has a spoken summary).
+
+---|---|---|---|
 | `display` | 44 / 48 | 600 | Orb number |
 | `title` | 24 / 30 | 600 | Screen title |
 | `headline` | 17 / 22 | 600 | Card title |

@@ -44,6 +44,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.flowpulse.core.designsystem.FlowPulseIcons
+import app.flowpulse.core.designsystem.LocalAppFonts
 import app.flowpulse.core.designsystem.ThemeChoice
 import app.flowpulse.core.designsystem.LiquidGlass
 import app.flowpulse.core.designsystem.LiquidGlassShapes
@@ -95,6 +96,7 @@ public fun App(store: AppStore = koinViewModel()) {
         choice = when (appearance.themeMode) { ThemeMode.System -> ThemeChoice.System; ThemeMode.Light -> ThemeChoice.Light; ThemeMode.Dark -> ThemeChoice.Dark },
         userReduceTransparency = appearance.reduceTransparency,
         userReduceMotion = appearance.reduceMotion,
+        languageTag = appearance.language.tag,
     ) {
         // Egyptian Arabic by default (RTL); English as the second language.
         AppLanguageProvider(appearance.language.tag) {
@@ -270,6 +272,7 @@ private fun SettingsSheet(
     onIntent: (AppIntent) -> Unit,
 ) {
     val c = LiquidGlass.colors
+    val fonts = LocalAppFonts.current
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = LiquidGlassSpacing.screenMargin).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
@@ -282,6 +285,8 @@ private fun SettingsSheet(
             ),
             selected = appearance.language,
             onSelect = { onIntent(AppIntent.SetLanguage(it)) },
+            // Each language name shows in its own font, whatever language the app is in.
+            optionFontFamily = { language -> if (language == AppLanguage.Arabic) fonts.arabic else fonts.english },
         )
         Text(stringResource(Res.string.appearance), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
         GlassSegmented(

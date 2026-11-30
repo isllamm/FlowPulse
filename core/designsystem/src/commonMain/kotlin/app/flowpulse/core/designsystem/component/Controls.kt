@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.flowpulse.core.designsystem.LiquidGlass
@@ -153,13 +154,18 @@ public fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** Segmented control (prototype): track background, selected option on a glass pill. */
+/**
+ * Segmented control (prototype): track background, selected option on a glass pill.
+ * [optionFontFamily] sets the font of one option's label. The language switch uses it, so "العربي" and
+ * "English" each show in their own font, whatever language the app is in.
+ */
 @Composable
 public fun <T> GlassSegmented(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    optionFontFamily: (T) -> FontFamily? = { null },
 ) {
     val c = LiquidGlass.colors
     Row(
@@ -175,7 +181,10 @@ public fun <T> GlassSegmented(
                     .selectable(selected = isSel, role = Role.RadioButton, onClick = { onSelect(value) }),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                Text(
+                    label, color = c.textPrimary, fontFamily = optionFontFamily(value),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
             }
         }
     }

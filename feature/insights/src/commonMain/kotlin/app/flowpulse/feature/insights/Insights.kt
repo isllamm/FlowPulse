@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,8 +35,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -182,12 +187,28 @@ private fun WeekChart(state: InsightsUiState) {
                             Box(Modifier.padding(start = 3.dp, top = 4.dp, bottom = 4.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.5f)))
                         }
                     }
-                    Text(
-                        if (isToday) todayLabel else names[d.day.dayOfWeek.isoDayNumber - 1],
-                        style = MaterialTheme.typography.labelMedium, color = c.textSecondary, maxLines = 1,
-                    )
+                    BarLabel(if (isToday) todayLabel else names[d.day.dayOfWeek.isoDayNumber - 1], c.textSecondary)
                 }
             }
         }
+    }
+}
+
+
+/**
+ * A label under a bar. The slots are only about 44 dp wide, and a wide font such as Space Grotesk needs more
+ * for "Today". So the label stays on one line, is centered even when it is wider than its slot, and ignores
+ * font scales above 120% (at 200% it would run into its neighbours). The chart has a spoken summary, so
+ * screen readers do not depend on these labels.
+ */
+@Composable
+private fun BarLabel(text: String, color: Color) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = density.fontScale.coerceAtMost(1.2f))) {
+        Text(
+            text, style = MaterialTheme.typography.labelMedium, color = color,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+            modifier = Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true),
+        )
     }
 }

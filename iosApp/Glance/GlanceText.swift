@@ -44,10 +44,45 @@ enum GlanceText {
     ]
 }
 
+/// Fonts for native surfaces (widgets, Live Activity): the same families as the app (design-guide §4).
+/// Arabic uses IBM Plex Sans Arabic and English uses Space Grotesk, picked by the app language.
+/// The files live in `FlowPulseWidgets/Fonts` and are listed in the widget's Info.plist (`UIAppFonts`).
+/// They are copies of the app's font files: keep both sets in sync (docs/licenses/README.md).
+/// `relativeTo` keeps Dynamic Type working, like the system text styles these replace.
+enum GlanceFont {
+    enum Weight { case light, regular, medium, semibold }
+
+    /// PostScript name inside the font file.
+    static func name(_ weight: Weight, _ lang: String) -> String {
+        let family = GlanceText.isRTL(lang) ? "IBMPlexSansArabic" : "SpaceGrotesk"
+        switch weight {
+        case .light: return "\(family)-Light"
+        case .regular: return "\(family)-Regular"
+        case .medium: return "\(family)-Medium"
+        case .semibold: return "\(family)-SemiBold"
+        }
+    }
+
+    static func font(_ size: CGFloat, _ weight: Weight, _ lang: String, relativeTo style: Font.TextStyle) -> Font {
+        .custom(name(weight, lang), size: size, relativeTo: style)
+    }
+
+    // The system text styles at their default size, in the app font.
+    static func body(_ lang: String, _ weight: Weight = .regular) -> Font { font(17, weight, lang, relativeTo: .body) }
+    static func headline(_ lang: String) -> Font { font(17, .semibold, lang, relativeTo: .headline) }
+    static func callout(_ lang: String, _ weight: Weight = .regular) -> Font { font(16, weight, lang, relativeTo: .callout) }
+    static func subheadline(_ lang: String, _ weight: Weight = .regular) -> Font { font(15, weight, lang, relativeTo: .subheadline) }
+    static func footnote(_ lang: String, _ weight: Weight = .regular) -> Font { font(13, weight, lang, relativeTo: .footnote) }
+    static func caption(_ lang: String, _ weight: Weight = .regular) -> Font { font(12, weight, lang, relativeTo: .caption) }
+    static func title3(_ lang: String, _ weight: Weight = .regular) -> Font { font(20, weight, lang, relativeTo: .title3) }
+}
+
 extension View {
-    /// Right-to-left layout and locale for the app's language.
+    /// Right-to-left layout, locale and the app font for the app's language.
+    /// Text with no font of its own gets the app font from here.
     func glanceLanguage(_ lang: String) -> some View {
         environment(\.layoutDirection, GlanceText.isRTL(lang) ? .rightToLeft : .leftToRight)
             .environment(\.locale, Locale(identifier: lang))
+            .font(GlanceFont.body(lang))
     }
 }

@@ -61,6 +61,7 @@ One snapshot (`GlanceSnapshot`, `core:domain`) feeds every surface through the `
 - App text: `composeResources/values-ar/strings.xml` (Arabic) next to `values/strings.xml` (English) in each module.
 - Android widget / notifications: `androidWidgets/src/main/res/values-ar`. iOS Live Activity / widget / nudges: `iosApp/Glance/GlanceText.swift` (the widget extension cannot see the app's language, so the app passes it along).
 - Digits stay 0-9; units are "لتر" / "مل" in Arabic.
+- Fonts: **IBM Plex Sans Arabic** in Arabic and **Space Grotesk** in English, chosen by the app language for all text (SIL Open Font License, see [docs/licenses/README.md](docs/licenses/README.md)). The iOS widget and Live Activity use them too; Android widgets and notifications use the system font.
 
 ## Rules of the road
 

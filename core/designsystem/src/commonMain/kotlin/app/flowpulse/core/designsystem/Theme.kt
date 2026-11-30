@@ -1,6 +1,7 @@
 package app.flowpulse.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -8,8 +9,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
@@ -36,15 +39,38 @@ public object LiquidGlass {
     public val prefs: GlassPrefs @Composable get() = LocalGlassPrefs.current
 }
 
-/** Type scale from design-guide.md §4. System font, so Dynamic Type / font scale work. */
-public val LiquidGlassTypography: Typography = Typography(
-    displayLarge = TextStyle(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 21.sp),
-    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
+/**
+ * Type scale from design-guide.md §4, in [fontFamily]. Sizes do not depend on the font, so Dynamic Type /
+ * font scale keep working. Every Material 3 slot gets the family, so stock components match too.
+ */
+public fun liquidGlassTypography(fontFamily: FontFamily = FontFamily.Default): Typography =
+    Typography(
+        displayLarge = TextStyle(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.SemiBold),
+        titleLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+        bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 21.sp),
+        bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
+    ).withFontFamily(fontFamily)
+
+/** Puts [family] on all 15 standard Material 3 text styles. */
+internal fun Typography.withFontFamily(family: FontFamily): Typography = copy(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family),
 )
 
 /** Tabular figures so numbers don't jump while animating. */
@@ -55,6 +81,8 @@ public fun LiquidGlassTheme(
     choice: ThemeChoice = ThemeChoice.System,
     userReduceTransparency: Boolean = false,
     userReduceMotion: Boolean = false,
+    /** The app language ("ar" or "en"). It picks the font family for all text. */
+    languageTag: String = "ar",
     content: @Composable () -> Unit,
 ) {
     val dark = when (choice) {
@@ -71,8 +99,21 @@ public fun LiquidGlassTheme(
         lensSupported = platform.lensSupported && platform.blurSupported,
     )
     val scheme = materialSchemeFor(c)
-    CompositionLocalProvider(LocalLiquidGlassColors provides c, LocalGlassPrefs provides prefs) {
-        MaterialTheme(colorScheme = scheme, typography = LiquidGlassTypography, content = content)
+    val fonts = rememberAppFonts()
+    val family = fonts.forLanguage(languageTag)
+    val typography = remember(family) { liquidGlassTypography(family) }
+    CompositionLocalProvider(
+        LocalLiquidGlassColors provides c,
+        LocalGlassPrefs provides prefs,
+        LocalAppFonts provides fonts,
+    ) {
+        MaterialTheme(colorScheme = scheme, typography = typography) {
+            // A Text() with no style of its own still gets the app font.
+            CompositionLocalProvider(
+                LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = family)),
+                content = content,
+            )
+        }
     }
 }
 

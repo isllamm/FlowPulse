@@ -53,7 +53,7 @@ struct WaterWidgetView: View {
             Gauge(value: data.fraction) {
                 Image(systemName: "drop.fill")
             } currentValueLabel: {
-                Text(data.waterShort).font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                Text(data.waterShort).font(GlanceFont.font(11, .semibold, data.lang, relativeTo: .caption2)).monospacedDigit()
             }
             .gaugeStyle(.accessoryCircular)
             .widgetURL(GlanceConfig.waterURL)
@@ -62,7 +62,7 @@ struct WaterWidgetView: View {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
                 Label(data.flowTitle, systemImage: data.isBreakOpen ? "sparkles" : "drop.fill")
-                    .font(.headline)
+                    .font(GlanceFont.headline(data.lang))
                 Text(data.waterText).monospacedDigit()
                 ProgressView(value: data.fraction)
             }
@@ -75,17 +75,17 @@ struct WaterWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Circle().fill(data.isBreakOpen ? GlassPalette.shimmer : GlassPalette.accent).frame(width: 7, height: 7)
-                    Text(data.flowTitle).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(data.flowTitle).font(GlanceFont.caption(data.lang, .semibold)).foregroundStyle(.secondary)
                 }
                 Text(data.waterShort)
-                    .font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .font(GlanceFont.font(30, .semibold, data.lang, relativeTo: .largeTitle)).monospacedDigit()
                 Text(data.goalText)
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(GlanceFont.caption(data.lang)).foregroundStyle(.secondary)
                 ProgressView(value: data.fraction).tint(GlassPalette.accent)
                 Spacer(minLength: 0)
                 Button(intent: LogWaterIntent(milliliters: 250)) {
                     Label(GlanceText.t(.plus250, data.lang), systemImage: "drop.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(GlanceFont.caption(data.lang, .semibold))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
