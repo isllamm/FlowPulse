@@ -17,5 +17,18 @@ tasks.test {
     inputs.files(rootProject.fileTree("core/designsystem/src/commonMain/composeResources/font"))
     inputs.files(rootProject.fileTree("iosApp/FlowPulseWidgets") { include("Fonts/*.ttf", "Info.plist") })
     inputs.files(rootProject.fileTree("docs/licenses"))
+    // The flavor checks read the Android and iOS build files, so re-run when one of them changes.
+    inputs.files(rootProject.fileTree("androidApp") { include("build.gradle.kts", "proguard-rules.pro", "src/*/res/values/strings.xml") })
+    inputs.files(
+        rootProject.fileTree("iosApp") {
+            include(
+                "iosApp.xcodeproj/project.pbxproj",
+                "iosApp.xcodeproj/xcshareddata/xcschemes/*.xcscheme",
+                "Entitlements/*.entitlements",
+                "iosApp/Info.plist",
+                "Glance/GlanceData.swift",
+            )
+        },
+    )
     useJUnit()
 }

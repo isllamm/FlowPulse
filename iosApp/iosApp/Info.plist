@@ -20,6 +20,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>FlowPulseAppGroup</key>
+	<string>$(APP_GROUP_IDENTIFIER)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>

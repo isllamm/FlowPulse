@@ -1,0 +1,4 @@
+<resources>
+    <!-- Dev flavor only: replaces app_name from src/main so dev and prod show different names. -->
+    <string name="app_name">FlowPulse Dev</string>
+</resources>

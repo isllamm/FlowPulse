@@ -13,6 +13,8 @@
         <string>SpaceGrotesk-Medium.ttf</string>
         <string>SpaceGrotesk-SemiBold.ttf</string>
     </array>
+    <key>FlowPulseAppGroup</key>
+    <string>$(APP_GROUP_IDENTIFIER)</string>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionPointIdentifier</key>
