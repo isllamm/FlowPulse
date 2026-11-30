@@ -12,7 +12,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import dev.chrisbanes.haze.HazeState
 
 public enum class ThemeChoice { System, Light, Dark }
 
@@ -21,23 +20,24 @@ public enum class ThemeChoice { System, Light, Dark }
 public data class GlassPrefs(
     val reduceTransparency: Boolean = false,
     val reduceMotion: Boolean = false,
+    /** The phone can blur a layer (Android 12+, iOS). */
     val blurSupported: Boolean = true,
+    /** The phone can run the bending shader (Android 13+, iOS). Implies [blurSupported]. */
+    val lensSupported: Boolean = true,
 )
 
-public val LocalWaterGlassColors: androidx.compose.runtime.ProvidableCompositionLocal<WaterGlassColors> =
+public val LocalLiquidGlassColors: androidx.compose.runtime.ProvidableCompositionLocal<LiquidGlassColors> =
     staticCompositionLocalOf { CrystalDaylight }
 public val LocalGlassPrefs: androidx.compose.runtime.ProvidableCompositionLocal<GlassPrefs> =
     staticCompositionLocalOf { GlassPrefs() }
-public val LocalHazeState: androidx.compose.runtime.ProvidableCompositionLocal<HazeState?> =
-    staticCompositionLocalOf { null }
 
-public object WaterGlass {
-    public val colors: WaterGlassColors @Composable get() = LocalWaterGlassColors.current
+public object LiquidGlass {
+    public val colors: LiquidGlassColors @Composable get() = LocalLiquidGlassColors.current
     public val prefs: GlassPrefs @Composable get() = LocalGlassPrefs.current
 }
 
 /** Type scale from design-guide.md §4. System font, so Dynamic Type / font scale work. */
-public val WaterGlassTypography: Typography = Typography(
+public val LiquidGlassTypography: Typography = Typography(
     displayLarge = TextStyle(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.SemiBold),
     titleLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
     titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
@@ -51,7 +51,7 @@ public val WaterGlassTypography: Typography = Typography(
 public val TextStyle.tabular: TextStyle get() = copy(fontFeatureSettings = "tnum")
 
 @Composable
-public fun WaterGlassTheme(
+public fun LiquidGlassTheme(
     choice: ThemeChoice = ThemeChoice.System,
     userReduceTransparency: Boolean = false,
     userReduceMotion: Boolean = false,
@@ -68,18 +68,19 @@ public fun WaterGlassTheme(
         reduceTransparency = userReduceTransparency || platform.reduceTransparency,
         reduceMotion = userReduceMotion || platform.reduceMotion,
         blurSupported = platform.blurSupported,
+        lensSupported = platform.lensSupported && platform.blurSupported,
     )
     val scheme = materialSchemeFor(c)
-    CompositionLocalProvider(LocalWaterGlassColors provides c, LocalGlassPrefs provides prefs) {
-        MaterialTheme(colorScheme = scheme, typography = WaterGlassTypography, content = content)
+    CompositionLocalProvider(LocalLiquidGlassColors provides c, LocalGlassPrefs provides prefs) {
+        MaterialTheme(colorScheme = scheme, typography = LiquidGlassTypography, content = content)
     }
 }
 
 /**
- * Maps every Material 3 role to a Water-Glass token, so stock components
+ * Maps every Material 3 role to a Liquid Glass token, so stock components
  * (sheets, dialogs, ripples, text fields) never fall back to the default purple palette.
  */
-internal fun materialSchemeFor(c: WaterGlassColors): androidx.compose.material3.ColorScheme {
+internal fun materialSchemeFor(c: LiquidGlassColors): androidx.compose.material3.ColorScheme {
     val base = if (c.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = c.accent, onPrimary = c.onAccent,
@@ -106,7 +107,7 @@ internal fun materialSchemeFor(c: WaterGlassColors): androidx.compose.material3.
 @Composable
 public fun EyesFreeTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalWaterGlassColors provides EyesFree,
+        LocalLiquidGlassColors provides EyesFree,
         LocalGlassPrefs provides LocalGlassPrefs.current.copy(reduceTransparency = true),
         content = content,
     )
@@ -115,10 +116,11 @@ public fun EyesFreeTheme(content: @Composable () -> Unit) {
 @Immutable
 public data class PlatformGlassSupport(
     val blurSupported: Boolean,
+    val lensSupported: Boolean,
     val reduceMotion: Boolean,
     val reduceTransparency: Boolean,
 )
 
-/** Reads OS accessibility settings and blur support. */
+/** Reads OS accessibility settings, blur support and bending-shader support. */
 @Composable
 public expect fun rememberPlatformGlassSupport(): PlatformGlassSupport

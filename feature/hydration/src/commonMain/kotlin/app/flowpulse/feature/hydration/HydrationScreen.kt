@@ -1,5 +1,10 @@
 package app.flowpulse.feature.hydration
 
+import app.flowpulse.core.designsystem.component.surface
+import app.flowpulse.core.designsystem.component.liquidGlass
+import app.flowpulse.core.designsystem.component.glassClickable
+import app.flowpulse.core.designsystem.component.SurfaceCard
+import app.flowpulse.core.designsystem.component.GlassMaterial
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,16 +46,14 @@ import app.flowpulse.core.designsystem.CollectEffects
 import app.flowpulse.core.designsystem.FlowPulseIcons
 import app.flowpulse.core.designsystem.Illustration
 import app.flowpulse.core.designsystem.IllustrationKind
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassShapes
-import app.flowpulse.core.designsystem.WaterGlassSpacing
-import app.flowpulse.core.designsystem.component.GlassCard
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassShapes
+import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.component.GlassDivider
 import androidx.compose.ui.unit.sp
 import app.flowpulse.core.designsystem.component.GlassVessel
 import app.flowpulse.core.designsystem.component.ScreenHeader
 import app.flowpulse.core.designsystem.component.SwitchRow
-import app.flowpulse.core.designsystem.component.waterGlass
 import app.flowpulse.core.designsystem.formatHm
 import app.flowpulse.core.designsystem.formatLiters
 import app.flowpulse.core.designsystem.formatVolume
@@ -93,11 +96,11 @@ public fun HydrationScreen(
     onIntent: (HydrationIntent) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(contentPadding).padding(horizontal = WaterGlassSpacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
+            .padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         ScreenHeader(
             title = stringResource(Res.string.water_title),
@@ -126,7 +129,7 @@ public fun HydrationScreen(
             }
             Text(
                 paceText, color = paceColor, style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.waterGlass(WaterGlassShapes.pill, elevation = 2.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.liquidGlass(LiquidGlassShapes.pill, GlassMaterial.Clear, elevation = 3.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
         val pct = (state.fillFraction * 100).toInt()
@@ -136,31 +139,31 @@ public fun HydrationScreen(
             modifier = Modifier.align(Alignment.CenterHorizontally).size(220.dp, 260.dp)
                 .semantics { contentDescription = vesselA11y },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
             state.vessels.forEach { v ->
                 VesselButton(v, Modifier.weight(1f)) { onIntent(HydrationIntent.TapVessel(v)) }
             }
         }
         Row(
-            Modifier.fillMaxWidth().waterGlass().clickable(role = Role.Button) { onIntent(HydrationIntent.LogCoffee) }
-                .padding(WaterGlassSpacing.l),
+            Modifier.fillMaxWidth().surface().clickable(role = Role.Button) { onIntent(HydrationIntent.LogCoffee) }
+                .padding(LiquidGlassSpacing.l),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(FlowPulseIcons.Coffee, null, tint = c.due, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(WaterGlassSpacing.m))
+            Spacer(Modifier.width(LiquidGlassSpacing.m))
             Column {
                 Text(stringResource(Res.string.coffee_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 Text(stringResource(Res.string.coffee_subtitle), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             }
         }
-        GlassCard(strong = true) {
+        SurfaceCard {
             Column {
                 SwitchRow(stringResource(Res.string.bundle_title), stringResource(Res.string.bundle_subtitle), state.bundleWithEyeBreaks, { onIntent(HydrationIntent.SetBundling(it)) })
                 SwitchRow(stringResource(Res.string.wind_down_title), stringResource(Res.string.wind_down_subtitle), state.eveningWindDown, { onIntent(HydrationIntent.SetEveningWindDown(it)) }, showDivider = true)
             }
         }
-        GlassCard(strong = true) {
-            Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+        SurfaceCard {
+            Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                 Text(stringResource(Res.string.log_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 if (state.recentLogs.isEmpty()) {
                     Illustration(
@@ -187,7 +190,7 @@ public fun HydrationScreen(
                 }
             }
         }
-        Spacer(Modifier.height(WaterGlassSpacing.xl))
+        Spacer(Modifier.height(LiquidGlassSpacing.xl))
     }
 }
 
@@ -202,7 +205,7 @@ private fun logLabel(log: LogUiModel): String = when {
 
 @Composable
 private fun VesselButton(v: VesselId, modifier: Modifier, onClick: () -> Unit) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     val label = when (v) {
         VesselId.Sip -> stringResource(Res.string.vessel_sip)
         VesselId.Glass -> stringResource(Res.string.vessel_glass)
@@ -210,7 +213,7 @@ private fun VesselButton(v: VesselId, modifier: Modifier, onClick: () -> Unit) {
     }
     val icon = when (v) { VesselId.Sip -> FlowPulseIcons.Droplet; VesselId.Glass -> FlowPulseIcons.Glass; VesselId.Bottle -> FlowPulseIcons.Bottle }
     Column(
-        modifier.heightIn(min = 84.dp).waterGlass(WaterGlassShapes.card).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+        modifier.heightIn(min = 84.dp).glassClickable(onClick = onClick).liquidGlass(LiquidGlassShapes.card, GlassMaterial.Clear, elevation = 6.dp).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(icon, null, tint = c.accent, modifier = Modifier.size(26.dp))

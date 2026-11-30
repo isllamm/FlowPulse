@@ -4,4 +4,4 @@ import androidx.compose.runtime.Composable
 
 @Composable
 public actual fun rememberPlatformGlassSupport(): PlatformGlassSupport =
-    PlatformGlassSupport(blurSupported = true, reduceMotion = false, reduceTransparency = false)
+    PlatformGlassSupport(blurSupported = true, lensSupported = false, reduceMotion = false, reduceTransparency = false)

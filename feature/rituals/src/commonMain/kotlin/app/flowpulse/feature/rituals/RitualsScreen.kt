@@ -1,5 +1,6 @@
 package app.flowpulse.feature.rituals
 
+import app.flowpulse.core.designsystem.component.surface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -49,11 +50,10 @@ import app.flowpulse.core.designsystem.EyesFreeTheme
 import app.flowpulse.core.designsystem.FlowPulseIcons
 import app.flowpulse.core.designsystem.Illustration
 import app.flowpulse.core.designsystem.IllustrationKind
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassSpacing
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.component.GhostButton
 import app.flowpulse.core.designsystem.component.ScreenHeader
-import app.flowpulse.core.designsystem.component.waterGlass
 import app.flowpulse.core.designsystem.formatVolume
 import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.feature.rituals.resources.Res
@@ -95,18 +95,18 @@ public fun RitualsRoute(
 
 @Composable
 public fun RitualsScreen(state: RitualsUiState, onIntent: (RitualsIntent) -> Unit, contentPadding: PaddingValues = PaddingValues()) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(contentPadding).padding(horizontal = WaterGlassSpacing.screenMargin),
-            verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s),
+                .padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s),
         ) {
             ScreenHeader(stringResource(Res.string.rituals_title), stringResource(Res.string.rituals_subtitle))
             Illustration(IllustrationKind.RitualHorizon, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 300.dp).fillMaxWidth())
             state.rituals.forEach { r -> RitualRow(r) { onIntent(RitualsIntent.Start(r)) } }
             Text(stringResource(Res.string.not_medical), color = c.textSecondary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
-            Spacer(Modifier.height(WaterGlassSpacing.xl))
+            Spacer(Modifier.height(LiquidGlassSpacing.xl))
         }
         AnimatedVisibility(state.player != null, enter = fadeIn(), exit = fadeOut()) {
             state.player?.let { EyesFreeTheme { Player(it) { onIntent(RitualsIntent.EndEarly) } } }
@@ -116,16 +116,16 @@ public fun RitualsScreen(state: RitualsUiState, onIntent: (RitualsIntent) -> Uni
 
 @Composable
 private fun RitualRow(r: RitualKind, onClick: () -> Unit) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     val (name, desc) = r.texts()
     Row(
-        Modifier.fillMaxWidth().waterGlass().clickable(role = Role.Button, onClick = onClick).padding(WaterGlassSpacing.m),
+        Modifier.fillMaxWidth().surface().clickable(role = Role.Button, onClick = onClick).padding(LiquidGlassSpacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).clip(MaterialTheme.shapes.medium).background(c.track), contentAlignment = Alignment.Center) {
             Icon(r.icon(), null, tint = c.accent, modifier = Modifier.size(24.dp))
         }
-        Column(Modifier.weight(1f).padding(horizontal = WaterGlassSpacing.m)) {
+        Column(Modifier.weight(1f).padding(horizontal = LiquidGlassSpacing.m)) {
             if (r == RitualKind.GazeAndSip) Text(
                 stringResource(Res.string.best_at_commit).uppercase(), color = c.boundary,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.5.sp),
@@ -139,7 +139,7 @@ private fun RitualRow(r: RitualKind, onClick: () -> Unit) {
 
 @Composable
 private fun Player(p: PlayerState, onEnd: () -> Unit) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     val progress by animateFloatAsState(p.progress, label = "ring")
     val step = p.ritual.steps().last { p.elapsedSec >= it.atSec }
     val left = stringResource(Res.string.seconds_left, p.secondsLeft)

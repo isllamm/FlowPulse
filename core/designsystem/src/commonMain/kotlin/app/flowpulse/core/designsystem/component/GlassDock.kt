@@ -1,7 +1,6 @@
 package app.flowpulse.core.designsystem.component
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,29 +26,42 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassMotion
-import app.flowpulse.core.designsystem.WaterGlassShapes
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassMotion
+import app.flowpulse.core.designsystem.LiquidGlassShapes
 
 public data class DockItem(val label: String, val icon: ImageVector)
 
-/** Floating glass capsule navigation with a sliding selection pill. */
+/**
+ * Floating glass capsule navigation. The capsule bends and frosts the screen scrolling underneath it, so
+ * give it a [LocalLiquidBackdrop] of the whole screen. The selected tab is a flat glass lozenge that slides.
+ */
 @Composable
 public fun GlassDock(items: List<DockItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
+    val solid = LiquidGlass.prefs.reduceTransparency
     BoxWithConstraints(
         modifier.fillMaxWidth().height(70.dp)
-            .waterGlass(shape = WaterGlassShapes.pill, strong = true, blurRadius = 28.dp)
+            .liquidGlass(shape = LiquidGlassShapes.pill, material = GlassMaterial.Regular, elevation = 14.dp)
             .padding(6.dp),
     ) {
         val itemWidth = maxWidth / items.size
-        val x by animateDpAsState(itemWidth * selected, WaterGlassMotion.snappy(), label = "dock")
-        Box(Modifier.offset(x = x).width(itemWidth).fillMaxHeight().clip(WaterGlassShapes.pill).background(c.glassFillStrong))
+        val x by animateDpAsState(itemWidth * selected, LiquidGlassMotion.snappy(), label = "dock")
+        Box(
+            Modifier.offset(x = x).width(itemWidth).fillMaxHeight()
+                .liquidGlass(
+                    LiquidGlassShapes.pill, GlassMaterial.Clear, elevation = 0.dp,
+                    // With Reduce Transparency the dock is solid, so the lozenge needs its own tint to show.
+                    tint = if (solid) c.accent.copy(alpha = 0.16f) else null,
+                    // Flat on purpose: a second bending pass for a small lozenge is not worth the GPU time.
+                    sampleBackdrop = false,
+                ),
+        )
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceEvenly) {
             items.forEachIndexed { i, item ->
                 val isSel = i == selected
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(WaterGlassShapes.pill)
+                    Modifier.weight(1f).fillMaxHeight().clip(LiquidGlassShapes.pill)
                         .selectable(selected = isSel, role = Role.Tab, onClick = { onSelect(i) }),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,

@@ -1,5 +1,8 @@
 package app.flowpulse.feature.flowsession
 
+import app.flowpulse.core.designsystem.component.liquidGlass
+import app.flowpulse.core.designsystem.component.SurfaceCard
+import app.flowpulse.core.designsystem.component.GlassMaterial
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,11 +38,10 @@ import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.StrainKind
 import app.flowpulse.core.designsystem.CollectEffects
 import app.flowpulse.core.designsystem.FlowPulseIcons
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassShapes
-import app.flowpulse.core.designsystem.WaterGlassSpacing
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassShapes
+import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.component.GhostButton
-import app.flowpulse.core.designsystem.component.GlassCard
 import app.flowpulse.core.designsystem.component.LiquidOrb
 import app.flowpulse.core.designsystem.component.PrimaryButton
 import app.flowpulse.core.designsystem.component.ScreenHeader
@@ -48,7 +50,6 @@ import app.flowpulse.core.designsystem.component.StrainBar
 import app.flowpulse.core.designsystem.formatHm
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
-import app.flowpulse.core.designsystem.component.waterGlass
 import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.feature.flowsession.resources.Res
 import app.flowpulse.feature.flowsession.resources.*
@@ -76,19 +77,19 @@ public fun FlowScreen(
     onOpenSettings: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     val boundary = state.flow as? FlowUi.BoundaryOpen
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(contentPadding).padding(horizontal = WaterGlassSpacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
+            .padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         // Prototype header: "Tuesday · 14:20"
         val days = listOf(Res.string.day_1, Res.string.day_2, Res.string.day_3, Res.string.day_4, Res.string.day_5, Res.string.day_6, Res.string.day_7)
         val subtitle = state.now?.let { "${stringResource(days[it.dayOfWeek.isoDayNumber - 1])} · ${formatHm(it.hour, it.minute)}" }
             ?: stringResource(Res.string.flow_subtitle)
         ScreenHeader(stringResource(Res.string.flow_title), subtitle) {
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp).waterGlass(WaterGlassShapes.pill, elevation = 2.dp)) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp).liquidGlass(LiquidGlassShapes.pill, GlassMaterial.Clear, elevation = 3.dp)) {
                 Icon(FlowPulseIcons.Settings, contentDescription = stringResource(Res.string.settings), tint = c.textPrimary, modifier = Modifier.size(22.dp))
             }
         }
@@ -126,21 +127,21 @@ public fun FlowScreen(
                     stringResource(if (boundary != null) Res.string.orb_break_open else Res.string.orb_ready),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                     color = c.textPrimary,
-                    modifier = Modifier.clip(WaterGlassShapes.pill).background(c.glassFillStrong).padding(horizontal = 10.dp, vertical = 2.dp),
+                    modifier = Modifier.clip(LiquidGlassShapes.pill).background(c.glassFillStrong).padding(horizontal = 10.dp, vertical = 2.dp),
                 )
             }
         }
         AnimatedVisibility(visible = boundary != null) {
             val s = state.suggestion
-            GlassCard(strong = true) {
+            SurfaceCard {
                 if (s == null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                         Text(stringResource(Res.string.banner_none), style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
                         GhostButton(stringResource(Res.string.ok), { onIntent(FlowIntent.Dismiss) })
                     }
-                    return@GlassCard
+                    return@SurfaceCard
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+                Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                     Text(stringResource(Res.string.banner_title), style = MaterialTheme.typography.titleMedium, color = c.boundary)
                     val lead = when (boundary?.boundary) {
                         Boundary.Commit -> stringResource(Res.string.banner_commit)
@@ -150,7 +151,7 @@ public fun FlowScreen(
                     }
                     val tail = stringResource(if (s?.isCombo == true) Res.string.banner_combo else Res.string.banner_single)
                     Text("$lead $tail", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                         PrimaryButton(stringResource(if (s?.isCombo == true) Res.string.start_combo else Res.string.start_single), { onIntent(FlowIntent.StartSuggestion) })
                         GhostButton(stringResource(Res.string.later), { onIntent(FlowIntent.Dismiss) })
                     }
@@ -162,7 +163,7 @@ public fun FlowScreen(
                 row.forEach { StrainPill(it, Modifier.weight(1f)) }
             }
         }
-        GlassCard {
+        SurfaceCard {
             Column {
                 Text(stringResource(Res.string.today_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 val h = state.sessionMinutes / 60; val m = state.sessionMinutes % 60
@@ -172,13 +173,13 @@ public fun FlowScreen(
                 )
             }
         }
-        Spacer(Modifier.height(WaterGlassSpacing.xl))
+        Spacer(Modifier.height(LiquidGlassSpacing.xl))
     }
 }
 
 @Composable
 private fun StrainPill(s: StrainUi, modifier: Modifier) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     val (name, icon) = when (s.kind) {
         StrainKind.Eyes -> stringResource(Res.string.strain_eyes) to FlowPulseIcons.Eye
         StrainKind.Water -> stringResource(Res.string.strain_water) to FlowPulseIcons.Droplet
@@ -190,8 +191,8 @@ private fun StrainPill(s: StrainUi, modifier: Modifier) {
         StrainStatus.Soon -> stringResource(Res.string.status_soon) to c.accent
         StrainStatus.Due -> stringResource(Res.string.status_due) to c.due
     }
-    GlassCard(modifier, padding = WaterGlassSpacing.m) {
-        Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+    SurfaceCard(modifier, padding = LiquidGlassSpacing.m) {
+        Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = c.textPrimary, modifier = Modifier.size(20.dp))
                 Text(name, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.padding(start = 8.dp).weight(1f))

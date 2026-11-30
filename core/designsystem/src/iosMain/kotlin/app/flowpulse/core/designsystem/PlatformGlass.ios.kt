@@ -11,6 +11,7 @@ import platform.UIKit.UIAccessibilityIsReduceTransparencyEnabled
 public actual fun rememberPlatformGlassSupport(): PlatformGlassSupport = remember {
     PlatformGlassSupport(
         blurSupported = true,
+        lensSupported = lensRenderingSupported(),
         reduceMotion = UIAccessibilityIsReduceMotionEnabled() || NSProcessInfo.processInfo.lowPowerModeEnabled,
         reduceTransparency = UIAccessibilityIsReduceTransparencyEnabled(),
     )

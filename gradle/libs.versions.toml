@@ -14,7 +14,6 @@ serialization = "1.12.0"
 collections-immutable = "0.5.2"
 sqldelight = "2.4.1"
 datastore = "1.3.0"
-haze = "2.1.0"
 kermit = "2.2.0"
 turbine = "1.2.1"
 kotest = "6.2.7"
@@ -84,8 +83,6 @@ ktor-server-test-host = { module = "io.ktor:ktor-server-test-host-jvm", version.
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 
 # UI
-haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
-haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 
 # Tests

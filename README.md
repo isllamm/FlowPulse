@@ -2,7 +2,7 @@
 
 Focus-friendly breaks for software engineers: eyes (20-20-20), water, wrists and neck — nudged at natural boundaries like a `git commit`, never in the middle of deep work.
 
-Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "Water-Glass" design.
+Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "Liquid Glass" design over water visuals.
 
 - Plan: [docs/implementation_plan.md](docs/implementation_plan.md)
 - Design guide (theme, icons, illustrations): [docs/design-guide.md](docs/design-guide.md)
@@ -14,7 +14,7 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "W
 |---|---|
 | `core:domain` | Pure Kotlin: models, ports (interfaces), strain strategies, use cases |
 | `core:data` | SQLDelight database, DataStore preferences, in-app signal source |
-| `core:designsystem` | Water-Glass theme, glass surfaces (Haze), liquid orb, vessel, dock, icons, illustrations |
+| `core:designsystem` | Liquid Glass theme (bending glass for floating controls, calm surfaces for content), water orb, vessel, dock, icons, illustrations |
 | `core:platform` | Haptics, synthesized Water-Glass chimes, and on-device calendar meeting shield (Android/iOS) |
 | `core:health` | Water sync gateway (Apple HealthKit / Android Health Connect + NoOp fallback) |
 | `core:testing` | Fakes shared by tests |

@@ -1,17 +1,18 @@
-# FlowPulse — Water-Glass Design Guide
+# FlowPulse — Liquid Glass Design Guide
 
 Theming, styling, app icons and illustrations. Plain rules you can apply in Compose, SwiftUI and Figma.
-See it live in [prototype/index.html](prototype/index.html). Kotlin tokens: [theme/WaterGlassTheme.kt](theme/WaterGlassTheme.kt).
+See it live in [prototype/index.html](prototype/index.html). Kotlin tokens: [theme/LiquidGlassTheme.kt](theme/LiquidGlassTheme.kt). The prototype still shows the earlier Water-Glass look.
 
 ---
 
 ## 1. Principles
 
 1. **Calm, not alarm.** No red. "Due" uses warm amber, never flashing.
-2. **Glass for chrome, calm for content.** Glass = dock, floating buttons, sheets, banners. Long text and lists sit on more solid surfaces.
-3. **Liquid = information.** The orb and vessel show real values. Always show the number as text too.
-4. **Motion is slow and optional.** Waves calm down in deep focus. Reduce Motion stops them.
-5. **Readable first.** Every text color passes 4.5:1 on its surface, over the brightest background spot.
+2. **Glass floats, content rests.** Liquid Glass is for controls that float above the screen: dock, buttons, chips, switch thumb, selected segment, snackbar, sheet. Cards, list rows and long text sit on calm surfaces. Never put reading text on bending glass.
+3. **Glass bends, it does not hide.** It frosts and bends what is behind it. Its veil is strong enough that labels stay readable over any content.
+4. **Liquid = information.** The orb and vessel show real values. Always show the number as text too.
+5. **Motion is slow and optional.** Waves calm down in deep focus. Reduce Motion stops them. Press feedback is one short swell.
+6. **Readable first.** Every text color passes 4.5:1 on its surface, over the brightest background spot.
 
 ---
 
@@ -26,12 +27,14 @@ First launch **follows the system**. Settings → Appearance: `System` · `Light
 | `causticAqua` | `#7DD3FC` @ 55% | `#0EA5E9` @ 35% | Drifting light orb |
 | `causticCerulean` | `#38BDF8` @ 40% | `#0369A1` @ 45% | Drifting light orb |
 | `causticSeafoam` | `#5EEAD4` @ 45% | `#14B8A6` @ 30% | Drifting light orb |
-| `glassFill` | `#FFFFFF` @ 62% | `#0C2A3A` @ 62% | Glass panel fill |
-| `glassFillStrong` | `#FFFFFF` @ 82% | `#0C2A3A` @ 86% | Text-heavy cards, sheets |
-| `glassSolid` | `#F7FCFD` | `#0A2331` | Reduce Transparency fallback |
-| `glassRimTop` | `#FFFFFF` @ 85% | `#FFFFFF` @ 18% | 1 dp top highlight |
-| `glassRimEdge` | `#0284C7` @ 14% | `#7DD3FC` @ 16% | 1 dp border |
-| `glassShadow` | `#0C4A6E` @ 12%, y 8, blur 24 | `#000000` @ 40%, y 10, blur 30 | Elevation |
+| `glassFill` | `#FFFFFF` @ 34% | `#0C2A3A` @ 40% | Light veil over the bent backdrop |
+| `glassFillStrong` | `#FFFFFF` @ 82% | `#0C2A3A` @ 86% | Backing pills, flat glass in sheets |
+| `glassSolid` | `#F7FCFD` | `#0A2331` | Reduce Transparency and old-phone fallback |
+| `glassHighlight` | `#FFFFFF` @ 95% | `#FFFFFF` @ 52% | Specular light on the lit edge |
+| `glassRimEdge` | `#0284C7` @ 16% | `#7DD3FC` @ 18% | 1 dp hairline edge |
+| `glassShade` | `#0C4A6E` @ 10% | `#000000` @ 20% | Soft shade on the lower inner edge |
+| `shadow` | `#0C4A6E` @ 14%, y 8, blur 24 | `#000000` @ 40%, y 10, blur 30 | Elevation |
+| `surface` | `#FFFFFF` @ 82% | `#0C2A3A` @ 86% | Cards and rows that hold content |
 | `textPrimary` | `#0B2533` | `#E6F6FC` | Titles, body |
 | `textSecondary` | `#3B5868` | `#9CC3D3` | Captions |
 | `accent` | `#075985` | `#38BDF8` | Links, active tab, accent text |
@@ -40,29 +43,58 @@ First launch **follows the system**. Settings → Appearance: `System` · `Light
 | `due` | `#92400E` | `#FBBF24` | Debt is due (not an error) |
 | `water` | `#0EA5E9` → `#0369A1` | `#38BDF8` → `#0284C7` | Liquid gradient |
 
-Measured contrast (worst case: glass over the brightest orb): light `textPrimary` 11.8:1, `textSecondary` 5.6:1, `accent` 5.6:1, `boundary` 5.7:1, `due` 5.3:1. Dark: all ≥ 4.8:1.
+Measured contrast on `surface` (worst case: over the brightest orb): light `textPrimary` 11.8:1, `textSecondary` 5.6:1, `accent` 5.6:1, `boundary` 5.7:1, `due` 5.3:1. Dark: all ≥ 4.8:1. `surface` has the same fill as the old strong glass fill, so these numbers still hold.
+
+**Not measured yet:** text on glass (dock labels, chips, glass buttons) over the brightest orb. It is on the release checklist.
 
 **Eyes-free mode** (ritual player): always dark, `bg #010B11`, text `#CFEFFA`, brightness dimmed, no glass blur.
 
 ---
 
-## 3. Glass surface recipe
+## 3. Liquid Glass recipe (floating controls)
+
+Layers, bottom to top:
 
 | Layer | Value |
 |---|---|
-| Backdrop blur | 22 dp (dock 28 dp). Haze on Compose, `.ultraThinMaterial` in native SwiftUI. |
-| Fill | `glassFill` (or `glassFillStrong` for text-heavy) |
-| Saturation boost | 1.4–1.6× (makes the color behind feel "wet") |
-| Top rim | 1 dp gradient: `glassRimTop` → transparent at 40% height |
-| Border | 1 dp `glassRimEdge` |
-| Shadow | `glassShadow` |
+| Backdrop | The screen behind the glass, drawn again inside its shape. Blurred (Clear 2 dp · Regular 10 dp · Strong 16 dp) and a little more colorful (saturation ×1.2–1.35). |
+| Bend | Android 13+ and iOS. In a band along the edge (10–16 dp wide) the backdrop is read from further outside, strongest at the edge (14–22 dp). |
+| Veil | `glassFill`, lighter at the top (×1.18) and deeper at the bottom (×0.88). Prominent buttons use an opaque `accent` tint instead. |
+| Lit edge | 1.5 dp light from the top-left, a fainter echo at the bottom-right, a 1 dp `glassRimEdge` hairline, and a soft 6 dp `glassShade` on the bottom inner edge. |
+| Shadow | `shadow` |
 | Corner radius | Card 24 · Pill 999 · Sheet 32 · Button 16 |
 
+Materials: **Clear** (small controls over the background), **Regular** (dock, snackbar), **Strong** (text-heavy glass, the settings sheet).
+
+Tiers. The layout never changes between them:
+
+| Tier | When | Look |
+|---|---|---|
+| Lens | Android 13+ and iOS, the dock and the snackbar | blur + bend |
+| Blur | Android 12 | blur only |
+| Flat | Controls over the plain water background, inside a card, in a sheet, or any glass on Android 11 and older | veil + lit edge |
+| Solid | Reduce Transparency | `glassSolid` + lit edge |
+
 Rules:
-- **Max 2 glass layers** stacked. Never glass on glass on glass.
-- No blur on scrolling lists (performance). Use `glassFillStrong` without blur.
-- Android ≤ 11 and Reduce Transparency: `glassSolid` + rim + shadow. Same layout, no blur.
-- Widgets / Live Activity: system materials only. No custom blur.
+- **Max 2 glass layers** stacked. The dock and its selected lozenge are 2. The lozenge is flat glass.
+- **Only glass that floats over scrolling content bends**: the dock and the snackbar. The app shell records the whole screen once for them. Chips, buttons, tiles and the gear sit over the plain water background, where there is nothing to bend, so they use flat glass.
+- **Glass never sits inside the content it samples.** A layer cannot draw itself.
+- **Cards reset the backdrop.** Controls inside a `SurfaceCard` are flat glass, so a button on a card never shows the background through the card.
+- **Sheets are their own window**, so they cannot sample the screen. The settings sheet uses flat Strong glass.
+- The dock bends the screen that scrolls under it. Lists and cards themselves are never blurred.
+- Widgets / Live Activity: system materials only. No custom blur or bend.
+- Press feedback: the glass swells to 1.06× and springs back. Reduce Motion: none.
+
+### Performance rules
+
+- Keep bending glass to the dock and the snackbar. Each one costs GPU time.
+- The water background is cached as a GPU texture and redrawn 4 times a second, not on every frame.
+- Never write state while drawing, and never let glass read state that its own source writes: it redraws forever.
+- Measure with `adb shell dumpsys gfxinfo app.flowpulse` (frames per second and janky %). Do not compare GPU milliseconds between runs: the phone changes its GPU clock with the load.
+
+### Calm surface (content)
+
+Cards and rows that hold content use `surface`: fill `surface`, 1 dp `glassRimEdge`, shadow 6 dp, radius 24. No blur, no bend. Tappable rows use the same surface.
 
 ---
 
@@ -94,6 +126,7 @@ Use the **system font** (SF Pro / Roboto). It scales with Dynamic Type and handl
 |---|---|---|
 | `springGentle` | damping 0.75, stiffness low | Water level, orb swell |
 | `springSnappy` | damping 0.85, stiffness medium | Dock indicator, toggles |
+| `springBouncy` | damping 0.6, stiffness medium | Press swell on glass |
 | `fade` | 200 ms ease-out | Content swaps |
 | `wave` | ω = 0.6 rad/s (deep focus) · 1.6 rad/s (break open) | Orb and vessel |
 
@@ -154,7 +187,9 @@ Files in [illustrations/](illustrations/): `onboarding.svg`, `empty-water.svg`, 
 ## 8. Checklist before release
 
 - [ ] Both themes + Reduce Transparency + Reduce Motion screenshots approved
-- [ ] Contrast ≥ 4.5:1 for all text, ≥ 3:1 for icons and chart bars
+- [ ] One screenshot per glass tier: Lens (Android 13+, iOS), Blur (Android 12), Flat (Android 11), Solid
+- [ ] Lens holds 60 fps while scrolling content under the dock, on a mid-range Android and an iPhone
+- [ ] Contrast ≥ 4.5:1 for all text, ≥ 3:1 for icons and chart bars. Includes text on glass (dock labels, chips, glass buttons) over the brightest orb, both themes
 - [ ] 200% font scale: no clipped numbers
 - [ ] Icons tested at small sizes, in dark and tinted modes, on Android themed icons
 - [ ] Illustrations checked in both themes and RTL

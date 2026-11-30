@@ -1,5 +1,7 @@
 package app.flowpulse.feature.connector
 
+import app.flowpulse.core.designsystem.component.surface
+import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,15 +50,13 @@ import androidx.lifecycle.viewModelScope
 import app.flowpulse.core.designsystem.FlowPulseIcons
 import app.flowpulse.core.designsystem.Illustration
 import app.flowpulse.core.designsystem.IllustrationKind
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassShapes
-import app.flowpulse.core.designsystem.WaterGlassSpacing
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassShapes
+import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.component.GhostButton
-import app.flowpulse.core.designsystem.component.GlassCard
 import app.flowpulse.core.designsystem.component.PrimaryButton
 import app.flowpulse.core.designsystem.component.ScreenHeader
 import app.flowpulse.core.designsystem.component.StatusChip
-import app.flowpulse.core.designsystem.component.waterGlass
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.ConnectorError
 import app.flowpulse.core.domain.model.ConnectorStatus
@@ -163,16 +163,16 @@ public fun ConnectorScreen(
     onIntent: (ConnectorIntent) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(horizontal = WaterGlassSpacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         ScreenHeader(stringResource(Res.string.connect_title), stringResource(Res.string.connect_subtitle))
         Illustration(IllustrationKind.Connect, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 300.dp).fillMaxWidth())
 
-        GlassCard(strong = true) {
-            Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+        SurfaceCard {
+            Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                 Text(stringResource(Res.string.pair_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 Text(stringResource(Res.string.pair_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
 
@@ -192,7 +192,7 @@ public fun ConnectorScreen(
                                 onValueChange = { onIntent(ConnectorIntent.SetRelayUrl(it)) },
                                 label = { Text(stringResource(Res.string.relay_label)) },
                                 singleLine = true,
-                                shape = WaterGlassShapes.button,
+                                shape = LiquidGlassShapes.button,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -236,8 +236,8 @@ public fun ConnectorScreen(
             }
         }
 
-        GlassCard {
-            Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+        SurfaceCard {
+            Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                 Text(stringResource(Res.string.try_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 Text(stringResource(Res.string.try_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,7 +251,7 @@ public fun ConnectorScreen(
         Text(stringResource(Res.string.later_title), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.padding(start = 4.dp))
         LaterRow(FlowPulseIcons.Connect, stringResource(Res.string.later_mac), stringResource(Res.string.later_mac_sub))
         LaterRow(FlowPulseIcons.Insights, stringResource(Res.string.later_ide), stringResource(Res.string.later_ide_sub))
-        Spacer(Modifier.height(WaterGlassSpacing.xl))
+        Spacer(Modifier.height(LiquidGlassSpacing.xl))
     }
 }
 
@@ -272,9 +272,9 @@ private fun TerminalSnippet(command: String) {
 /** Prototype "coming later" row: icon tile, title, subtitle, dimmed. */
 @Composable
 private fun LaterRow(icon: ImageVector, title: String, subtitle: String) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Row(
-        Modifier.fillMaxWidth().alpha(0.6f).waterGlass().padding(14.dp),
+        Modifier.fillMaxWidth().alpha(0.6f).surface().padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.track), contentAlignment = Alignment.Center) {

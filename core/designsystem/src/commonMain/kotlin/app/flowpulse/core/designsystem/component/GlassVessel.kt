@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassMotion
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassMotion
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -35,9 +35,9 @@ private class Bubble(var x: Float, var y: Float, val r: Float, val speed: Float,
  */
 @Composable
 public fun GlassVessel(fill: Float, modifier: Modifier = Modifier, splashKey: Any? = null) {
-    val c = WaterGlass.colors
-    val reduceMotion = WaterGlass.prefs.reduceMotion
-    val level by animateFloatAsState(fill.coerceIn(0f, 1f), WaterGlassMotion.gentle(), label = "vessel")
+    val c = LiquidGlass.colors
+    val reduceMotion = LiquidGlass.prefs.reduceMotion
+    val level by animateFloatAsState(fill.coerceIn(0f, 1f), LiquidGlassMotion.gentle(), label = "vessel")
     val amp = remember { Animatable(1f) }
     val bubbles = remember { mutableStateListOf<Bubble>() }
     val time = remember { mutableFloatStateOf(0f) }
@@ -45,7 +45,7 @@ public fun GlassVessel(fill: Float, modifier: Modifier = Modifier, splashKey: An
     LaunchedEffect(splashKey) {
         if (splashKey == null || reduceMotion) return@LaunchedEffect
         repeat(22) { bubbles += Bubble(Random.nextFloat(), 1f - Random.nextFloat() * 0.1f, 2f + Random.nextFloat() * 5f, 0.12f + Random.nextFloat() * 0.2f, Random.nextFloat() * 6f) }
-        amp.snapTo(3f); amp.animateTo(1f, WaterGlassMotion.gentle())
+        amp.snapTo(3f); amp.animateTo(1f, LiquidGlassMotion.gentle())
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(reduceMotion, lifecycleOwner) {

@@ -22,8 +22,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassMotion
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassMotion
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -40,17 +40,17 @@ public fun LiquidOrb(
     modifier: Modifier = Modifier,
     swellKey: Any? = null,
 ) {
-    val c = WaterGlass.colors
-    val reduceMotion = WaterGlass.prefs.reduceMotion
-    val animatedLevel by animateFloatAsState(level.coerceIn(0f, 1f), WaterGlassMotion.gentle(), label = "level")
+    val c = LiquidGlass.colors
+    val reduceMotion = LiquidGlass.prefs.reduceMotion
+    val animatedLevel by animateFloatAsState(level.coerceIn(0f, 1f), LiquidGlassMotion.gentle(), label = "level")
     val amp = remember { Animatable(1f) }
     LaunchedEffect(swellKey) {
         if (swellKey != null && !reduceMotion) {
-            amp.snapTo(2.6f); amp.animateTo(1f, WaterGlassMotion.gentle())
+            amp.snapTo(2.6f); amp.animateTo(1f, LiquidGlassMotion.gentle())
         }
     }
     val time = remember { mutableFloatStateOf(0f) }
-    val omega = if (boundaryOpen) WaterGlassMotion.WAVE_OMEGA_BOUNDARY else WaterGlassMotion.WAVE_OMEGA_FOCUS
+    val omega = if (boundaryOpen) LiquidGlassMotion.WAVE_OMEGA_BOUNDARY else LiquidGlassMotion.WAVE_OMEGA_FOCUS
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(reduceMotion, omega, lifecycleOwner) {
         if (reduceMotion) return@LaunchedEffect

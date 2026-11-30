@@ -1,8 +1,5 @@
 package app.flowpulse.shared
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -36,11 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flowpulse.core.designsystem.Illustration
 import app.flowpulse.core.designsystem.IllustrationKind
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassShapes
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.component.CausticBackdrop
+import app.flowpulse.core.designsystem.component.GlassMaterial
 import app.flowpulse.core.designsystem.component.PrimaryButton
-import app.flowpulse.core.designsystem.component.waterGlass
+import app.flowpulse.core.designsystem.component.glassClickable
+import app.flowpulse.core.designsystem.component.liquidGlass
 import app.flowpulse.core.designsystem.formatLiters
 import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.core.domain.model.Milliliters
@@ -51,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 /** First launch (prototype onboarding): what the app does + set the water goal. */
 @Composable
 internal fun OnboardingScreen(onDone: (Milliliters) -> Unit) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     var goal by rememberSaveable { mutableIntStateOf(2_000) }
     Box(Modifier.fillMaxSize()) {
         CausticBackdrop()
@@ -67,7 +64,7 @@ internal fun OnboardingScreen(onDone: (Milliliters) -> Unit) {
             Spacer(Modifier.height(18.dp))
             Text(stringResource(Res.string.onb_goal_label), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
             Row(
-                Modifier.fillMaxWidth().waterGlass(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().liquidGlass(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), GlassMaterial.Regular).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StepButton("−", stringResource(Res.string.onb_goal_less)) { goal = (goal - 250).coerceAtLeast(1_000) }
@@ -86,10 +83,10 @@ internal fun OnboardingScreen(onDone: (Milliliters) -> Unit) {
 
 @Composable
 private fun StepButton(symbol: String, label: String, onClick: () -> Unit) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(c.glassFill).border(1.dp, c.glassRimEdge, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        Modifier.size(44.dp).glassClickable(onClick = onClick).liquidGlass(CircleShape, GlassMaterial.Clear, elevation = 3.dp)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Text(symbol, color = c.textPrimary, style = MaterialTheme.typography.titleLarge) }
 }

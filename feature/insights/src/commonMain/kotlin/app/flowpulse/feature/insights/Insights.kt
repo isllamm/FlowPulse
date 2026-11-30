@@ -1,5 +1,6 @@
 package app.flowpulse.feature.insights
 
+import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,9 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassSpacing
-import app.flowpulse.core.designsystem.component.GlassCard
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.component.ScreenHeader
 import app.flowpulse.core.designsystem.formatLiters
 import app.flowpulse.core.designsystem.formatVolume
@@ -101,10 +101,10 @@ public fun InsightsRoute(contentPadding: PaddingValues, store: InsightsStore = k
 
 @Composable
 public fun InsightsScreen(state: InsightsUiState, contentPadding: PaddingValues = PaddingValues()) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(horizontal = WaterGlassSpacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         ScreenHeader(stringResource(Res.string.insights_title), stringResource(Res.string.insights_subtitle))
         val hours = (state.focusMinutes / 60).toInt()
@@ -117,26 +117,26 @@ public fun InsightsScreen(state: InsightsUiState, contentPadding: PaddingValues 
             StatTile(stringResource(Res.string.stat_week_water), formatLiters(state.week.sumOf { it.water.value }), Modifier.weight(1f))
             StatTile(stringResource(Res.string.stat_days_on_goal), "${state.daysOnGoal} / 7", Modifier.weight(1f))
         }
-        GlassCard {
-            Column(verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.s)) {
+        SurfaceCard {
+            Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                 Text(stringResource(Res.string.water_per_day), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                 WeekChart(state)
             }
         }
-        GlassCard {
+        SurfaceCard {
             Column {
                 Text(stringResource(Res.string.no_streaks_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 Text(stringResource(Res.string.no_streaks_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             }
         }
-        Spacer(Modifier.height(WaterGlassSpacing.xl))
+        Spacer(Modifier.height(LiquidGlassSpacing.xl))
     }
 }
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier) {
-    val c = WaterGlass.colors
-    GlassCard(modifier, padding = 14.dp) {
+    val c = LiquidGlass.colors
+    SurfaceCard(modifier, padding = 14.dp) {
         Column {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             Text(value, style = MaterialTheme.typography.titleLarge.tabular, color = c.textPrimary)
@@ -147,7 +147,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
 /** Glass bars + dashed goal line, like the prototype. */
 @Composable
 private fun WeekChart(state: InsightsUiState) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     val names = listOf(Res.string.day_s_1, Res.string.day_s_2, Res.string.day_s_3, Res.string.day_s_4, Res.string.day_s_5, Res.string.day_s_6, Res.string.day_s_7).map { stringResource(it) }
     val summary = state.week.joinToString { "${names[it.day.dayOfWeek.isoDayNumber - 1]} ${formatVolume(it.water.value)}" }
     val a11y = stringResource(Res.string.chart_a11y, summary)

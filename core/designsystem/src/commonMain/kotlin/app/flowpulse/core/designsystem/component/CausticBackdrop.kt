@@ -12,19 +12,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import app.flowpulse.core.designsystem.WaterGlass
+import app.flowpulse.core.designsystem.LiquidGlass
 
 /**
- * Slow drifting light orbs behind the glass. This is the Haze source.
+ * Slow drifting light orbs behind the glass. This is the water look that Liquid Glass blurs and bends:
+ * record it with [liquidBackdropSource].
  * Reduce Transparency: flat gradient only. Reduce Motion: orbs stay still.
  */
 @Composable
 public fun CausticBackdrop(modifier: Modifier = Modifier) {
-    val c = WaterGlass.colors
-    val p = WaterGlass.prefs
-    // Battery: every glass panel re-blurs when this backdrop changes. The drift is very slow
+    val c = LiquidGlass.colors
+    val p = LiquidGlass.prefs
+    // Battery: every glass control re-draws when this backdrop changes. The drift is very slow
     // (26 s per cycle), so 4 updates per second look identical to 60 fps at a fraction of the cost.
     val animate = !p.reduceMotion && !p.reduceTransparency
     var drift by remember { mutableFloatStateOf(0.5f) }
@@ -37,7 +40,9 @@ public fun CausticBackdrop(modifier: Modifier = Modifier) {
             delay(250)
         }
     }
-    Canvas(modifier.fillMaxSize()) {
+    // Offscreen: the GPU keeps the finished picture as a texture and redraws it only when `drift` changes
+    // (4 times a second), instead of shading three full-screen gradients again on every frame.
+    Canvas(modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         drawRect(Brush.verticalGradient(listOf(c.bgTop, c.bgBottom)))
         if (p.reduceTransparency) return@Canvas
         fun orb(color: Color, cx: Float, cy: Float, r: Float) = drawCircle(

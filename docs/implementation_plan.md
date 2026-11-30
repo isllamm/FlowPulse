@@ -1,5 +1,5 @@
 # FlowPulse — KMP Implementation Plan (v2, reviewed)
-**Water-Glass Design · Kotlin Multiplatform · MVI · Clean Architecture · SOLID**
+**Liquid Glass Design · Kotlin Multiplatform · MVI · Clean Architecture · SOLID**
 
 > v2 keeps the product idea and the module layout from v1. It fixes technical mistakes, adds what was missing (platform limits, backend, privacy, accessibility, CI), and cuts the first release to a size that can ship.
 > Design details (tokens, icons, illustrations) live in [design-guide.md](design-guide.md). The clickable prototype is in [prototype/index.html](prototype/index.html).
@@ -21,7 +21,7 @@
 | 1 | The phone was expected to "track continuously" and detect a "60s keyboard pause". | iOS and Android stop background work. A phone cannot see your laptop keyboard. | Strain is **calculated from timestamps**, not from running timers. Laptop events come from the CLI through a push relay. See §2. |
 | 2 | Tier 2 says "zero daemon" but needs a relay. No server in the plan. | Push to a sleeping phone needs APNs/FCM, which needs a server. | Add a small `:server` (Ktor) push relay with end-to-end encryption. See §8. |
 | 3 | MVI flow: ViewModel calls use case → gets result → reduces. | Writes from the Lock Screen or widget would not show in the app. Two sources of truth. | **Database is the single source of truth.** UI state is built from `Flow`s that read the DB. Intents only write. See §3.2. |
-| 4 | Glass blur with `Modifier.blur` / `RenderEffect`. | These blur the view itself, not what is **behind** it. Real frosted glass needs backdrop blur. | Use the **Haze** library (backdrop blur on Android + iOS). Blur works from API 31; AGSL needs API 33. See §4. |
+| 4 | Glass blur with `Modifier.blur` / `RenderEffect`. | These blur the view itself, not what is **behind** it. Real frosted glass needs backdrop blur. | Capture the screen into a graphics layer and draw it again inside each glass shape, blurred and bent (own backdrop, no library). Blur works from API 31; the bending shader needs API 33. See §4. |
 | 5 | `@Immutable` "guarantees Skia smart-recomposition skipping". | Skipping is done by the Compose compiler, not Skia. `List<T>` in state is unstable. | Use strong skipping (default in Kotlin 2.x) + `kotlinx.collections.immutable`. Keep `@Immutable` only on UI models. |
 | 6 | `isBubbleAnimating` inside `HydrationUiState`. | Animation state in MVI state causes extra work and wrong replays. | Animations live in the Composable. State holds only data. |
 | 7 | Mermaid graph links to `DOMAIN` but the subgraph id is `Domain`. Swift extension "depends on domain" only. | Diagram renders wrong. The Swift widget also needs the database to write. | Fixed graph. iOS gets **one umbrella framework** `:shared` (domain + data). See §3.1. |
@@ -52,8 +52,8 @@
 2. **Water and coffee.** Daily goal paced through the workday. 1-tap vessels (`+100 Sip`, `+250 Glass`, `+500 Bottle`) from app, Lock Screen, and widget. Coffee adds `+150 ml` to the goal. **Combo**: *25s Gaze + Sip* in one break. **Evening wind-down**: fewer water nudges 2h before bed.
 3. **Eyes-free rest.** Screen dims, soft chime and haptics guide the break, so you look away instead of at another screen.
 
-### 1.2 Water-Glass look
-- Frosted glass panels over slow aqua / cerulean / teal light.
+### 1.2 Liquid Glass look
+- **Liquid Glass** controls (dock, buttons, chips, switch, snackbar, sheet): they bend and frost what is behind them and have a lit edge. They float over slow aqua / cerulean / teal light.
 - The **Flow Orb** shows readiness as liquid. Waves slow down in deep focus and shimmer teal when a break opens.
 - The **Glass Vessel** on the Water tab fills with a spring and bubbles when you log water.
 - Two atmospheres: **Crystal Daylight** (light) and **Abyssal Glass** (dark).
@@ -118,7 +118,7 @@ flowchart TD
         F_CONN[":feature:connector"]
     end
 
-    DS[":core:designsystem — WaterGlassTheme, Haze glass, LiquidWave"]
+    DS[":core:designsystem — LiquidGlassTheme, Liquid Glass lens, LiquidWave"]
 
     subgraph DomainBox[":core:domain — pure Kotlin"]
         DOMAIN["Entities · Use cases · Ports"]
@@ -283,12 +283,12 @@ interface FlowSignalSource {
 
 ## 4. Design system (`:core:designsystem`)
 
-Full spec, tokens, icons and illustration rules: **[design-guide.md](design-guide.md)**. Kotlin token sketch: [theme/WaterGlassTheme.kt](theme/WaterGlassTheme.kt).
+Full spec, tokens, icons and illustration rules: **[design-guide.md](design-guide.md)**. Kotlin token sketch: [theme/LiquidGlassTheme.kt](theme/LiquidGlassTheme.kt).
 
 Technical choices:
-- **Backdrop blur:** Haze (`hazeSource` on the background, `hazeEffect` on glass panels). Works on Android 12+ and iOS.
-- **Android 11 and older:** no blur. Use a translucent gradient + top highlight line.
-- **AGSL refraction edge:** Android 13+ only, optional. Skip in MVP.
+- **Backdrop:** `liquidBackdropSource` records content into a graphics layer. `liquidGlass` draws that layer again inside its own shape. Haze was dropped: its public API blurs but cannot bend its input.
+- **Bending lens:** one shader text, run as AGSL on Android 13+ and as SkSL on iOS. Blur first, then bend a rim band. Falls back to blur only on Android 12, and to a flat veil with a lit edge on Android 11 and older.
+- **One backdrop:** the whole screen, recorded once, for the dock and snackbar: the only glass that bends. Controls over the plain water background use flat glass (nothing to bend). Glass never sits inside the content it samples.
 - **Liquid waves:** plain `Canvas` + `withFrameNanos`. No shader needed.
   `y(x,t) = h + A1·sin(k1·x + ω1·t) + A2·cos(k2·x − ω2·t)`
 - **Battery:** stop wave animation when the screen is not visible, when Reduce Motion is on, and in Low Power / Battery Saver. Static frame instead.
@@ -310,7 +310,7 @@ Technical choices:
 | Dates | `kotlinx-datetime` | All "today" logic uses the user's time zone |
 | Network | Ktor Client 3.x + `kotlinx.serialization` | Relay registration only |
 | Backend | Ktor Server + APNs/FCM | Small, stateless, E2E payloads |
-| Glass | Haze | Backdrop blur |
+| Glass | Own backdrop + AGSL/SkSL lens | Blur and bend (Haze removed) |
 | Collections | `kotlinx-collections-immutable` | Stable UI state |
 | Logging | Kermit | No PII in logs |
 | Tests | kotlin-test, Turbine, Kotest assertions, Konsist, Roborazzi (screenshots) | |
@@ -463,9 +463,9 @@ CI: PR → lint + JVM tests + Konsist + Android build (Linux). Main → iOS buil
 
 | Phase | Weeks | Build | Done when |
 |---|---|---|---|
-| **0. Skeleton** | 1 | Version catalog, convention plugins (`build-logic`), modules, Koin, Konsist, Detekt, CI. Spikes: Haze blur at 60 fps on a mid-range Android + iPhone; `LiveActivityIntent` calling `:shared` and writing to App Group DB. | CI green; both spikes demoed on device |
+| **0. Skeleton** | 1 | Version catalog, convention plugins (`build-logic`), modules, Koin, Konsist, Detekt, CI. Spikes: Liquid Glass lens at 60 fps on a mid-range Android + iPhone; `LiveActivityIntent` calling `:shared` and writing to App Group DB. | CI green; both spikes demoed on device |
 | **1. Domain + data** | 2–3 | Strategies (eyes, water, wrists, neck), `EvaluateBoundaryUseCase`, combo + wind-down rules, SQLDelight schema + migrations, DataStore prefs, vessel presets. | Workday simulations pass; ≥ 90% domain coverage |
-| **2. Design system** | 4–5 | Tokens, `WaterGlassTheme`, `CausticBackdrop`, glass surfaces, `LiquidOrb`, `GlassVessel`, `GlassDock`, icons, illustrations. Reduce Motion / Transparency. | Screenshot matrix approved; contrast checks pass |
+| **2. Design system** | 4–5 | Tokens, `LiquidGlassTheme`, `CausticBackdrop`, Liquid Glass + calm surfaces, `LiquidOrb`, `GlassVessel`, `GlassDock`, icons, illustrations. Reduce Motion / Transparency. | Screenshot matrix approved; contrast checks pass |
 | **3. Features** | 6–8 | Onboarding (goal, permissions in context), Flow, Water, Rituals (player + haptics + chimes), Settings, empty/error states. | Turbine tests for every intent; eyes-closed ritual test |
 | **4. Native surfaces** | 9–10 | Live Activity + widget (iOS), Glance widget + notification (Android), local notification planner. | Locked-device test passes offline |
 | **5. Connector + health** | 11 | Relay server, CLI pairing + git hooks + `wait` wrapper, Calendar shield, water-only Health sync. | Commit → phone < 2 s over push; no duplicate Health records after airplane-mode test |

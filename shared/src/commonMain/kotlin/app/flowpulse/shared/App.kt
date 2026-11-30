@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -43,17 +44,20 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.flowpulse.core.designsystem.FlowPulseIcons
-import app.flowpulse.core.designsystem.LocalHazeState
 import app.flowpulse.core.designsystem.ThemeChoice
-import app.flowpulse.core.designsystem.WaterGlass
-import app.flowpulse.core.designsystem.WaterGlassShapes
-import app.flowpulse.core.designsystem.WaterGlassSpacing
-import app.flowpulse.core.designsystem.WaterGlassTheme
+import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassShapes
+import app.flowpulse.core.designsystem.LiquidGlassSpacing
+import app.flowpulse.core.designsystem.LiquidGlassTheme
 import app.flowpulse.core.designsystem.component.CausticBackdrop
 import app.flowpulse.core.designsystem.component.DockItem
 import app.flowpulse.core.designsystem.component.GlassDock
+import app.flowpulse.core.designsystem.component.GlassMaterial
+import app.flowpulse.core.designsystem.component.LocalLiquidBackdrop
 import app.flowpulse.core.designsystem.component.SwitchRow
-import app.flowpulse.core.designsystem.component.waterGlass
+import app.flowpulse.core.designsystem.component.liquidBackdropSource
+import app.flowpulse.core.designsystem.component.liquidGlass
+import app.flowpulse.core.designsystem.component.rememberLiquidBackdrop
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.AppLanguage
@@ -67,8 +71,6 @@ import app.flowpulse.feature.insights.InsightsRoute
 import app.flowpulse.feature.rituals.RitualsRoute
 import app.flowpulse.shared.resources.Res
 import app.flowpulse.shared.resources.*
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.rememberResourceEnvironment
@@ -89,7 +91,7 @@ private data class PendingRitual(val kind: RitualKind, val trigger: Boundary?)
 public fun App(store: AppStore = koinViewModel()) {
     val loaded by store.appearance.collectAsStateWithLifecycle()
     val appearance = loaded ?: app.flowpulse.core.domain.model.AppearancePrefs()
-    WaterGlassTheme(
+    LiquidGlassTheme(
         choice = when (appearance.themeMode) { ThemeMode.System -> ThemeChoice.System; ThemeMode.Light -> ThemeChoice.Light; ThemeMode.Dark -> ThemeChoice.Dark },
         userReduceTransparency = appearance.reduceTransparency,
         userReduceMotion = appearance.reduceMotion,
@@ -113,7 +115,9 @@ private fun AppShell(
     onIntent: (AppIntent) -> Unit,
 ) {
     val nav = rememberNavController()
-    val haze = rememberHazeState()
+    // The picture the dock and snackbar bend (design-guide.md §3): the water background plus the screen on top.
+    // Controls inside screens float over the plain background, so they use flat glass and need no picture.
+    val screenBackdrop = rememberLiquidBackdrop()
     val snackbar = remember { SnackbarHostState() }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var settingsNotice by remember { mutableStateOf<String?>(null) }
@@ -158,9 +162,10 @@ private fun AppShell(
         DeepLinks.consume()
     }
 
-    CompositionLocalProvider(LocalHazeState provides haze) {
-        Box(Modifier.fillMaxSize()) {
-            CausticBackdrop(Modifier.hazeSource(haze))
+    Box(Modifier.fillMaxSize()) {
+        // Everything the dock and snackbar can see. Glass never sits inside the content it samples.
+        Box(Modifier.fillMaxSize().liquidBackdropSource(screenBackdrop)) {
+            CausticBackdrop()
             NavHost(nav, startDestination = FlowDest) {
                 composable<FlowDest> {
                     FlowRoute(
@@ -188,6 +193,8 @@ private fun AppShell(
                 composable<InsightsDest> { InsightsRoute(content) }
                 composable<ConnectDest> { ConnectorRoute(content) }
             }
+        }
+        CompositionLocalProvider(LocalLiquidBackdrop provides screenBackdrop) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
                 SnackbarHost(snackbar) { data -> GlassSnackbar(data) }
                 GlassDock(
@@ -206,32 +213,43 @@ private fun AppShell(
     }
 
     if (showSettings) {
+        // The sheet is its own window, so it cannot sample the screen: no backdrop here. Its glass is the
+        // strong, flat kind (veil plus lit rim), which also suits text-heavy content.
         ModalBottomSheet(
             onDismissRequest = {
                 settingsNotice = null
                 showSettings = false
             },
-            containerColor = WaterGlass.colors.glassSolid,
-            shape = WaterGlassShapes.sheet,
-            dragHandle = { androidx.compose.foundation.layout.Box(Modifier.padding(top = 12.dp, bottom = 14.dp).size(40.dp, 5.dp).clip(WaterGlassShapes.pill).background(WaterGlass.colors.track)) },
+            containerColor = Color.Transparent,
+            shape = LiquidGlassShapes.sheet,
+            tonalElevation = 0.dp,
+            dragHandle = null,
         ) {
-            SettingsSheet(
-                appearance = appearance,
-                notice = settingsNotice,
-                onIntent = {
-                    settingsNotice = null
-                    onIntent(it)
-                },
-            )
+            CompositionLocalProvider(LocalLiquidBackdrop provides null) {
+                Column(Modifier.fillMaxWidth().liquidGlass(LiquidGlassShapes.sheet, GlassMaterial.Strong, elevation = 0.dp)) {
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 14.dp)
+                            .size(40.dp, 5.dp).clip(LiquidGlassShapes.pill).background(LiquidGlass.colors.track),
+                    )
+                    SettingsSheet(
+                        appearance = appearance,
+                        notice = settingsNotice,
+                        onIntent = {
+                            settingsNotice = null
+                            onIntent(it)
+                        },
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun GlassSnackbar(data: androidx.compose.material3.SnackbarData) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).waterGlass(WaterGlassShapes.card, strong = true)
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).liquidGlass(LiquidGlassShapes.card, GlassMaterial.Regular, elevation = 10.dp)
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -251,10 +269,10 @@ private fun SettingsSheet(
     notice: String?,
     onIntent: (AppIntent) -> Unit,
 ) {
-    val c = WaterGlass.colors
+    val c = LiquidGlass.colors
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = WaterGlassSpacing.screenMargin).padding(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(WaterGlassSpacing.m),
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = LiquidGlassSpacing.screenMargin).padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         Text(stringResource(Res.string.language), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
         GlassSegmented(

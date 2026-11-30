@@ -40,7 +40,7 @@ public data class IllustrationPalette(
 /** Decorative by default (contentDescription = null). Pass a short description if it carries meaning. */
 @Composable
 public fun Illustration(kind: IllustrationKind, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    val palette = if (WaterGlass.colors.isDark) IllustrationPalette.Dark else IllustrationPalette.Light
+    val palette = if (LiquidGlass.colors.isDark) IllustrationPalette.Dark else IllustrationPalette.Light
     val vector = remember(kind, palette) { buildIllustration(kind, palette) }
     Image(vector, contentDescription, modifier)
 }

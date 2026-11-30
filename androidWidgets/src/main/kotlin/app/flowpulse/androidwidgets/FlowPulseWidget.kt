@@ -46,7 +46,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
-/** Water-Glass palette for Glance (no blur in widgets: translucent fill + rounded corners). */
+/** Liquid Glass palette for Glance (no blur in widgets: translucent fill + rounded corners). */
 private object WidgetColors {
     val surface = ColorProvider(day = Color(0xEBF7FCFD), night = Color(0xE00A2331))
     val textPrimary = ColorProvider(day = Color(0xFF0B2533), night = Color(0xFFE6F6FC))

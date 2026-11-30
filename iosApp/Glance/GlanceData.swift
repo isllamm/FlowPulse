@@ -53,7 +53,7 @@ enum GlanceStore {
     }
 }
 
-/// Water-Glass colors for native surfaces (docs/design-guide.md §2).
+/// Liquid Glass colors for native surfaces (docs/design-guide.md §2).
 enum GlassPalette {
     static let accent = Color(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255)   // #38BDF8
     static let accentDeep = Color(red: 0x02 / 255, green: 0x84 / 255, blue: 0xC7 / 255) // #0284C7
