@@ -516,8 +516,8 @@ flowpulse-kmp/
 ## 14. Next phases (7–11): ready for a small engineering beta
 
 **Goal:** 20–50 engineers use FlowPulse every workday for 2 weeks and keep it on.
-**Capacity:** solo, part-time (~12 h/week) → about **13–14 weeks** in total.
-**Focus:** reliability first, fit each person's schedule, calmer nudges.
+**Capacity:** solo, part-time (~12 h/week) → about **17 weeks** in total (UX refresh 4 + Phases 7–11 13).
+**Focus:** a calm, simple look first, then reliability, fit each person's schedule, calmer nudges.
 **Not now (after the beta):** Apple Watch / Wear OS, macOS menu-bar app (Tier 3), VS Code / JetBrains plugins.
 
 ### What blocks daily use today
@@ -531,13 +531,87 @@ flowpulse-kmp/
 
 | Phase | Weeks | Theme | Done when |
 |---|---|---|---|
+| **6.5 Calm UX refresh** (first) | 4 | Matte sage and sand colors, simpler screens, calm light-Egyptian copy, new icon | Prototype approved; all screens use the new tokens; no emoji or jokes in copy; icon passes small-size check |
 | **7. Stabilize** | 2 | Fix crashes and stuck UI | P0 list empty; each fix has a regression test; all suites green |
 | **8. Fit my schedule** | 3 | Work days, editable settings, better logging | A Sun–Thu user gets zero nudges on Fri/Sat; every onboarding value editable in Settings |
 | **9. Calmer nudges** | 2–3 | Snooze, pause, quiet hours, fewer nags | Planner tests for snooze/pause/quiet hours/backoff; ≤ 8 nudges per day |
 | **10. Reliable laptop link** | 3 | Real push, hosted relay, battery | Commit → closed phone < 2 s on real devices; < 2% battery per 8 h |
 | **11. Beta** | 3 | Signing, privacy, QA, feedback, CI | TestFlight + Play internal live; real-device checklist passes |
 
-Order: 7 → 8 → 9 → 10 → 11. Relay hosting (Phase 10) can be set up during Phase 8 because it is mostly waiting on accounts.
+Order: 6.5 → 7 → 8 → 9 → 10 → 11. Relay hosting (Phase 10) can be set up during Phase 8 because it is mostly waiting on accounts.
+
+### Phase 6.5 — Calm UX refresh (4 weeks, do first)
+
+**Why:** after trying the app, the look feels busy and the colors are not calm (bright aqua, moving light, glass on many surfaces), the icon is not memorable, and the Egyptian copy jokes too much. Goal: **matte, simple, quiet**.
+
+**Decisions (agreed):** palette **Sage and sand**; **matte everywhere, frosted glass only on the bottom tab bar**; **light Egyptian Arabic, no jokes, no emoji**; icon = **minimal droplet**.
+
+#### A. Colors and surfaces
+New tokens replace `CrystalDaylight` / `AbyssalGlass` in `Tokens.kt` (names can stay, values change):
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `background` | `#F4F1EA` | `#1B1E1C` | Screen |
+| `card` | `#FBFAF6` | `#232725` | All content cards (flat, 1 soft shadow or a hairline) |
+| `hairline` | `#E3DED3` | `#2E3330` | Card borders, dividers, progress track |
+| `textPrimary` | `#2A2E2B` | `#E6E8E3` | Body and numbers |
+| `textSecondary` | `#5E645F` | `#A3AAA4` | Captions |
+| `accent` | `#5E7D6C` | `#93B3A1` | Primary button, selected tab, links |
+| `onAccent` | `#FFFFFF` | `#1B1E1C` | Text on accent |
+| `water` | `#7C9CA6` | `#8FAAB3` | Water fill, bars (never small text) |
+| `due` | `#B0895A` (dot, bar) / `#8A6A40` (text) | `#C9A574` | "Due" — soft ochre, never red |
+
+- Check every text pair for ≥ 4.5:1 with a small contrast test before merging; adjust a shade if one fails.
+- **Remove:** `CausticBackdrop` moving light, lens refraction and blur on cards, orb shimmer, saturation boost. Background is one flat color.
+- **Keep glass only on `GlassDock`:** a quiet frosted bar (low blur, no refraction rim). Snackbar becomes a flat card.
+- One elevation level, one corner radius family (cards 20, buttons 14, pills full).
+- Update AGENTS.md rule 7 and the Konsist glass rule: `liquidGlass` allowed only in `GlassDock`.
+
+#### B. Simpler screens (fewer things per screen)
+
+| Screen | Now | After |
+|---|---|---|
+| Flow | Big glossy orb, chip, 4 cards, banner, today card | Calm ring with readiness % and one status line; strain as a compact 4-row list; break card only when a break is open; one line for today |
+| Water | Big glass with waves and bubbles, toggles, log | Big number + flat progress bar or still glass; 3 vessel buttons; "Today's log" collapsed by default; toggles move to Settings → "My day" (Phase 8) |
+| Rituals | Illustration + 4 rows + dark player | Plain list rows with duration; player stays dark and quiet, slow fades only |
+| Insights | Tiles + chart | 2 numbers + one bar chart in sage/water; no extra cards |
+| Connect | Pairing + simulator buttons + "coming later" | One "Pair your laptop" action and status; simulator buttons only in the dev flavor |
+| Settings | One long sheet | Grouped: My day, Notifications, Appearance, Language, About |
+| Onboarding | Illustration, goal picker | Same steps, calmer illustration, more white space |
+
+- Motion: 200 ms fades and gentle springs only; no constant animation when nothing changes (also helps battery, Phase 10).
+- Illustrations: redraw in 2–3 matte tones from the new palette, same shapes.
+- Keep both fonts (IBM Plex Sans Arabic, Space Grotesk); fewer weights on screen (regular + medium).
+
+#### C. Calm copy (Arabic and English)
+**Rules:** light Egyptian, friendly but respectful; short; no jokes, no slang like "يا باشا", no emoji; same meaning in both languages; tech words stay as engineers say them (كوميت، بيلد، ميتنج).
+
+| Where | Now | After |
+|---|---|---|
+| Eyes nudge | عينيك قلبت شاشة يا باشا 👀 | ريّح عينيك — بُص على حاجة بعيدة 20 ثانية |
+| Water nudge | الكوباية زعلانة منك 💧 | وقت كوباية مية — تفضل على هدفك النهارده |
+| Wrists nudge | رسغك بيقولك كفاية 🙌 | ريّح رسغك — دقيقة حركات هادية |
+| Neck nudge | رقبتك بقت علامة استفهام ❓ | فك رقبتك — 45 ثانية |
+| Empty log | لسه ما شربتش ولا نقطة 🌵 | لسه ما سجّلتش مية النهارده |
+| Goal done | خلّصت الهدف 🎉 | وصلت لهدف النهارده |
+| Commit banner | لسه عامل كوميت، برافو. 👏 | خلّصت كوميت — وقت مناسب لاستراحة قصيرة |
+
+- **Glossary** (one word per idea everywhere): break = **استراحة**, water = **مية**, goal = **الهدف**, focus = **تركيز**, glass = **كوباية**, bottle = **إزازة**.
+- Scope: about 210 Arabic strings in 7 `values-ar/strings.xml` files, Android widget strings, and `iosApp/Glance/GlanceText.swift` (Live Activity, widget, nudges). English gets the same calm pass (no "!" and no emoji).
+- A native speaker reads the full list once before merge (you).
+
+#### D. New app icon — minimal droplet
+- One solid droplet in sand (`#F4F1EA`) with a small pulse line cut into it, on a flat sage (`#5E7D6C`) background. No gradients, no glass, no bubbles.
+- Exports: iOS light / dark / tinted (+ Icon Composer layers for iOS 26), Android adaptive background / foreground / monochrome, notification icon, Play 512 px. Update `docs/icons/*.svg` and regenerate the app assets.
+- Check at 29, 40, 60 pt and 48 dp, on light and dark wallpapers.
+
+#### E. Steps and checks
+1. **Week 1:** update `docs/prototype` with the new palette, layouts, copy samples and icon; you approve it.
+2. **Week 2:** tokens, surfaces, dock, remove backdrop/orb effects; Flow and Water screens.
+3. **Week 3:** Rituals, Insights, Connect, Settings, Onboarding; illustrations; icon exports.
+4. **Week 4:** copy rewrite (Arabic + English + Swift + Android widget), screenshot review in light/dark/Arabic/English, update `docs/design-guide.md` and AGENTS.md.
+
+**Done when:** prototype approved; every screen uses only the new tokens; Konsist glass rule passes; string parity test passes and no string contains emoji; contrast test passes; icon readable at 29 pt.
 
 ### Phase 7 — Stabilize (2 weeks)
 From the verified backlog (`docs/context/README.md` §7). P0 #1 (App Group) is already fixed in `65d51b2`.
