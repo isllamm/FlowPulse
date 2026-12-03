@@ -18,7 +18,7 @@ enum GlanceText {
     static func isRTL(_ lang: String) -> Bool { lang.hasPrefix("ar") }
 
     private static let english: [Key: String] = [
-        .deepFocus: "Deep focus", .breakOpen: "Break open", .inMeeting: "In a meeting",
+        .deepFocus: "Deep focus", .breakOpen: "Break time", .inMeeting: "In a meeting",
         .strain: "Strain", .gazeAndSip: "25s Gaze + Sip", .plus250: "+250 ml", .startBreak: "Start break",
         .ofGoal: "of %@", .liter: "L",
         .strainA11y: "Strain %d percent", .strainDueA11y: "Strain %d percent, break due",
@@ -30,17 +30,18 @@ enum GlanceText {
         .comboTitle: "25s Gaze + Sip", .comboBody: "Eyes and water are both due. One short break covers both.",
     ]
 
+    // Light Egyptian Arabic: calm, no jokes, no emoji (same glossary as the app strings).
     private static let arabic: [Key: String] = [
-        .deepFocus: "مركّز", .breakOpen: "وقت بريك", .inMeeting: "في ميتنج",
-        .strain: "الإجهاد", .gazeAndSip: "بُص واشرب 25 ث", .plus250: "+250 مل", .startBreak: "ابدأ البريك",
+        .deepFocus: "تركيز", .breakOpen: "وقت استراحة", .inMeeting: "في ميتنج",
+        .strain: "الإجهاد", .gazeAndSip: "بُص واشرب 25 ث", .plus250: "+250 مل", .startBreak: "ابدأ الاستراحة",
         .ofGoal: "من %@", .liter: "لتر",
-        .strainA11y: "الإجهاد %d في المئة", .strainDueA11y: "الإجهاد %d في المئة، وقت البريك",
+        .strainA11y: "الإجهاد %d في المئة", .strainDueA11y: "الإجهاد %d في المئة، وقت استراحة",
         .log250A11y: "سجّل 250 مل مية", .waterA11y: "المية %@",
-        .eyesTitle: "عينيك قلبت شاشة يا باشا 👀", .eyesBody: "بقالك 20 دقيقة على الشاشة. بُص على حاجة بعيدة 20 ثانية، الشباك مش هيعضّك.",
-        .waterTitle: "الكوباية زعلانة منك 💧", .waterBody: "اشرب كوباية دلوقتي وصالحها، وكمان تفضل ماشي على هدفك.",
-        .wristsTitle: "رسغك بيقولك كفاية 🙌", .wristsBody: "دقيقة حركات هادية أول ما توصل لنقطة تقف فيها.",
-        .neckTitle: "رقبتك بقت علامة استفهام ❓", .neckBody: "45 ثانية: دقنك لورا وافتح صدرك.",
-        .comboTitle: "بُص واشرب في 25 ثانية 😎", .comboBody: "عينيك عايزة تبص بعيد وجسمك عايز مية — بريك واحد يحل الاتنين.",
+        .eyesTitle: "ريّح عينيك", .eyesBody: "بقالك 20 دقيقة على الشاشة. بُص على حاجة بعيدة 20 ثانية.",
+        .waterTitle: "وقت كوباية مية", .waterBody: "كوباية دلوقتي تخليك ماشي على هدف النهارده.",
+        .wristsTitle: "ريّح رسغك", .wristsBody: "دقيقة حركات هادية أول ما توصل لنقطة تقف فيها.",
+        .neckTitle: "فك رقبتك", .neckBody: "45 ثانية: دقنك لورا وافتح صدرك.",
+        .comboTitle: "بُص واشرب في 25 ثانية", .comboBody: "عينيك محتاجة تبص بعيد، ومحتاج تشرب مية. استراحة واحدة للاتنين.",
     ]
 }
 

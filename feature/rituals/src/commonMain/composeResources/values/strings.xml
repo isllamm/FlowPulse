@@ -30,7 +30,7 @@
     <string name="s_look_up_body">Slow, small movement.</string>
     <string name="end_early">End early</string>
     <string name="done_water">Eyes rested · +%1$s logged</string>
-    <string name="done_simple">Nice. Break done.</string>
+    <string name="done_simple">Break done.</string>
     <string name="not_medical">Suggestions, not medical advice.</string>
     <string name="seconds_left">%1$d seconds left</string>
     <string name="seconds_short">%1$ds</string>

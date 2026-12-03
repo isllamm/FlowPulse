@@ -250,7 +250,8 @@ private fun VesselButton(v: VesselId, modifier: Modifier, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(icon, null, tint = c.accent, modifier = Modifier.size(24.dp))
-        Text("+${v.amount.value}", style = MaterialTheme.typography.titleMedium.tabular, color = c.textPrimary)
+        // Left-to-right isolate keeps "+" before the number in Arabic.
+        Text("\u2066+${v.amount.value}\u2069", style = MaterialTheme.typography.titleMedium.tabular, color = c.textPrimary)
         Text(label, style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
     }
 }

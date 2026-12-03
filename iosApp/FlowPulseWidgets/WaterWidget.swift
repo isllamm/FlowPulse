@@ -69,7 +69,7 @@ struct WaterWidgetView: View {
             .widgetURL(GlanceConfig.waterURL)
 
         case .accessoryInline:
-            Text("💧 \(data.waterText) · \(data.flowTitle)")
+            Label("\(data.waterText) · \(data.flowTitle)", systemImage: "drop")
 
         default: // systemSmall
             VStack(alignment: .leading, spacing: 6) {

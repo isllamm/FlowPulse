@@ -6,8 +6,8 @@
     <string name="action_log_water">+250 ml</string>
     <string name="action_start_break">25s Gaze + Sip</string>
     <string name="flow_focus">Deep focus · nudges paused</string>
-    <string name="flow_break">Break open · good moment</string>
-    <string name="flow_meeting">In a meeting · shield on</string>
+    <string name="flow_break">Good moment for a break</string>
+    <string name="flow_meeting">In a meeting · nudges paused</string>
     <string name="water_of_goal">Water %1$s of %2$s</string>
     <string name="due_suffix">%1$s due</string>
     <string name="nudge_channel_name">Break nudges</string>

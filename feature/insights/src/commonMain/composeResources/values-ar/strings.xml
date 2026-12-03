@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Egyptian Arabic (main language). Light and friendly; settings, errors and medical notes stay clear. -->
+<!-- Light Egyptian Arabic (main language). Calm and clear: no jokes, no slang, no emoji. Glossary: docs/implementation_plan.md Phase 6.5 C. -->
 <resources>
     <string name="insights_title">الأرقام</string>
     <string name="insights_subtitle">الأسبوع ده</string>
     <string name="stat_focus_protected">تركيز من غير مقاطعة</string>
-    <string name="stat_boundary_breaks">بريكات في وقتها</string>
+    <string name="stat_boundary_breaks">استراحات في وقتها</string>
     <string name="stat_week_water">مية الأسبوع</string>
     <string name="stat_days_on_goal">أيام الهدف</string>
     <string name="duration_hm">%1$d س %2$d د</string>
@@ -12,8 +12,8 @@
     <string name="goal">الهدف</string>
     <string name="today">النهارده</string>
     <string name="days_on_goal">%1$d من 7 أيام وصلت للهدف</string>
-    <string name="no_streaks_title">مفيش ستريك يضيع منك</string>
-    <string name="no_streaks_body">فوّت يوم؟ ولا يهمك. المهم العادة، مش الأيام المثالية.</string>
+    <string name="no_streaks_title">مفيش أيام متتالية تخسرها</string>
+    <string name="no_streaks_body">فوّت يوم؟ عادي. المهم العادة، مش الأيام الكاملة.</string>
     <string name="chart_a11y">المية كل يوم. %1$s</string>
     <string name="day_s_1">اتنين</string>
     <string name="day_s_2">تلات</string>

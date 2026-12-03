@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Egyptian Arabic (main language). Light and friendly; settings, errors and medical notes stay clear. -->
+<!-- Light Egyptian Arabic (main language). Calm and clear: no jokes, no slang, no emoji. Glossary: docs/implementation_plan.md Phase 6.5 C. -->
 <resources>
     <string name="flow_title">التركيز</string>
     <string name="flow_subtitle">التنبيهات مستنية الوقت المناسب</string>
-    <string name="state_focus">مركّز · التنبيهات ساكتة</string>
-    <string name="state_boundary">وقت بريك · لحظة حلوة</string>
-    <string name="state_meeting">في ميتنج · مش هنزعجك</string>
+    <string name="state_focus">تركيز · التنبيهات متوقفة</string>
+    <string name="state_boundary">وقت مناسب لاستراحة</string>
+    <string name="state_meeting">في ميتنج · التنبيهات متوقفة</string>
     <string name="orb_ready">جاهز</string>
-    <string name="orb_break_open">وقت بريك</string>
+    <string name="orb_break_open">وقت استراحة</string>
     <string name="orb_a11y">الجاهزية %1$d في المئة</string>
-    <string name="banner_title">وقت حلو تريّح شوية</string>
-    <string name="banner_commit">لسه عامل كوميت، برافو. 👏</string>
-    <string name="banner_build">البيلد شغال، يعني انت فاضي أصلًا.</string>
-    <string name="banner_meeting_end">الميتنج خلص أخيرًا.</string>
-    <string name="banner_idle">واخد نفسك شوية.</string>
-    <string name="banner_combo">عينيك عايزة تبص بعيد وجسمك عايز مية — بريك 25 ثانية يحل الاتنين.</string>
-    <string name="banner_single">بريك صغير هيفرق معاك.</string>
-    <string name="start_combo">يلا: بُص واشرب (25 ث)</string>
-    <string name="start_single">يلا بريك</string>
+    <string name="banner_title">وقت مناسب ترتاح شوية</string>
+    <string name="banner_commit">خلّصت كوميت. وقت مناسب لاستراحة قصيرة.</string>
+    <string name="banner_build">البيلد شغال. فرصة لاستراحة قصيرة.</string>
+    <string name="banner_meeting_end">الميتنج خلص. خد استراحة قصيرة.</string>
+    <string name="banner_idle">وقفت شوية. فرصة لاستراحة.</string>
+    <string name="banner_combo">عينيك محتاجة تبص بعيد، ومحتاج تشرب مية. استراحة 25 ثانية للاتنين.</string>
+    <string name="banner_single">استراحة قصيرة هتفرق معاك.</string>
+    <string name="start_combo">ابدأ: بُص واشرب (25 ث)</string>
+    <string name="start_single">ابدأ الاستراحة</string>
     <string name="later">بعدين</string>
     <string name="strain_eyes">العين</string>
     <string name="strain_water">المية</string>
@@ -27,7 +27,7 @@
     <string name="status_soon">قرّب</string>
     <string name="status_due">دلوقتي</string>
     <string name="today_title">النهارده</string>
-    <string name="today_body">%1$s شغل · %2$d بريك في وقته</string>
+    <string name="today_body">%1$s شغل · %2$d استراحة في وقتها</string>
     <string name="banner_none">مفيش حاجة مستعجلة. كمّل، وهنفكّرك في الوقت المناسب.</string>
     <string name="ok">ماشي</string>
     <string name="settings">الإعدادات</string>
