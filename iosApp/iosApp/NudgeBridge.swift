@@ -32,7 +32,7 @@ final class NudgeBridge: NSObject, NudgeScheduler {
             let kind = nudge.kind.name
             let content = UNMutableNotificationContent()
             (content.title, content.body) = Self.text(for: kind, lang: languageTag)
-            content.sound = .default
+            content.sound = Self.sound(for: kind)
             content.threadIdentifier = "nudges"
             content.interruptionLevel = .active
             content.categoryIdentifier = nudge.kind.offersWater ? Self.categoryWater : Self.categoryBreak
@@ -54,6 +54,21 @@ final class NudgeBridge: NSObject, NudgeScheduler {
                 break
             }
         }
+    }
+
+    /// One chime per type (Sounds/nudge_*.wav, made by docs/sounds/make_nudge_chimes.py).
+    /// A scheduled notification follows the silent switch on iPhone; only Critical Alerts could bypass it.
+    private static func sound(for kind: String) -> UNNotificationSound {
+        let file: String
+        switch kind {
+        case "Water": file = "nudge_water.wav"
+        case "Wrists": file = "nudge_wrists.wav"
+        case "Neck": file = "nudge_neck.wav"
+        default: file = "nudge_eyes.wav" // Eyes and Gaze + Sip
+        }
+        return Bundle.main.url(forResource: file, withExtension: nil) != nil
+            ? UNNotificationSound(named: UNNotificationSoundName(file))
+            : .default
     }
 
     private static func text(for kind: String, lang: String) -> (String, String) {

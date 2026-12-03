@@ -37,4 +37,6 @@
     <string name="onb_fine">دي اقتراحات، مش نصيحة طبية. تقدر تغيّر الهدف في أي وقت.</string>
     <string name="settings_notifications">الإشعارات</string>
     <string name="settings_water">المية</string>
+    <string name="sound_on_silent">صوت حتى لو الموبايل صامت</string>
+    <string name="sound_on_silent_sub">تنبيهات الاستراحة هتشتغل بصوت المنبه، حتى لو الموبايل صامت أو هزاز</string>
 </resources>

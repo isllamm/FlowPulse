@@ -100,6 +100,7 @@ Weights: Light 300 · Regular 400 · Medium 500 · SemiBold 600.
 - Touch target ≥ 44 pt / 48 dp.
 - Motion: `press` spring (no bounce, medium-low stiffness) for presses; 200 ms fades for content swaps; the ring animates to its new value. No waves, no bubbles, no moving light.
 - Reduce Motion: values snap, no press dip.
+- Reminder sounds: one soft chime per type (eyes, water, wrists, neck; Gaze + Sip uses eyes), under 1.2 s, made by `docs/sounds/make_nudge_chimes.py`. iPhone follows the silent switch. Android has the setting "Sound even on silent" (off by default), which plays the chime at alarm volume.
 
 ---
 

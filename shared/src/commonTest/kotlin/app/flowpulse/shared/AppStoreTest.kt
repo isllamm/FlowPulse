@@ -76,4 +76,12 @@ class AppStoreTest {
         hydration.state.value.dailyGoal shouldBe 2_500.ml
         appearance.state.value.onboardingDone shouldBe true
     }
+
+    @Test fun `sound on silent is off by default and can be turned on and off`() = runTest {
+        appearance.state.value.soundOnSilent shouldBe false
+        store.onIntent(AppIntent.SetSoundOnSilent(true))
+        appearance.state.value.soundOnSilent shouldBe true
+        store.onIntent(AppIntent.SetSoundOnSilent(false))
+        appearance.state.value.soundOnSilent shouldBe false
+    }
 }

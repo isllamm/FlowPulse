@@ -8,6 +8,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import kotlin.coroutines.resume
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.suspendCancellableCoroutine
+import android.media.MediaPlayer
+import android.media.AudioManager
+import android.media.AudioAttributes
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -34,6 +40,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -75,8 +82,11 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         val kind = inputData.getString(WorkManagerNudgeScheduler.KEY_KIND)
             ?.let { name -> NudgeKind.entries.firstOrNull { it.name == name } } ?: return Result.success()
         if (!stillDue(kind)) return Result.success()
-        val language = runCatching { get<ObserveAppearanceUseCase>()().first().language.tag }.getOrDefault("ar")
-        NudgeNotifications.show(applicationContext, kind, language)
+        val appearance = runCatching { get<ObserveAppearanceUseCase>()().first() }.getOrNull()
+        val language = appearance?.language?.tag ?: "ar"
+        if (NudgeNotifications.show(applicationContext, kind, language)) {
+            NudgeSound.play(applicationContext, kind, throughSilent = appearance?.soundOnSilent == true)
+        }
         return Result.success()
     }
 
@@ -112,10 +122,16 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
 }
 
 internal object NudgeNotifications {
-    private const val CHANNEL_ID = "break_nudges"
+    /**
+     * v2 is silent: the app plays a chime per type itself ([NudgeSound]). A channel's sound cannot be
+     * changed after it is created, so the old "break_nudges" channel (system sound) is deleted.
+     */
+    private const val CHANNEL_ID = "break_nudges_v2"
+    private const val OLD_CHANNEL_ID = "break_nudges"
 
-    fun show(appContext: Context, kind: NudgeKind, languageTag: String) {
-        if (!canNotify(appContext)) return
+    /** @return true if the notification was posted. */
+    fun show(appContext: Context, kind: NudgeKind, languageTag: String): Boolean {
+        if (!canNotify(appContext)) return false
         val context = appContext.inLanguage(languageTag)
         ensureChannel(context)
         val (title, text) = when (kind) {
@@ -153,7 +169,14 @@ internal object NudgeNotifications {
                     .setAuthenticationRequired(false).build(),
             )
         }
-        runCatching { NotificationManagerCompat.from(context).notify(id, builder.build()) }
+        return runCatching { NotificationManagerCompat.from(context).notify(id, builder.build()) }.isSuccess
+    }
+
+    /** False if the user turned this channel down to silent or off in system settings. */
+    fun channelAllowsSound(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return true
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_ID) ?: return true
+        return channel.importance >= NotificationManager.IMPORTANCE_DEFAULT
     }
 
     private fun notificationId(kind: NudgeKind) = 5000 + kind.ordinal
@@ -166,6 +189,7 @@ internal object NudgeNotifications {
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(OLD_CHANNEL_ID) != null) nm.deleteNotificationChannel(OLD_CHANNEL_ID)
         val existing = nm.getNotificationChannel(CHANNEL_ID)
         if (existing != null) {
             existing.name = context.getString(R.string.nudge_channel_name)
@@ -176,10 +200,57 @@ internal object NudgeNotifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.nudge_channel_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.nudge_channel_description)
+                setSound(null, null) // NudgeSound plays the chime for each type
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 40, 80, 40) // two soft taps, "water ripple"
                 setShowBadge(false)
             },
         )
+    }
+}
+
+/**
+ * Plays the chime for a reminder type (res/raw/nudge_*.wav, made by docs/sounds/make_nudge_chimes.py).
+ * - [throughSilent] on: alarm volume, so it sounds in silent or vibrate mode (Do Not Disturb usually allows alarms).
+ * - off: plays only when the phone rings normally and Do Not Disturb is off, like a normal notification sound.
+ * Never plays if the user turned the channel down to silent in system settings.
+ */
+internal object NudgeSound {
+    suspend fun play(context: Context, kind: NudgeKind, throughSilent: Boolean) {
+        if (!NudgeNotifications.channelAllowsSound(context)) return
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        if (!throughSilent) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+            if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) return
+        }
+        val usage = if (throughSilent) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT
+        val attrs = AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        val player = runCatching {
+            MediaPlayer().apply {
+                setAudioAttributes(attrs)
+                setDataSource(context, Uri.parse("android.resource://${context.packageName}/${rawFor(kind)}"))
+                prepare()
+            }
+        }.getOrNull() ?: return
+        try {
+            // Wait for the short chime to finish so WorkManager does not stop the process mid-sound.
+            withTimeoutOrNull(3_000.milliseconds) {
+                suspendCancellableCoroutine { cont ->
+                    player.setOnCompletionListener { if (cont.isActive) cont.resume(Unit) }
+                    player.setOnErrorListener { _, _, _ -> if (cont.isActive) cont.resume(Unit); true }
+                    player.start()
+                }
+            }
+        } finally {
+            player.release()
+        }
+    }
+
+    private fun rawFor(kind: NudgeKind): Int = when (kind) {
+        NudgeKind.Eyes, NudgeKind.GazeAndSip -> R.raw.nudge_eyes
+        NudgeKind.Water -> R.raw.nudge_water
+        NudgeKind.Wrists -> R.raw.nudge_wrists
+        NudgeKind.Neck -> R.raw.nudge_neck
     }
 }

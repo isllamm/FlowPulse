@@ -35,4 +35,6 @@
     <string name="language_en">English</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_water">Water</string>
+    <string name="sound_on_silent">Sound even on silent</string>
+    <string name="sound_on_silent_sub">Break reminders play at alarm volume, even in silent or vibrate mode</string>
 </resources>

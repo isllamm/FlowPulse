@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleLink(intent)
-        setContent { App() }
+        setContent { App(soundOnSilentAvailable = true) }
         maybeAskForNotifications()
     }
 

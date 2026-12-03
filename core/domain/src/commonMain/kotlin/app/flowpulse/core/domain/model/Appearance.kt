@@ -14,6 +14,8 @@ public data class AppearancePrefs(
     val lockScreenGlance: Boolean = true,
     /** Local "break due" notifications while the app is closed. */
     val breakNudges: Boolean = true,
+    /** Android only: break reminders play their chime at alarm volume, so they sound in silent or vibrate mode. */
+    val soundOnSilent: Boolean = false,
     /** Silence nudges during on-device calendar meetings and open a boundary when they end (plan §2, §5). */
     val calendarShield: Boolean = false,
     /** Write water logs to Apple Health / Health Connect (plan §5, MVP water only). */

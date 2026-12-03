@@ -90,7 +90,11 @@ import org.koin.compose.viewmodel.koinViewModel
 private data class PendingRitual(val kind: RitualKind, val trigger: Boundary?)
 
 @Composable
-public fun App(store: AppStore = koinViewModel()) {
+/**
+ * @param soundOnSilentAvailable true on Android, where break reminders can play at alarm volume.
+ *   iPhone follows the silent switch for scheduled notifications, so the switch is hidden there.
+ */
+public fun App(soundOnSilentAvailable: Boolean = false, store: AppStore = koinViewModel()) {
     val loaded by store.appearance.collectAsStateWithLifecycle()
     val appearance = loaded ?: app.flowpulse.core.domain.model.AppearancePrefs()
     LiquidGlassTheme(
@@ -104,7 +108,7 @@ public fun App(store: AppStore = koinViewModel()) {
             when {
                 loaded == null -> CausticBackdrop() // preferences loading: calm background only
                 !appearance.onboardingDone -> OnboardingScreen { goal -> store.onIntent(AppIntent.FinishOnboarding(goal)) }
-                else -> AppShell(appearance, store.effects, store::onIntent)
+                else -> AppShell(appearance, soundOnSilentAvailable, store.effects, store::onIntent)
             }
         }
     }
@@ -114,6 +118,7 @@ public fun App(store: AppStore = koinViewModel()) {
 @Composable
 private fun AppShell(
     appearance: app.flowpulse.core.domain.model.AppearancePrefs,
+    soundOnSilentAvailable: Boolean,
     effects: kotlinx.coroutines.flow.Flow<AppEffect>,
     onIntent: (AppIntent) -> Unit,
 ) {
@@ -236,6 +241,7 @@ private fun AppShell(
                     )
                     SettingsSheet(
                         appearance = appearance,
+                        soundOnSilentAvailable = soundOnSilentAvailable,
                         notice = settingsNotice,
                         onIntent = {
                             settingsNotice = null
@@ -278,6 +284,7 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 @Composable
 private fun SettingsSheet(
     appearance: app.flowpulse.core.domain.model.AppearancePrefs,
+    soundOnSilentAvailable: Boolean,
     notice: String?,
     onIntent: (AppIntent) -> Unit,
 ) {
@@ -292,6 +299,9 @@ private fun SettingsSheet(
         }
         SettingsGroup(stringResource(Res.string.settings_notifications)) {
             SwitchRow(stringResource(Res.string.break_nudges), stringResource(Res.string.break_nudges_sub), appearance.breakNudges, { onIntent(AppIntent.SetBreakNudges(it)) })
+            if (soundOnSilentAvailable && appearance.breakNudges) {
+                SwitchRow(stringResource(Res.string.sound_on_silent), stringResource(Res.string.sound_on_silent_sub), appearance.soundOnSilent, { onIntent(AppIntent.SetSoundOnSilent(it)) }, showDivider = true)
+            }
             SwitchRow(stringResource(Res.string.calendar_shield), stringResource(Res.string.calendar_shield_sub), appearance.calendarShield, { onIntent(AppIntent.SetCalendarShield(it)) }, showDivider = true)
             SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
         }
