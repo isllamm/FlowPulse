@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -47,8 +49,7 @@ import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.LiquidGlassSpacing
 
 /**
- * Press feedback for glass. The glass swells a little and springs back, like a drop of liquid.
- * Put it BEFORE [liquidGlass] so the glass swells with it.
+ * Calm press feedback: the control dips a little and comes back. No bounce.
  * Reduce Motion keeps it still and dims it a little instead, so a press is always visible.
  */
 @Composable
@@ -56,8 +57,8 @@ public fun Modifier.glassClickable(role: Role = Role.Button, onClick: () -> Unit
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val reduceMotion = LiquidGlass.prefs.reduceMotion
-    val scale by animateFloatAsState(if (pressed && !reduceMotion) 1.06f else 1f, LiquidGlassMotion.bouncy(), label = "press")
-    val dim by animateFloatAsState(if (pressed && reduceMotion) 0.8f else 1f, tween(durationMillis = 90), label = "pressDim")
+    val scale by animateFloatAsState(if (pressed && !reduceMotion) 0.97f else 1f, LiquidGlassMotion.press(), label = "press")
+    val dim by animateFloatAsState(if (pressed) 0.85f else 1f, tween(durationMillis = 90), label = "pressDim")
     return this
         .graphicsLayer {
             scaleX = scale
@@ -67,7 +68,7 @@ public fun Modifier.glassClickable(role: Role = Role.Button, onClick: () -> Unit
         .clickable(interactionSource = source, indication = null, role = role, onClick = onClick)
 }
 
-/** Prominent action: accent-tinted glass. Opaque tint keeps the label at 4.5:1. */
+/** Main action: flat accent fill. */
 @Composable
 public fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = LiquidGlass.colors
@@ -75,20 +76,23 @@ public fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier =
         modifier
             .heightIn(min = LiquidGlassSpacing.minTouch)
             .glassClickable(onClick = onClick)
-            .liquidGlass(LiquidGlassShapes.button, GlassMaterial.Regular, elevation = 6.dp, tint = c.accent)
+            .clip(LiquidGlassShapes.button)
+            .background(c.accent)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = c.onAccent, style = MaterialTheme.typography.titleMedium) }
 }
 
-/** Secondary action: clear glass. */
+/** Second action: outline only. */
 @Composable
 public fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = LiquidGlass.colors.textPrimary) {
+    val c = LiquidGlass.colors
     Box(
         modifier
             .heightIn(min = LiquidGlassSpacing.minTouch)
             .glassClickable(onClick = onClick)
-            .liquidGlass(LiquidGlassShapes.button, GlassMaterial.Clear, elevation = 3.dp)
+            .clip(LiquidGlassShapes.button)
+            .border(1.dp, c.glassRimEdge, LiquidGlassShapes.button)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = color, style = MaterialTheme.typography.titleMedium) }
@@ -108,7 +112,7 @@ public fun StrainBar(value: Float, due: Boolean, label: String, modifier: Modifi
     ) {
         Box(
             Modifier.fillMaxHeight().fillMaxWidth(v).clip(LiquidGlassShapes.pill)
-                .background(if (due) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(c.due, c.due)) else androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(c.waterTop, c.waterBottom))),
+                .background(if (due) c.due else c.waterTop),
         )
     }
 }
@@ -142,7 +146,7 @@ public fun SwitchRow(
     }
 }
 
-/** 52×32 pill switch. The thumb is a small glass bead. Decorative: the row handles the toggle + semantics. */
+/** 52×32 pill switch with a flat white thumb. Decorative: the row handles the toggle + semantics. */
 @Composable
 public fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val c = LiquidGlass.colors
@@ -150,12 +154,12 @@ public fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier.size(52.dp, 32.dp).clip(LiquidGlassShapes.pill).background(if (checked) c.accent else c.track).padding(3.dp),
     ) {
-        Box(Modifier.offset(x = x).size(26.dp).liquidGlass(CircleShape, GlassMaterial.Clear, elevation = 3.dp, tint = Color.White.copy(alpha = 0.96f)))
+        Box(Modifier.offset(x = x).size(26.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White))
     }
 }
 
 /**
- * Segmented control (prototype): track background, selected option on a glass pill.
+ * Segmented control (prototype): track background, selected option on a flat raised pill.
  * [optionFontFamily] sets the font of one option's label. The language switch uses it, so "العربي" and
  * "English" each show in their own font, whatever language the app is in.
  */
@@ -177,7 +181,7 @@ public fun <T> GlassSegmented(
             val optionShape = RoundedCornerShape(10.dp)
             Box(
                 Modifier.weight(1f).heightIn(min = 40.dp)
-                    .then(if (isSel) Modifier.liquidGlass(optionShape, GlassMaterial.Clear, elevation = 2.dp, tint = c.glassSolid) else Modifier.clip(optionShape))
+                    .then(if (isSel) Modifier.shadow(1.dp, optionShape, ambientColor = c.shadow, spotColor = c.shadow).clip(optionShape).background(c.surface) else Modifier.clip(optionShape))
                     .selectable(selected = isSel, role = Role.RadioButton, onClick = { onSelect(value) }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -190,16 +194,16 @@ public fun <T> GlassSegmented(
     }
 }
 
-/** Glass pill with a colored status dot (prototype state chip). */
+/** Status line with a colored dot (prototype): plain text, no pill behind it. */
 @Composable
 public fun StatusChip(text: String, dotColor: Color, modifier: Modifier = Modifier, textColor: Color = LiquidGlass.colors.textPrimary) {
     Row(
-        modifier.liquidGlass(LiquidGlassShapes.pill, GlassMaterial.Clear, elevation = 3.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-        Text(text, color = textColor, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        Text(text, color = textColor, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

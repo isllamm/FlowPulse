@@ -10,11 +10,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /**
- * Colors from docs/design-guide.md §2. Every text color is checked for 4.5:1 on glass and on surfaces.
+ * Sage and sand palette (implementation_plan.md §14, Phase 6.5). Calm and matte.
+ * Every text color is checked for 4.5:1 on the background and on surfaces.
  *
  * Two families:
- * - **glass** (`glass*`): floating controls. A light veil over the bent backdrop plus a lit edge.
- * - **surface**: calm cards and rows that hold content. No bending, no blur.
+ * - **surface**: flat matte cards, rows and buttons. Almost everything.
+ * - **glass** (`glass*`): only the tab bar. A light veil over the bent content behind it plus a lit edge.
  */
 @Immutable
 public data class LiquidGlassColors(
@@ -51,72 +52,76 @@ public data class LiquidGlassColors(
     val isDark: Boolean,
 )
 
+/** Sage and sand, light (Phase 6.5). Every text pair is checked for 4.5:1 on `bgTop` and `surface`. */
 public val CrystalDaylight: LiquidGlassColors = LiquidGlassColors(
-    bgTop = Color(0xFFF2FAFD),
-    bgBottom = Color(0xFFDDF1F9),
-    causticAqua = Color(0xFF7DD3FC).copy(alpha = 0.55f),
-    causticCerulean = Color(0xFF38BDF8).copy(alpha = 0.40f),
-    causticSeafoam = Color(0xFF5EEAD4).copy(alpha = 0.45f),
-    glassFill = Color.White.copy(alpha = 0.34f),
-    glassFillStrong = Color.White.copy(alpha = 0.82f),
-    glassSolid = Color(0xFFF7FCFD),
+    bgTop = Color(0xFFF4F1EA),
+    bgBottom = Color(0xFFF4F1EA),
+    // No moving light any more: the background is one flat matte color.
+    causticAqua = Color.Transparent,
+    causticCerulean = Color.Transparent,
+    causticSeafoam = Color.Transparent,
+    // Liquid glass is only on the tab bar: a light veil over the bent content behind it.
+    glassFill = Color(0xFFFBFAF6).copy(alpha = 0.30f),
+    glassFillStrong = Color(0xFFFBFAF6).copy(alpha = 0.97f),
+    glassSolid = Color(0xFFFBFAF6),
     glassHighlight = Color.White.copy(alpha = 0.95f),
-    glassRimEdge = Color(0xFF0284C7).copy(alpha = 0.16f),
-    glassShade = Color(0xFF0C4A6E).copy(alpha = 0.10f),
-    shadow = Color(0xFF0C4A6E).copy(alpha = 0.14f),
-    surface = Color.White.copy(alpha = 0.82f),
-    textPrimary = Color(0xFF0B2533),
-    textSecondary = Color(0xFF3B5868),
-    accent = Color(0xFF075985),
+    glassRimEdge = Color(0xFFE3DED3),
+    glassShade = Color(0xFF2A2E2B).copy(alpha = 0.08f),
+    shadow = Color(0xFF2A2E2B).copy(alpha = 0.10f),
+    surface = Color(0xFFFBFAF6),
+    textPrimary = Color(0xFF2A2E2B),
+    textSecondary = Color(0xFF5E645F),
+    accent = Color(0xFF56735F),
     onAccent = Color.White,
-    boundary = Color(0xFF115E59),
-    shimmer = Color(0xFF2DD4BF),
-    due = Color(0xFF92400E),
-    waterTop = Color(0xFF0EA5E9),
-    waterBottom = Color(0xFF0369A1),
-    track = Color(0xFF0B2533).copy(alpha = 0.10f),
+    boundary = Color(0xFF56735F),
+    shimmer = Color(0xFF668893),
+    due = Color(0xFF7D5F38),
+    waterTop = Color(0xFF668893),
+    waterBottom = Color(0xFF668893),
+    track = Color(0xFFE3DED3),
     isDark = false,
 )
 
+/** Sage and sand, dark (Phase 6.5). */
 public val AbyssalGlass: LiquidGlassColors = LiquidGlassColors(
-    bgTop = Color(0xFF031520),
-    bgBottom = Color(0xFF062636),
-    causticAqua = Color(0xFF0EA5E9).copy(alpha = 0.35f),
-    causticCerulean = Color(0xFF0369A1).copy(alpha = 0.45f),
-    causticSeafoam = Color(0xFF14B8A6).copy(alpha = 0.30f),
-    glassFill = Color(0xFF0C2A3A).copy(alpha = 0.40f),
-    glassFillStrong = Color(0xFF0C2A3A).copy(alpha = 0.86f),
-    glassSolid = Color(0xFF0A2331),
-    glassHighlight = Color.White.copy(alpha = 0.52f),
-    glassRimEdge = Color(0xFF7DD3FC).copy(alpha = 0.18f),
-    glassShade = Color.Black.copy(alpha = 0.20f),
-    shadow = Color.Black.copy(alpha = 0.40f),
-    surface = Color(0xFF0C2A3A).copy(alpha = 0.86f),
-    textPrimary = Color(0xFFE6F6FC),
-    textSecondary = Color(0xFF9CC3D3),
-    accent = Color(0xFF38BDF8),
-    onAccent = Color(0xFF031520),
-    boundary = Color(0xFF2DD4BF),
-    shimmer = Color(0xFF2DD4BF),
-    due = Color(0xFFFBBF24),
-    waterTop = Color(0xFF38BDF8),
-    waterBottom = Color(0xFF0284C7),
-    track = Color(0xFFE6F6FC).copy(alpha = 0.12f),
+    bgTop = Color(0xFF1B1E1C),
+    bgBottom = Color(0xFF1B1E1C),
+    causticAqua = Color.Transparent,
+    causticCerulean = Color.Transparent,
+    causticSeafoam = Color.Transparent,
+    glassFill = Color(0xFF232725).copy(alpha = 0.35f),
+    glassFillStrong = Color(0xFF232725).copy(alpha = 0.97f),
+    glassSolid = Color(0xFF232725),
+    glassHighlight = Color.White.copy(alpha = 0.30f),
+    glassRimEdge = Color(0xFF2E3330),
+    glassShade = Color.Black.copy(alpha = 0.30f),
+    shadow = Color.Black.copy(alpha = 0.35f),
+    surface = Color(0xFF232725),
+    textPrimary = Color(0xFFE6E8E3),
+    textSecondary = Color(0xFFA3AAA4),
+    accent = Color(0xFF93B3A1),
+    onAccent = Color(0xFF1B1E1C),
+    boundary = Color(0xFF93B3A1),
+    shimmer = Color(0xFF8FAAB3),
+    due = Color(0xFFC9A574),
+    waterTop = Color(0xFF8FAAB3),
+    waterBottom = Color(0xFF8FAAB3),
+    track = Color(0xFF2E3330),
     isDark = true,
 )
 
 /** Always dark, dim, no blur. Used by the ritual player. */
 public val EyesFree: LiquidGlassColors = AbyssalGlass.copy(
-    bgTop = Color(0xFF010B11),
-    bgBottom = Color(0xFF010B11),
-    textPrimary = Color(0xFFCFEFFA),
-    textSecondary = Color(0xFF8FB9CA),
+    bgTop = Color(0xFF141614),
+    bgBottom = Color(0xFF141614),
+    textPrimary = Color(0xFFDDE2DC),
+    textSecondary = Color(0xFFA3AAA4),
 )
 
 public object LiquidGlassShapes {
-    public val card: Shape = RoundedCornerShape(24.dp)
+    public val card: Shape = RoundedCornerShape(20.dp)
     public val sheet: Shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-    public val button: Shape = RoundedCornerShape(16.dp)
+    public val button: Shape = RoundedCornerShape(14.dp)
     public val pill: Shape = RoundedCornerShape(percent = 50)
 }
 
@@ -136,6 +141,8 @@ public object LiquidGlassMotion {
     public fun <T> snappy(): SpringSpec<T> = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)
     /** Press feedback on glass: a quick, slightly bouncy swell. */
     public fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
+    /** Calm press feedback for matte controls: a small, quick dip. */
+    public fun <T> press(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)
     public const val WAVE_OMEGA_FOCUS: Float = 0.6f
     public const val WAVE_OMEGA_BOUNDARY: Float = 1.6f
 }

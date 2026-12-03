@@ -57,6 +57,7 @@ import app.flowpulse.core.designsystem.component.GlassMaterial
 import app.flowpulse.core.designsystem.component.LocalLiquidBackdrop
 import app.flowpulse.core.designsystem.component.SwitchRow
 import app.flowpulse.core.designsystem.component.liquidBackdropSource
+import app.flowpulse.core.designsystem.component.surface
 import app.flowpulse.core.designsystem.component.liquidGlass
 import app.flowpulse.core.designsystem.component.rememberLiquidBackdrop
 import app.flowpulse.core.domain.model.Boundary
@@ -251,7 +252,8 @@ private fun AppShell(
 private fun GlassSnackbar(data: androidx.compose.material3.SnackbarData) {
     val c = LiquidGlass.colors
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).liquidGlass(LiquidGlassShapes.card, GlassMaterial.Regular, elevation = 10.dp)
+        // Flat card (Phase 6.5): liquid glass is only on the tab bar.
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).surface(LiquidGlassShapes.card, elevation = 6.dp)
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

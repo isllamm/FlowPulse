@@ -21,7 +21,7 @@
 4. **Immutable UI state:** Every `*UiState` is an `@Immutable data class` with no `var`, `Mutable*`, `List<`, or `Map<` (use `ImmutableList` / `persistentListOf()`). Every `*Store` extends `ViewModel`.
 5. **Narrow ports:** All interfaces in `core/domain/.../port` are pure interfaces (ISP reader/writer split).
 6. **Database as SSOT:** Intents only write to SQLDelight / DataStore; screens, widgets, Live Activities, and nudges observe reactive `Flow`s.
-7. **Liquid Glass discipline:** Use `SurfaceCard` / `Modifier.surface()` for body content; reserve `LocalLiquidBackdrop` refraction (`liquidGlass`) for floating controls (`GlassDock`, `GlassSnackbar`).
+7. **Calm UI (Phase 6.5):** sage and sand matte tokens; use `SurfaceCard` / `Modifier.surface()` for all content and controls; `liquidGlass` (refraction) is reserved for `GlassDock` only. No moving backdrop, no liquid orb/vessel animations (`ReadinessRing` + flat bars instead).
 8. **Bilingual parity:** Egyptian Arabic (`ar`, RTL, `IBM Plex Sans Arabic`) is primary; English (`en`, LTR, `Space Grotesk`) is secondary. Keep `values/strings.xml` and `values-ar/strings.xml` in 100% key parity; keep digits Western `0–9` (`.tabular`).
 9. **Flavors & fonts:** `prod` (`app.flowpulse`) and `dev` (`app.flowpulse.dev`) plus all 8 bundled `.ttf` fonts (app + `FlowPulseWidgets`) are verified by `FlavorConfigTest` and `FontFilesTest`.
 

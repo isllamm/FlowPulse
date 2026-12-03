@@ -300,13 +300,13 @@ private class BackdropNode(
 }
 
 /**
- * Calm surface for content (design-guide.md §1, rule 2): cards, list rows, text-heavy blocks.
- * No blur and no bending, so text stays easy to read. Glass is for controls.
+ * Flat matte surface (Phase 6.5): cards, rows, buttons, text-heavy blocks.
+ * One soft shadow and a hairline. No blur, no bending, no gloss. Liquid glass is only on the tab bar.
  */
 @Composable
 public fun Modifier.surface(
     shape: Shape = LiquidGlassShapes.card,
-    elevation: Dp = 6.dp,
+    elevation: Dp = 2.dp,
 ): Modifier {
     val c = LiquidGlass.colors
     val p = LiquidGlass.prefs
