@@ -37,6 +37,7 @@ Top-to-bottom inside `ConnectorRoute` -> `ConnectorScreen`:
 - **Cross-feature:** Both decrypted `GitRelayConnector` events and `Simulate` events feed `ObserveFlowStateUseCase`, updating `FlowStore`, Lock Screen `GlanceSurface`s, and `TrackWorkSessionUseCase` (Insights).
 
 ## 7. Tests & Known Issues
+- **Fixed (iOS Keychain):** `IosKeychainVault` bridged a Kotlin `Map` into Keychain queries, so iOS silently saved nothing. After pairing, event polling stopped at once (no keys) and pairing was lost on restart. Queries are now real `CFDictionary`s. Checked end to end on the iOS simulator: CLI `send commit` / `send build` open a break, and pairing survives a restart.
 - **Tests (`ConnectorStoreTest.kt`, 3 tests):** pairing/unpair lifecycle, simulated commit, QR Version 8 finder patterns. *Gaps:* other `Simulate` events, `Error`/`Paired` URL resolution, `isStarting`, QR decode round-trip & >271-byte overflow.
 - **Known Issues:**
   1. **[P0 Crash]** `QrEncoder.encode` throws `IllegalArgumentException` inside composition if `qrPayload` exceeds `271` UTF-8 bytes (long custom `relayUrl`, `QrEncoder.kt#L54-L65`).

@@ -5,6 +5,7 @@ import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.flowpulse.core.data.db.FlowPulseDatabase
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -14,8 +15,15 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import org.koin.core.module.Module
 import org.koin.dsl.module
-import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFDictionaryAddValue
+import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
@@ -74,44 +82,32 @@ private fun documentsPath(): String {
     return requireNotNull(url?.path) { "No documents directory" }
 }
 
-/** Stores relay keys in the iOS Keychain (device-only, accessible after first unlock). */
-@OptIn(ExperimentalForeignApi::class)
+/**
+ * Stores relay keys in the iOS Keychain (device-only, accessible after first unlock).
+ *
+ * Queries are real CFDictionaries with CFString keys and CF values. A Kotlin `Map` bridged with
+ * `CFBridgingRetain` does not work here: the `kSec*` constants are raw CF pointers, so they end up as
+ * boxed Kotlin objects, and the Keychain rejects the query without saving anything.
+ */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosKeychainVault : SecretVault {
     override fun put(key: String, value: String) {
         remove(key)
         @Suppress("CAST_NEVER_SUCCEEDS")
         val data = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return
-        val query = mapOf<Any?, Any?>(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to SERVICE,
-            kSecAttrAccount to key,
-            kSecValueData to data,
-            kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-        )
-        val cfRef = CFBridgingRetain(query)
-        try {
-            @Suppress("UNCHECKED_CAST")
-            SecItemAdd(cfRef as CFDictionaryRef, null)
-        } finally {
-            CFBridgingRelease(cfRef)
+        withQuery(key) { query ->
+            query.add(kSecValueData, data)
+            CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+            SecItemAdd(query, null)
         }
     }
 
     override fun get(key: String): String? = memScoped {
-        val query = mapOf<Any?, Any?>(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to SERVICE,
-            kSecAttrAccount to key,
-            kSecReturnData to true,
-            kSecMatchLimit to kSecMatchLimitOne,
-        )
         val result = alloc<CFTypeRefVar>()
-        val cfRef = CFBridgingRetain(query)
-        val status = try {
-            @Suppress("UNCHECKED_CAST")
-            SecItemCopyMatching(cfRef as CFDictionaryRef, result.ptr)
-        } finally {
-            CFBridgingRelease(cfRef)
+        val status = withQuery(key) { query ->
+            CFDictionaryAddValue(query, kSecReturnData, kCFBooleanTrue)
+            CFDictionaryAddValue(query, kSecMatchLimit, kSecMatchLimitOne)
+            SecItemCopyMatching(query, result.ptr)
         }
         if (status != errSecSuccess) return null
         val nsData = CFBridgingRelease(result.value) as? NSData ?: return null
@@ -119,17 +115,29 @@ internal class IosKeychainVault : SecretVault {
     }
 
     override fun remove(key: String) {
-        val query = mapOf<Any?, Any?>(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to SERVICE,
-            kSecAttrAccount to key,
-        )
-        val cfRef = CFBridgingRetain(query)
+        withQuery(key) { query -> SecItemDelete(query) }
+    }
+
+    /** Builds the base query (class, service, account), runs [block], then frees the dictionary. */
+    private inline fun withQuery(account: String, block: (CFMutableDictionaryRef?) -> Int): Int {
+        val query = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
         try {
-            @Suppress("UNCHECKED_CAST")
-            SecItemDelete(cfRef as CFDictionaryRef)
+            CFDictionaryAddValue(query, kSecClass, kSecClassGenericPassword)
+            query.add(kSecAttrService, SERVICE)
+            query.add(kSecAttrAccount, account)
+            return block(query)
         } finally {
-            CFBridgingRelease(cfRef)
+            CFRelease(query)
+        }
+    }
+
+    /** Adds a Foundation object (NSString / NSData) as a CF value. The dictionary keeps its own reference. */
+    private fun CFMutableDictionaryRef?.add(key: CFStringRef?, value: Any) {
+        val cfValue = CFBridgingRetain(value)
+        try {
+            CFDictionaryAddValue(this, key, cfValue)
+        } finally {
+            CFRelease(cfValue)
         }
     }
 
