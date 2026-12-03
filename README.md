@@ -6,6 +6,7 @@ Kotlin Multiplatform · Compose Multiplatform · MVI · Clean Architecture · "L
 
 - Plan: [docs/implementation_plan.md](docs/implementation_plan.md)
 - Design guide (theme, icons, illustrations): [docs/design-guide.md](docs/design-guide.md)
+- Architecture & per-feature context: [docs/context/README.md](docs/context/README.md) (agent summary: [AGENTS.md](AGENTS.md))
 - Clickable prototype: `python3 -m http.server 8765 --directory docs` → http://localhost:8765/prototype/
 
 ## Modules
