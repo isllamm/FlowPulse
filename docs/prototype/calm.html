@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowPulse Calm Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Phase 6.5 tokens: Sage and sand (contrast-checked, see implementation_plan.md §14) */
+:root{
+  --bg:#F4F1EA; --card:#FBFAF6; --line:#E3DED3; --text:#2A2E2B; --text2:#5E645F;
+  --accent:#56735F; --on-accent:#FFFFFF; --water:#668893; --due:#B0895A; --due-text:#7D5F38;
+  --dock:rgba(251,250,246,.72); --shadow:0 1px 2px rgba(42,46,43,.06),0 4px 14px rgba(42,46,43,.05);
+  --page:#E9E5DC; --page-text:#2A2E2B; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1B1E1C; --card:#232725; --line:#2E3330; --text:#E6E8E3; --text2:#A3AAA4;
+  --accent:#93B3A1; --on-accent:#1B1E1C; --water:#8FAAB3; --due:#C9A574; --due-text:#C9A574;
+  --dock:rgba(35,39,37,.72); --shadow:0 1px 2px rgba(0,0,0,.3);
+  --page:#121413; --page-text:#E6E8E3; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#1B1E1C; --card:#232725; --line:#2E3330; --text:#E6E8E3; --text2:#A3AAA4;
+  --accent:#93B3A1; --on-accent:#1B1E1C; --water:#8FAAB3; --due:#C9A574; --due-text:#C9A574;
+  --dock:rgba(35,39,37,.72); --shadow:0 1px 2px rgba(0,0,0,.3);
+  --page:#121413; --page-text:#E6E8E3; color-scheme:dark; }
+
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--page);color:var(--page-text);font:15px/1.5 "IBM Plex Sans Arabic","Space Grotesk",system-ui,sans-serif}
+html[lang="en"] body{font-family:"Space Grotesk","IBM Plex Sans Arabic",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;font-family:"Space Grotesk",system-ui,sans-serif;direction:ltr;unicode-bidi:isolate}
+.page{display:flex;gap:36px;justify-content:center;align-items:flex-start;flex-wrap:wrap;padding:28px 16px 56px}
+
+/* phone */
+.phone{width:390px;max-width:100%;height:844px;border-radius:52px;padding:10px;background:#2A2E2B;flex-shrink:0}
+.screen{position:relative;height:100%;border-radius:42px;overflow:hidden;background:var(--bg);color:var(--text)}
+.status{height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-size:14px;font-weight:500;direction:ltr}
+.scroll{position:absolute;inset:50px 0 0;overflow-y:auto;padding:8px 20px 120px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+h1{font-size:26px;font-weight:500;margin:4px 0 2px}
+.sub{font-size:13px;color:var(--text2)}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.muted{color:var(--text2);font-size:13px}
+.row{display:flex;align-items:center;gap:12px}
+.list .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0;padding-top:2px}
+.ico{width:22px;height:22px;flex-shrink:0;color:var(--text2)}
+.btn{border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:500}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.quiet{background:transparent;border:1px solid var(--line)}
+.icon-btn{width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.track>i{display:block;height:100%;border-radius:4px;background:var(--water);transition:width .5s ease}
+.track.thin{height:4px}.track>i.due{background:var(--due)}
+.tag{font-size:12px;color:var(--text2)} .tag.due{color:var(--due-text);font-weight:500}
+
+/* Flow ring */
+.ring{position:relative;width:200px;height:200px;margin:4px auto 18px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .big{font-size:40px;font-weight:500;line-height:1.1}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+.dot.open{background:var(--due)}
+
+/* Water */
+.total{font-size:44px;font-weight:500;line-height:1.1}
+.vessels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.vessel{border:1px solid var(--line);background:var(--card);border-radius:16px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.vessel b{font-weight:500;font-size:16px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:500}
+details summary::-webkit-details-marker{display:none}
+
+/* dock: the only glass */
+.dock{position:absolute;left:14px;right:14px;bottom:20px;height:68px;border-radius:999px;display:flex;justify-content:space-around;align-items:center;padding:0 6px;
+  background:var(--dock);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line)}
+.tab{flex:1;height:56px;border:0;background:none;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text2)}
+.tab svg{width:22px;height:22px}
+.tab[aria-selected="true"]{color:var(--accent);background:var(--card)}
+
+/* player, sheet, onboarding, snackbar */
+.player{position:absolute;inset:0;background:#141614;color:#DDE2DC;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px}
+.player.show{display:flex;animation:fade .2s ease}
+.player .secs{font-size:64px;font-weight:400}
+.scrim{position:absolute;inset:0;background:rgba(27,30,28,.35);z-index:25;display:none}.scrim.show{display:block}
+.sheet{position:absolute;inset:auto 0 0;z-index:26;background:var(--card);border-radius:28px 28px 0 0;padding:10px 20px 30px;max-height:88%;overflow:auto;transform:translateY(105%);transition:transform .25s ease}
+.sheet.show{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.group{font-size:12px;color:var(--text2);margin:18px 2px 6px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:10px;min-height:40px;font-weight:500;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:var(--shadow)}
+.switch{width:50px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;flex-shrink:0}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.switch[aria-checked="true"]{background:var(--accent)}.switch[aria-checked="true"]::after{inset-inline-start:23px}
+.onb{position:absolute;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;justify-content:center;padding:60px 24px 36px}
+.onb.show{display:flex}
+.snack{position:absolute;left:20px;right:20px;bottom:100px;z-index:15;background:var(--card);box-shadow:var(--shadow);border-radius:16px;padding:6px 6px 6px 16px;display:flex;justify-content:space-between;align-items:center;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+html[dir="rtl"] .snack{padding:6px 16px 6px 6px}
+.snack.show{opacity:1;transform:none;pointer-events:auto}
+.snack button{border:0;background:none;color:var(--accent);font-weight:500;min-height:44px;padding:0 12px}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* side panel */
+.side{width:min(400px,100%);display:flex;flex-direction:column;gap:14px;direction:ltr;text-align:left;font-family:"Space Grotesk",system-ui,sans-serif}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:12px;color:var(--text2);font-weight:500;margin:0 0 10px;letter-spacing:.04em;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:36px;padding:0 14px}
+.icons{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.icons img{border-radius:22.5%;display:block}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw div{font-size:11px;color:var(--text2)} .sw i{display:block;height:34px;border-radius:10px;border:1px solid var(--line);margin-bottom:3px}
+@media (max-width:440px){.phone{height:780px;border-radius:44px}.screen{border-radius:36px}}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="phone"><div class="screen" id="screen">
+  <div class="status"><span class="num">9:41</span><span class="num">100%</span></div>
+  <div class="scroll" id="scroll">
+
+  <!-- FLOW -->
+  <section data-view="flow">
+    <div class="hdr">
+      <div><div class="sub" data-t="today_date"></div><h1 data-t="flow_title"></h1></div>
+      <button class="icon-btn" id="openSettings" data-label="settings"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
+    <div class="ring">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="6"/><circle id="ringArc" cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0" style="transition:stroke-dashoffset .6s ease"/></svg>
+      <div class="lbl"><div class="big num" id="ready">68%</div><div class="muted" data-t="ready"></div></div>
+    </div>
+    <p class="center" style="text-align:center;margin:0 0 16px"><span class="dot" id="stateDot"></span> <span id="stateText"></span></p>
+    <div class="card" id="breakCard" hidden>
+      <div style="font-weight:500;margin-bottom:4px" data-t="break_title"></div>
+      <div class="muted" id="breakText" style="margin-bottom:12px"></div>
+      <div class="row"><button class="btn primary" data-ritual="combo" data-t="start_combo"></button><button class="btn quiet" id="later" data-t="later"></button></div>
+    </div>
+    <div class="card list" id="strainList"></div>
+    <div class="muted" style="padding:0 4px" id="todayLine"></div>
+  </section>
+
+  <!-- WATER -->
+  <section data-view="water" hidden>
+    <div class="hdr"><div><div class="sub" data-t="water_sub"></div><h1 data-t="water_title"></h1></div></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div><div class="total" id="total"></div><div class="muted" id="goalLine"></div></div>
+        <span class="tag" id="pace"></span>
+      </div>
+      <div class="track" style="margin-top:14px"><i id="waterBar"></i></div>
+    </div>
+    <div class="vessels">
+      <button class="vessel" data-ml="100"><b class="num">+100</b><span class="muted" data-t="sip"></span></button>
+      <button class="vessel" data-ml="250"><b class="num">+250</b><span class="muted" data-t="glass"></span></button>
+      <button class="vessel" data-ml="500"><b class="num">+500</b><span class="muted" data-t="bottle"></span></button>
+    </div>
+    <button class="card row" id="coffee" style="width:100%;border:0;text-align:start">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/></svg>
+      <div><div style="font-weight:500" data-t="coffee"></div><div class="muted" data-t="coffee_sub"></div></div>
+    </button>
+    <details class="card"><summary><span data-t="log_title"></span><span class="muted num" id="logCount"></span></summary><div class="list" id="logList" style="margin-top:8px"></div></details>
+  </section>
+
+  <!-- RITUALS -->
+  <section data-view="rituals" hidden>
+    <div class="hdr"><div><div class="sub" data-t="rituals_sub"></div><h1 data-t="rituals_title"></h1></div></div>
+    <div class="card list" id="ritualList"></div>
+    <p class="muted" style="text-align:center" data-t="not_medical"></p>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section data-view="insights" hidden>
+    <div class="hdr"><div><div class="sub" data-t="week"></div><h1 data-t="insights_title"></h1></div></div>
+    <div class="row" style="gap:12px;margin-bottom:12px">
+      <div class="card" style="flex:1;margin:0"><div class="muted" data-t="focus_week"></div><div style="font-size:24px;font-weight:500" class="num">18h 40m</div></div>
+      <div class="card" style="flex:1;margin:0"><div class="muted" data-t="days_goal"></div><div style="font-size:24px;font-weight:500" class="num">4 / 7</div></div>
+    </div>
+    <div class="card"><div class="muted" data-t="water_per_day" style="margin-bottom:10px"></div><div id="chart" style="display:flex;align-items:flex-end;gap:8px;height:140px"></div></div>
+    <div class="card"><div style="font-weight:500" data-t="no_streak"></div><div class="muted" data-t="no_streak_body"></div></div>
+  </section>
+
+  <!-- CONNECT -->
+  <section data-view="connect" hidden>
+    <div class="hdr"><div><div class="sub" data-t="connect_sub"></div><h1 data-t="connect_title"></h1></div></div>
+    <div class="card" id="pairCard">
+      <div style="font-weight:500;margin-bottom:4px" data-t="pair_title"></div>
+      <div class="muted" data-t="pair_body" style="margin-bottom:14px"></div>
+      <button class="btn primary" style="width:100%" id="pairBtn" data-t="pair_btn"></button>
+      <div class="muted" id="pairStatus" style="margin-top:12px" hidden></div>
+    </div>
+    <div class="card" id="pairedCard" hidden>
+      <div class="row"><span class="dot"></span><span style="font-weight:500" data-t="paired"></span></div>
+      <div class="muted" data-t="paired_body" style="margin-top:4px"></div>
+    </div>
+  </section>
+  </div>
+
+  <nav class="dock" role="tablist">
+    <button class="tab" role="tab" data-tab="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg><span data-t="tab_flow"></span></button>
+    <button class="tab" role="tab" data-tab="water"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5c-2.4 3.4-6 7-6 10.5a6 6 0 0 0 12 0c0-3.5-3.6-7.1-6-10.5z"/></svg><span data-t="tab_water"></span></button>
+    <button class="tab" role="tab" data-tab="rituals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></svg><span data-t="tab_rituals"></span></button>
+    <button class="tab" role="tab" data-tab="insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 19v-7M12 19V6M18 19v-4"/></svg><span data-t="tab_insights"></span></button>
+    <button class="tab" role="tab" data-tab="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M8 20h8"/></svg><span data-t="tab_connect"></span></button>
+  </nav>
+
+  <div class="snack" id="snack"><span id="snackText"></span><button id="undo" data-t="undo"></button></div>
+
+  <div class="player" id="player">
+    <div class="secs num" id="secs">25</div>
+    <h2 style="font-weight:500;margin:16px 0 6px" id="pTitle"></h2>
+    <p style="color:#A3AAA4;margin:0 0 28px;max-width:280px" id="pBody"></p>
+    <button class="btn quiet" style="color:#DDE2DC;border-color:#3A403C" id="pEnd" data-t="end"></button>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet">
+    <div class="grab"></div>
+    <h2 style="font-size:20px;font-weight:500;margin:0" data-t="settings"></h2>
+    <div class="group" data-t="g_day"></div>
+    <div class="card list" style="margin:0">
+      <div class="item"><div style="flex:1" data-t="s_goal"></div><span class="num muted">2.00</span></div>
+      <div class="item"><div style="flex:1" data-t="s_hours"></div><span class="num muted">09:00–18:00</span></div>
+      <div class="item"><div style="flex:1" data-t="s_days"></div><span class="muted" data-t="s_days_val"></span></div>
+    </div>
+    <div class="group" data-t="g_notify"></div>
+    <div class="card list" style="margin:0">
+      <div class="item"><div style="flex:1"><div data-t="s_nudges"></div><div class="muted" data-t="s_nudges_sub"></div></div><button class="switch" role="switch" aria-checked="true"></button></div>
+      <div class="item"><div style="flex:1"><div data-t="s_lock"></div><div class="muted" data-t="s_lock_sub"></div></div><button class="switch" role="switch" aria-checked="true"></button></div>
+    </div>
+    <div class="group" data-t="g_look"></div>
+    <div class="seg" id="themeSeg"><button data-mode="system" data-t="t_system"></button><button data-mode="light" data-t="t_light"></button><button data-mode="dark" data-t="t_dark"></button></div>
+    <div class="group" data-t="g_lang"></div>
+    <div class="seg" id="langSeg"><button data-lang="ar">العربي</button><button data-lang="en">English</button></div>
+  </div>
+
+  <div class="onb" id="onb">
+    <svg viewBox="0 0 200 120" style="width:200px;margin:0 auto 20px;display:block" aria-hidden="true">
+      <rect x="20" y="10" width="90" height="70" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+      <path d="M20 58c20-10 40-6 55 0s25 4 35-2v10a12 12 0 0 1-12 12H32a12 12 0 0 1-12-12z" fill="var(--water)" opacity=".35"/>
+      <circle cx="88" cy="30" r="9" fill="var(--due)" opacity=".6"/>
+      <path d="M140 40c-6 9-14 16-14 25a14 14 0 0 0 28 0c0-9-8-16-14-25z" fill="var(--accent)" opacity=".85"/>
+      <rect x="0" y="96" width="200" height="6" rx="3" fill="var(--line)"/>
+    </svg>
+    <h1 style="font-size:28px;line-height:1.35" data-t="onb_title"></h1>
+    <p class="muted" style="font-size:15px;margin:8px 0 20px" data-t="onb_body"></p>
+    <button class="btn primary" id="start" style="width:100%" data-t="onb_start"></button>
+    <p class="muted" style="text-align:center;margin-top:12px" data-t="not_medical"></p>
+  </div>
+</div></div>
+
+<aside class="side">
+  <div><h1 style="font-size:22px">FlowPulse — calm prototype</h1><p class="muted" style="margin:0">Phase 6.5 for approval. Sage and sand, matte, glass only on the tab bar, light Egyptian copy. Sample data; nothing is saved.</p></div>
+  <div class="panel"><h2>Language</h2><div class="seg" id="sideLang"><button data-lang="ar">العربي</button><button data-lang="en">English</button></div></div>
+  <div class="panel"><h2>Theme</h2><div class="seg" id="sideTheme"><button data-mode="system">System</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div></div>
+  <div class="panel"><h2>Try</h2><div class="chips">
+    <button class="chip" data-sim="commit">git commit → break</button>
+    <button class="chip" data-sim="focus">Back to focus</button>
+    <button class="chip" data-sim="onb">Show onboarding</button>
+  </div></div>
+  <div class="panel"><h2>New app icon (draft)</h2>
+    <div class="icons">
+      <img src="../icons/calm/icon-light.svg" width="72" height="72" alt="Icon, light">
+      <img src="../icons/calm/icon-dark.svg" width="72" height="72" alt="Icon, dark">
+      <img src="../icons/calm/icon-tinted.svg" width="72" height="72" alt="Icon, tinted">
+      <img src="../icons/calm/icon-light.svg" width="40" height="40" alt="40pt">
+      <img src="../icons/calm/icon-light.svg" width="29" height="29" alt="29pt">
+    </div>
+  </div>
+  <div class="panel"><h2>Colors</h2><div class="sw" id="sw"></div></div>
+</aside>
+</div>
+
+<script>
+(() => {
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const T={
+ ar:{today_date:"الحد · 14:20",flow_title:"التركيز",ready:"جاهز",state_focus:"مركّز · التنبيهات ساكتة",state_open:"وقت مناسب لاستراحة",
+  break_title:"وقت مناسب لاستراحة قصيرة",break_commit:"خلّصت كوميت. عينيك ومية جسمك الاتنين محتاجين استراحة — 25 ثانية تكفي.",
+  start_combo:"ابدأ: بُص واشرب",later:"بعدين",eyes:"العين",water:"المية",neck:"الرقبة",wrists:"الرسغ",ok:"تمام",soon:"قرّب",due:"دلوقتي",
+  today_line:"النهارده: 2 س 47 د تركيز · 3 استراحات",
+  water_title:"المية",water_sub:"متقسّمة على \u206609:00–18:00\u2069",of_goal:"من هدف",on_track:"ماشي على الهدف",behind:"متأخر شوية",done:"وصلت لهدف النهارده",
+  sip:"بُق",glass:"كوباية",bottle:"إزازة",coffee:"شربت قهوة؟",coffee_sub:"هنزوّد 150 مل على هدف النهارده",log_title:"شربت إيه النهارده",
+  logged:"اتسجّل",undo:"تراجع",log_empty:"لسه ما سجّلتش مية النهارده",
+  rituals_title:"الاستراحات",rituals_sub:"الشاشة بتغمّق وانت مرتاح",r_combo:"بُص واشرب",r_combo_d:"بُص لبعيد واشرب كوباية",
+  r_gaze:"20-20-20 للعين",r_gaze_d:"بُص على حاجة بعيدة 20 ثانية",r_wrist:"ريّح رسغك",r_wrist_d:"حركات هادية للرسغ والصوابع",
+  r_neck:"فك رقبتك",r_neck_d:"دقنك لورا وافتح صدرك",s:"ث",
+  p1:"بُص لبعيد",p1b:"حاجة بعيدة حوالي 6 متر، زي الشباك.",p2:"اشرب على مهلك",p2b:"خليك باصص بعيد وانت بتشرب.",p3:"رمّش براحة",p3b:"رمشات هادية. قرّبنا نخلص.",
+  end:"خلّص بدري",done_ritual:"خلصت الاستراحة · اتسجّل 250 مل",not_medical:"دي اقتراحات، مش نصيحة طبية.",
+  insights_title:"الأرقام",week:"الأسبوع ده",focus_week:"وقت التركيز",days_goal:"أيام الهدف",water_per_day:"المية كل يوم",
+  no_streak:"مفيش ستريك يضيع منك",no_streak_body:"لو فوّت يوم، مفيش مشكلة. المهم العادة على المدى الطويل.",
+  days:["حد","اتنين","تلات","أربع","خميس","جمعة","سبت"],
+  connect_title:"الربط",connect_sub:"اللابتوب",pair_title:"اربط اللابتوب",pair_body:"الاستراحات هتظهر في وقتها لما تعمل كوميت أو تستنى بيلد.",
+  pair_btn:"اربط اللابتوب",pair_wait:"افتح التيرمنال واكتب: npx flowpulse-cli pair 7Q4K-29MX",paired:"اللابتوب متوصّل",paired_body:"آخر حدث: كوميت من دقيقتين",
+  tab_flow:"التركيز",tab_water:"المية",tab_rituals:"استراحات",tab_insights:"الأرقام",tab_connect:"الربط",
+  settings:"الإعدادات",g_day:"يومي",s_goal:"هدف المية",s_hours:"ساعات الشغل",s_days:"أيام الشغل",s_days_val:"الحد – الخميس",
+  g_notify:"التنبيهات",s_nudges:"تنبيهات الاستراحة",s_nudges_sub:"تنبيه هادي لما يجي وقت الاستراحة",s_lock:"على شاشة القفل",s_lock_sub:"المية والتركيز وقت الشغل",
+  g_look:"الشكل",t_system:"زي الموبايل",t_light:"فاتح",t_dark:"غامق",g_lang:"اللغة",
+  onb_title:"ركّز وانت شغال،\nوارتاح في الوقت المناسب.",onb_body:"FlowPulse بيسيبك تركّز، ويفكّرك تريّح بعد الكوميت، وانت مستني البيلد، أو بعد الميتنج.",onb_start:"يلا نبدأ",liter:"لتر",ml:"مل"},
+ en:{today_date:"Sunday · 14:20",flow_title:"Focus",ready:"ready",state_focus:"In focus · nudges paused",state_open:"A good moment for a break",
+  break_title:"A good moment for a short break",break_commit:"You just committed. Eyes and water are both due — 25 seconds covers both.",
+  start_combo:"Start: look and sip",later:"Later",eyes:"Eyes",water:"Water",neck:"Neck",wrists:"Wrists",ok:"OK",soon:"Soon",due:"Now",
+  today_line:"Today: 2h 47m focus · 3 breaks",
+  water_title:"Water",water_sub:"Paced for 09:00–18:00",of_goal:"of",on_track:"On track",behind:"A little behind",done:"Goal reached",
+  sip:"Sip",glass:"Glass",bottle:"Bottle",coffee:"Had a coffee?",coffee_sub:"Adds 150 ml to today's goal",log_title:"Today's log",
+  logged:"logged",undo:"Undo",log_empty:"No water logged yet today",
+  rituals_title:"Breaks",rituals_sub:"The screen dims while you rest",r_combo:"Look and sip",r_combo_d:"Look far away and drink a glass",
+  r_gaze:"20-20-20 for eyes",r_gaze_d:"Look at something far away for 20 seconds",r_wrist:"Rest your wrists",r_wrist_d:"Gentle wrist and finger moves",
+  r_neck:"Loosen your neck",r_neck_d:"Chin tucks and a chest opener",s:"s",
+  p1:"Look far away",p1b:"Something about 6 m away, like a window.",p2:"Take a slow sip",p2b:"Keep looking far while you drink.",p3:"Blink slowly",p3b:"Soft blinks. Almost done.",
+  end:"End early",done_ritual:"Break done · 250 ml logged",not_medical:"Suggestions, not medical advice.",
+  insights_title:"Insights",week:"This week",focus_week:"Focus time",days_goal:"Days on goal",water_per_day:"Water per day",
+  no_streak:"No streaks to lose",no_streak_body:"Missed a day? That's fine. The habit matters over time.",
+  days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+  connect_title:"Connect",connect_sub:"Laptop",pair_title:"Pair your laptop",pair_body:"Breaks then open when you commit or wait for a build.",
+  pair_btn:"Pair laptop",pair_wait:"In your terminal: npx flowpulse-cli pair 7Q4K-29MX",paired:"Laptop connected",paired_body:"Last event: commit, 2 min ago",
+  tab_flow:"Focus",tab_water:"Water",tab_rituals:"Breaks",tab_insights:"Insights",tab_connect:"Connect",
+  settings:"Settings",g_day:"My day",s_goal:"Water goal",s_hours:"Work hours",s_days:"Work days",s_days_val:"Sun – Thu",
+  g_notify:"Notifications",s_nudges:"Break nudges",s_nudges_sub:"A gentle nudge when a break is due",s_lock:"Lock Screen",s_lock_sub:"Water and focus during work hours",
+  g_look:"Appearance",t_system:"System",t_light:"Light",t_dark:"Dark",g_lang:"Language",
+  onb_title:"Focus while you work,\nrest at the right moment.",onb_body:"FlowPulse stays quiet while you focus and reminds you to rest after a commit, during a build, or after a meeting.",onb_start:"Get started",liter:"L",ml:"ml"}
+};
+const S={lang:"ar",mode:"system",tab:"flow",flow:"focus",debts:{eyes:.92,water:.88,neck:.55,wrists:.3},logs:[{ml:250,t:"09:12"},{ml:500,t:"10:40"},{ml:250,t:"12:05"},{ml:250,t:"13:30"}],goal:2000,coffee:0,paired:false};
+const t=k=>T[S.lang][k]??k;
+const L=ml=>`<span class="num">${(ml/1000).toFixed(2)}</span> ${t("liter")}`;
+const sum=()=>S.logs.reduce((a,b)=>a+b.ml,0);
+
+function applyLang(){
+  document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";
+  $$("[data-t]").forEach(e=>{const v=t(e.dataset.t); e.textContent=v; if(v.includes("\n")){e.innerHTML=v.replace("\n","<br>")}});
+  $$("[data-label]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.label)));
+  $$("#langSeg button,#sideLang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===S.lang));
+  render();
+}
+function applyTheme(){
+  if(S.mode==="system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme=S.mode;
+  $$("#themeSeg button,#sideTheme button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===S.mode));
+  const cs=getComputedStyle(document.documentElement);
+  $("#sw").innerHTML=["bg","card","line","text","text2","accent","water","due"].map(k=>`<div><i style="background:${cs.getPropertyValue("--"+k)}"></i>${k}</div>`).join("");
+}
+function status(d){return d>=1?["due","due"]:d>=.75?["soon",""]:["ok",""]}
+function render(){
+  const ready=1-Object.values(S.debts).reduce((a,b)=>a+Math.min(b,1),0)/4;
+  $("#ready").textContent=Math.round(ready*100)+"%"; $("#ringArc").style.strokeDashoffset=276.5*(1-ready);
+  $("#stateText").textContent=t(S.flow==="open"?"state_open":"state_focus"); $("#stateDot").className="dot"+(S.flow==="open"?" open":"");
+  $("#breakCard").hidden=S.flow!=="open"; $("#breakText").textContent=t("break_commit");
+  $("#strainList").innerHTML=["eyes","water","neck","wrists"].map(k=>{const d=S.debts[k],[s,c]=status(d);
+    return `<div class="item"><div style="width:64px">${t(k)}</div><div class="track thin" style="flex:1"><i class="${c}" style="width:${Math.min(d,1)*100}%"></i></div><span class="tag ${c}" style="width:52px;text-align:end">${t(s)}</span></div>`}).join("");
+  $("#todayLine").textContent=t("today_line");
+  const w=sum(),g=S.goal+S.coffee; $("#total").innerHTML=L(w);
+  $("#goalLine").innerHTML=`${t("of_goal")} ${L(g)}`; $("#waterBar").style.width=Math.min(1,w/g)*100+"%";
+  const pace=w>=g?"done":w>=g*.58-150?"on_track":"behind"; $("#pace").textContent=t(pace); $("#pace").className="tag"+(pace==="behind"?" due":"");
+  $("#logCount").textContent=S.logs.length;
+  $("#logList").innerHTML=S.logs.length?S.logs.slice().reverse().map(l=>`<div class="item"><span style="flex:1">${t(l.ml>=500?"bottle":l.ml>=250?"glass":"sip")}</span><span class="muted num">${l.t} · ${l.ml} ${t("ml")}</span></div>`).join(""):`<div class="muted">${t("log_empty")}</div>`;
+  const R=[["combo",25],["gaze",20],["wrist",60],["neck",45]];
+  $("#ritualList").innerHTML=R.map(([k,s])=>`<button class="item" data-ritual="${k}" style="width:100%;border-inline:0;border-bottom:0;background:none;text-align:start"><div style="flex:1"><div style="font-weight:500">${t("r_"+k)}</div><div class="muted">${t("r_"+k+"_d")}</div></div><span class="num muted">${s} ${t("s")}</span></button>`).join("");
+  const data=[2100,1750,2300,1500,2050,1200,w],max=2600;
+  $("#chart").innerHTML=data.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:100%;height:${Math.max(4,v/max*110)}px;border-radius:8px;background:${i===6?"var(--accent)":"var(--water)"};opacity:${i===6?1:.75}"></div><span class="muted" style="font-size:11px">${T[S.lang].days[i]}</span></div>`).join("");
+  $("#pairCard").hidden=S.paired; $("#pairedCard").hidden=!S.paired;
+}
+function setTab(k){S.tab=k;$$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==k);$$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===k));$("#scroll").scrollTop=0}
+let snackT=0,last=null;
+function snack(msg,undo){$("#snackText").textContent=msg;$("#undo").hidden=!undo;$("#snack").classList.add("show");clearTimeout(snackT);snackT=setTimeout(()=>$("#snack").classList.remove("show"),3500)}
+
+$$(".tab").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$$(".vessel").forEach(b=>b.onclick=()=>{const ml=+b.dataset.ml;last={ml,t:"14:20"};S.logs.push(last);S.debts.water=Math.max(0,S.debts.water-ml/700);render();snack(`+${ml} ${t("ml")} ${t("logged")}`,true)});
+$("#undo").onclick=()=>{if(last){S.logs=S.logs.filter(l=>l!==last);last=null;render()}$("#snack").classList.remove("show")};
+$("#coffee").onclick=()=>{S.coffee+=150;render();snack(t("coffee_sub"),false)};
+$("#later").onclick=()=>{S.flow="focus";render()};
+$("#pairBtn").onclick=()=>{const s=$("#pairStatus");s.hidden=false;s.textContent=t("pair_wait");setTimeout(()=>{S.paired=true;render()},2500)};
+let pt=0;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ritual]");if(!b)return;let left=b.dataset.ritual==="combo"?25:20,total=left;
+  $("#player").classList.add("show");const step=()=>{const el=total-left;const k=el<10?"p1":el<20?"p2":"p3";$("#pTitle").textContent=t(k);$("#pBody").textContent=t(k+"b");$("#secs").textContent=left;
+  if(left<=0){$("#player").classList.remove("show");S.debts.eyes=.05;S.flow="focus";S.logs.push({ml:250,t:"14:21"});render();snack(t("done_ritual"),false);return}left--;pt=setTimeout(step,1000)};step()});
+$("#pEnd").onclick=()=>{clearTimeout(pt);$("#player").classList.remove("show")};
+const sheet=v=>{$("#sheet").classList.toggle("show",v);$("#scrim").classList.toggle("show",v)};
+$("#openSettings").onclick=()=>sheet(true);$("#scrim").onclick=()=>sheet(false);
+$$(".switch").forEach(s=>s.onclick=()=>s.setAttribute("aria-checked",s.getAttribute("aria-checked")!=="true"));
+$$("#langSeg button,#sideLang button").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;applyLang()});
+$$("#themeSeg button,#sideTheme button").forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;applyTheme()});
+$$("[data-sim]").forEach(b=>b.onclick=()=>{const s=b.dataset.sim;if(s==="commit"){S.flow="open";setTab("flow")}else if(s==="focus")S.flow="focus";else $("#onb").classList.add("show");render()});
+$("#start").onclick=()=>$("#onb").classList.remove("show");
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+applyTheme();applyLang();setTab("flow");
+})();
+</script>
+</body>
+</html>

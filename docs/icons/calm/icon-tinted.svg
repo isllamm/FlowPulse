@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>FlowPulse — minimal droplet (tinted, grayscale)</title>
+  <defs><mask id="m"><rect width="1024" height="1024" fill="#fff"/><path d="M330 612 L440 612 L478 548 L532 690 L566 612 L694 612" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+  <rect width="1024" height="1024" fill="#000000"/>
+  <path d="M512 196 C440 300 300 452 300 610 C300 740 395 836 512 836 C629 836 724 740 724 610 C724 452 584 300 512 196 Z" fill="#BFBFBF" mask="url(#m)"/>
+</svg>

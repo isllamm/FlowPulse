@@ -556,12 +556,12 @@ New tokens replace `CrystalDaylight` / `AbyssalGlass` in `Tokens.kt` (names can 
 | `hairline` | `#E3DED3` | `#2E3330` | Card borders, dividers, progress track |
 | `textPrimary` | `#2A2E2B` | `#E6E8E3` | Body and numbers |
 | `textSecondary` | `#5E645F` | `#A3AAA4` | Captions |
-| `accent` | `#5E7D6C` | `#93B3A1` | Primary button, selected tab, links |
+| `accent` | `#56735F` | `#93B3A1` | Primary button, selected tab, links |
 | `onAccent` | `#FFFFFF` | `#1B1E1C` | Text on accent |
-| `water` | `#7C9CA6` | `#8FAAB3` | Water fill, bars (never small text) |
-| `due` | `#B0895A` (dot, bar) / `#8A6A40` (text) | `#C9A574` | "Due" — soft ochre, never red |
+| `water` | `#668893` | `#8FAAB3` | Water fill, bars (never small text) |
+| `due` | `#B0895A` (dot, bar) / `#7D5F38` (text) | `#C9A574` | "Due" — soft ochre, never red |
 
-- Check every text pair for ≥ 4.5:1 with a small contrast test before merging; adjust a shade if one fails.
+- Contrast checked: every text pair ≥ 4.5:1 (accent, water and due-text were deepened to pass). Prototype: `docs/prototype/calm.html`, icon drafts: `docs/icons/calm/`.
 - **Remove:** `CausticBackdrop` moving light, lens refraction and blur on cards, orb shimmer, saturation boost. Background is one flat color.
 - **Keep glass only on `GlassDock`:** a quiet frosted bar (low blur, no refraction rim). Snackbar becomes a flat card.
 - One elevation level, one corner radius family (cards 20, buttons 14, pills full).
