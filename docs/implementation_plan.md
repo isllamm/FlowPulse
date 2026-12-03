@@ -459,6 +459,8 @@ CI: PR → lint + JVM tests + Konsist + Android build (Linux). Main → iOS buil
 
 ## 11. Phases (MVP ≈ 12 weeks, after-MVP listed separately)
 
+> Phases 0–6 are built. **Next: Phases 7–11 (beta usability), see §14.**
+
 > Timeline depends on team size. Tell me the team size and I will adjust.
 
 | Phase | Weeks | Build | Done when |
@@ -504,7 +506,113 @@ flowpulse-kmp/
 ---
 
 ## 13. Open questions (need your answer)
-1. **Team size** — changes the timeline in §11.
+1. ~~**Team size**~~ — answered: solo, part-time (~12 h/week). Used for §14.
 2. **Coffee/tea** — should it count toward the water total (at some %), or only add to the goal as now?
 3. **Relay hosting** — where to host the small server (e.g. Fly.io, Cloud Run, your own)?
 4. **Minimum OS** — proposal: iOS 17+ (needed for Live Activity buttons) and Android 8.0+ (API 26), blur from Android 12.
+
+---
+
+## 14. Next phases (7–11): ready for a small engineering beta
+
+**Goal:** 20–50 engineers use FlowPulse every workday for 2 weeks and keep it on.
+**Capacity:** solo, part-time (~12 h/week) → about **13–14 weeks** in total.
+**Focus:** reliability first, fit each person's schedule, calmer nudges.
+**Not now (after the beta):** Apple Watch / Wear OS, macOS menu-bar app (Tier 3), VS Code / JetBrains plugins.
+
+### What blocks daily use today
+- Nudges, the Lock Screen glance and session tracking run **every day**, weekends included.
+- Goal, work hours, bedtime, strain intervals and vessel sizes are **fixed after onboarding** (no Settings for them; `vessel_preset` table unused).
+- No **snooze** or **pause**: one bad day means turning nudges off completely.
+- Laptop events only arrive while the app is open (**3 s polling, no APNs/FCM**); events older than 2 min expire.
+- Known crashes and stuck UI (backlog P0, `docs/context/README.md` §7).
+
+### Phase overview
+
+| Phase | Weeks | Theme | Done when |
+|---|---|---|---|
+| **7. Stabilize** | 2 | Fix crashes and stuck UI | P0 list empty; each fix has a regression test; all suites green |
+| **8. Fit my schedule** | 3 | Work days, editable settings, better logging | A Sun–Thu user gets zero nudges on Fri/Sat; every onboarding value editable in Settings |
+| **9. Calmer nudges** | 2–3 | Snooze, pause, quiet hours, fewer nags | Planner tests for snooze/pause/quiet hours/backoff; ≤ 8 nudges per day |
+| **10. Reliable laptop link** | 3 | Real push, hosted relay, battery | Commit → closed phone < 2 s on real devices; < 2% battery per 8 h |
+| **11. Beta** | 3 | Signing, privacy, QA, feedback, CI | TestFlight + Play internal live; real-device checklist passes |
+
+Order: 7 → 8 → 9 → 10 → 11. Relay hosting (Phase 10) can be set up during Phase 8 because it is mostly waiting on accounts.
+
+### Phase 7 — Stabilize (2 weeks)
+From the verified backlog (`docs/context/README.md` §7). P0 #1 (App Group) is already fixed in `65d51b2`.
+
+| Item | Fix |
+|---|---|
+| iOS chime crash | Check `engine.startAndReturnError` before `player.play()` (ObjC exceptions skip `runCatching`). |
+| Ritual player taps fall through | Consume input on the player backdrop, hide the dock, add `BackHandler`, keep the last `PlayerState` while fading out. |
+| QR crash on long relay URLs | Guard input size before `QrEncoder.encode`; show an error state instead. |
+| Language switch resets the app | Stop `key(languageTag)` from disposing `AppShell`; keep the Settings sheet and current tab. |
+| iOS `+250 ml` background race | Await `LiveActivityController.sync` before `LogWaterIntent.perform()` returns. |
+| Android permission dialog + rotation | `AndroidActivityLauncher` survives `MainActivity` recreation. |
+| Session attribution | Credit focus time by previous state; keep the real `SignalTier`. |
+| Nudge wind-down | Filter every `offersWater` kind (also `GazeAndSip`) in the evening wind-down. |
+| Settings switches | Turning nudges / Lock Screen on checks and asks for notification permission. |
+| Touch targets | ≥ 48 dp on onboarding steppers, Flow settings button, `GlassSegmented`. |
+
+### Phase 8 — Fit my schedule (3 weeks)
+
+**8.1 Work schedule**
+- New `WorkSchedule` model in `:core:domain`: work days + start/end per day.
+- Default: **Sun–Thu** when the app language is Arabic, **Mon–Fri** for English (editable; see open question below).
+- `PlanNudgesUseCase`, `ObserveGlanceSnapshotUseCase`, `ObserveTodayHydrationUseCase` (pacing) and `TrackWorkSessionUseCase` read the schedule. Days off: no nudges, no Lock Screen glance, no pace warnings; water logging still works.
+- Onboarding gets one extra step: "Which days do you work, and when?"
+
+**8.2 Settings you can change later** (new "My day" section in the Settings sheet)
+- Daily water goal, bedtime, evening wind-down.
+- Strain intervals as presets: **Gentle** (eyes 30 / neck 60 / water 60 / wrists 75 min), **Default** (20 / 40 / 45 / 50), **Strict** (15 / 30 / 40 / 40). Stored in DataStore; `StrainSettings` is passed in instead of `StrainSettings()` defaults.
+- Vessel sizes: edit the 3 buttons (reads and writes `vessel_preset`, so the database stays the source of truth).
+
+**8.3 Better logging**
+- Other drinks: sparkling and electrolyte count as water; tea joins coffee (goal offset). The model already has `BeverageType`; only the UI is missing.
+- Edit or delete a log from "Today's log"; add a log at an earlier time ("forgot to log at 10:00").
+- Long-press a vessel for a custom amount.
+
+**Data changes:** DataStore keys for schedule, presets and bedtime; SQLDelight `2.sqm` only if `vessel_preset` gets new columns. `verifySqlDelightMigration` must pass.
+**Tests:** planner and pacing tests for days off and per-day hours; Turbine tests for every new Settings intent; Konsist stays green; Arabic/English string parity.
+
+### Phase 9 — Calmer nudges (2–3 weeks)
+
+| Feature | Where | Rule |
+|---|---|---|
+| **Snooze 15 min** | Nudge action (Android + iOS), Flow banner | Moves only that nudge; still respects spacing and work hours. |
+| **Pause** | Flow screen, Settings, nudge action | 1 h, 2 h, or rest of today. Lock Screen shows "Paused until 14:30". |
+| **Days off** | Settings | Vacation / sick days: no nudges or glance until the chosen date. |
+| **Quiet hours** | Settings | Optional window (e.g. lunch 13:00–14:00) treated like a meeting. |
+| **Back off when ignored** | Planner | 2 ignored nudges in a row → spacing grows from 20 to 40 min until the next break. |
+| **Daily cap** | Planner | At most 8 nudges per day. |
+| **iOS parity** | `NudgeBridge` | Remove stale delivered nudges after 30 min; re-plan when the calendar changes. |
+
+**Data:** new `nudge_event` table (`shown`, `opened`, `snoozed`, `ignored`, `at`, `kind`) via `2.sqm` / `3.sqm`, local only. It feeds the backoff rule and a beta metric ("nudges acted on").
+**Tests:** pure planner tests for snooze, pause, quiet hours, backoff and cap; WorkManager / iOS schedulers stay thin.
+
+### Phase 10 — Reliable laptop link (3 weeks)
+- **Real push:** wire FCM (Android) and APNs (iOS) tokens to the relay, so commit / build / meeting events arrive while the app is closed. Keep polling as a fallback when the app is open.
+- **Relay security** (backlog P1 #6): CLI checks the QR `&pub=` pin; `POST /v1/events` requires `Bearer <cliSecret>`; limit body size and memory; don't wipe the phone's keys on a temporary `404` after a server restart.
+- **Hosting:** deploy `:server` (decision needed: Fly.io, Cloud Run or own server) with health checks and logs that hold no user data.
+- **CLI:** publish `flowpulse-cli` to npm; `hooks uninstall` cleans `core.hooksPath`; chain to repo-local hooks.
+- **Battery and GPU** (backlog P1 #9, #10): pause wave frames when nothing changes; throttle `WidgetCenter.reloadAllTimelines()` to real changes; observe Battery Saver / Low Power Mode and Reduce Motion while running.
+- **Measure:** commit → closed phone < 2 s; < 2% battery per 8 h workday on one mid-range Android and one iPhone.
+
+### Phase 11 — Beta (3 weeks)
+- **Signing:** new release keystore (the old one was public in git history), loaded from `keystore.properties` / CI secrets, never committed. Apple team + provisioning for the App Group.
+- **Privacy:** `PrivacyInfo.xcprivacy` (UserDefaults, file timestamps), Play data-safety form. Keep "Data Not Collected"; crash reporting opt-in only.
+- **Feedback in the app:** "Send feedback" in Settings opens an email with app version, OS and optional anonymous counts (nudges shown / acted on). No personal data.
+- **Polish:** Arabic for iOS `Info.plist`, widget gallery and `LogWaterIntent`; in-app font license (SIL OFL) screen; Android Health Connect rationale (backlog P1 #12).
+- **QA checklist on real devices:** locked-device `+250 ml`, airplane mode → no duplicate Health records, language switch, day off, pause, snooze, calendar meeting deferral.
+- **CI:** iOS `xcodebuild` job, Detekt/ktlint, Kover (≥ 90% domain), Roborazzi screenshots (light, dark, Arabic RTL, 2.0× font).
+- **Launch:** TestFlight + Play internal track, 20–50 engineers, 2 weeks.
+
+**Beta success signals** (collected only through voluntary feedback): still using it after 7 days, ≥ 40% of nudges acted on, crash-free sessions ≥ 99.5%, and no tester turning nudges off completely.
+
+### Open questions for Phases 7–11
+1. **Default work week** — Sun–Thu for Arabic and Mon–Fri for English, or ask every user during onboarding with no default?
+2. **Relay hosting** — Fly.io, Cloud Run or your own server? (Needed by Phase 10.)
+3. **Feedback channel** — email, a form, or a TestFlight-only feedback flow?
+4. **Coffee/tea** — still only raises the goal (current behaviour), or counts partly as water?
+

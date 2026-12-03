@@ -174,8 +174,10 @@ flowchart TD
 
 ## 7. Prioritized Known Backlog (Verified)
 
+Scheduled in `docs/implementation_plan.md` §14 (Phases 7–11).
+
 ### P0 — Critical
-1. **iOS `project.pbxproj` working-tree drift:** Ensure `Debug-Dev`/`Release-Dev` and `APP_GROUP_IDENTIFIER` match `HEAD` (`8cb44cb`) so `FlavorConfigTest` passes and App Group sharing works.
+1. ~~**iOS `project.pbxproj` working-tree drift:**~~ *Fixed in `65d51b2` (iOS dev configurations were removed on purpose; `APP_GROUP_IDENTIFIER` restored).* Ensure `Debug-Dev`/`Release-Dev` and `APP_GROUP_IDENTIFIER` match `HEAD` (`8cb44cb`) so `FlavorConfigTest` passes and App Group sharing works.
 2. **`IosChime` crash risk (`core/platform/.../PlatformModule.ios.kt#L79-L91`):** Check `engine.startAndReturnError(null)` return value before `player.play()` (ObjC `NSException` bypasses Kotlin `runCatching`).
 3. **`RitualsScreen` `Player` overlay pass-through (`feature/rituals/.../RitualsScreen.kt#L99-L114`):** Consume pointer input on the `Player` backdrop, hide/block `GlassDock`, add `BackHandler`, and keep last non-null `PlayerState` during `fadeOut()`.
 4. **`QrEncoder.encode` overflow crash (`feature/connector/.../QrEncoder.kt#L54-L65`):** Guard `utf8.size <= 271` to avoid `IllegalArgumentException` in composition on long custom relay URLs.
