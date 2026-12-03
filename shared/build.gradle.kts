@@ -41,6 +41,7 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.core.testing)
             implementation(libs.koin.test)
+            implementation(libs.kotlinx.collections.immutable)
         }
     }
 }

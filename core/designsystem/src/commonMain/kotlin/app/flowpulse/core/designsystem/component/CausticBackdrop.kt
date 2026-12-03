@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlin.time.TimeSource
 import androidx.compose.foundation.Canvas
@@ -31,13 +34,16 @@ public fun CausticBackdrop(modifier: Modifier = Modifier) {
     // (26 s per cycle), so 4 updates per second look identical to 60 fps at a fraction of the cost.
     val animate = !p.reduceMotion && !p.reduceTransparency
     var drift by remember { mutableFloatStateOf(0.5f) }
-    LaunchedEffect(animate) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(animate, lifecycleOwner) {
         if (!animate) { drift = 0.5f; return@LaunchedEffect }
-        val start = TimeSource.Monotonic.markNow()
-        while (true) {
-            val t = (start.elapsedNow().inWholeMilliseconds % 52_000L) / 26_000f // 0..2
-            drift = if (t <= 1f) t else 2f - t                                     // ping-pong
-            delay(250)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val start = TimeSource.Monotonic.markNow()
+            while (true) {
+                val t = (start.elapsedNow().inWholeMilliseconds % 52_000L) / 26_000f // 0..2
+                drift = if (t <= 1f) t else 2f - t                                     // ping-pong
+                delay(1_000)
+            }
         }
     }
     // Offscreen: the GPU keeps the finished picture as a texture and redraws it only when `drift` changes

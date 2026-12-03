@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val appearance = get<ObserveAppearanceUseCase>()().first { it.onboardingDone }
             if (!appearance.lockScreenGlance && !appearance.breakNudges) return@launch
+            // Let AppShell render its first frame cleanly before GrantPermissionsActivity steals focus.
+            kotlinx.coroutines.delay(800)
             prefs.edit().putBoolean(KEY_ASKED, true).apply()
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
