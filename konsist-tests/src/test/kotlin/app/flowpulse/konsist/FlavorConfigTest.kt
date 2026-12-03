@@ -8,8 +8,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Build flavors. prod is the real app (app.flowpulse, "FlowPulse"). dev installs next to it
+ * Build flavors. On Android, prod is the real app (app.flowpulse, "FlowPulse") and dev installs next to it
  * (app.flowpulse.dev, "FlowPulse Dev"). ProGuard (R8) is for the prod release only.
+ * iOS has one flavor (Debug + Release of app.flowpulse); the iOS dev configurations were removed on purpose.
  *
  * These checks read the build files, so a flavor cannot lose its app ID, name, App Group or ProGuard setting
  * without a test failing. See README.md, section "Flavors".
@@ -109,8 +110,6 @@ class FlavorConfigTest {
     private val flavors = mapOf(
         "Debug" to Flavor("app.flowpulse", "FlowPulse", "group.app.flowpulse"),
         "Release" to Flavor("app.flowpulse", "FlowPulse", "group.app.flowpulse"),
-        "Debug-Dev" to Flavor("app.flowpulse.dev", "FlowPulse Dev", "group.app.flowpulse.dev"),
-        "Release-Dev" to Flavor("app.flowpulse.dev", "FlowPulse Dev", "group.app.flowpulse.dev"),
     )
 
     @Test fun `every iOS configuration gives the app the ID, name and App Group of its flavor`() {
@@ -131,10 +130,12 @@ class FlavorConfigTest {
         }
     }
 
-    @Test fun `the dev configurations build the Kotlin framework in the matching mode`() {
-        val app = "PBXNativeTarget \"iosApp\""
-        assertEquals("debug", resolved(app, "Debug-Dev")["KOTLIN_FRAMEWORK_BUILD_TYPE"])
-        assertEquals("release", resolved(app, "Release-Dev")["KOTLIN_FRAMEWORK_BUILD_TYPE"])
+    @Test fun `iOS has only the Debug and Release configurations`() {
+        val names = configBlock.findAll(pbxproj).map { it.groupValues.last() }.toSet()
+        assertFalse(pbxproj.contains("-Dev"), "no iOS -Dev configuration may be referenced")
+        assertFalse(File(root, "iosApp/iosApp.xcodeproj/xcshareddata/xcschemes/iosApp-Dev.xcscheme").exists(),
+            "the iOS dev scheme points at configurations that no longer exist")
+        assertTrue(names.isNotEmpty())
     }
 
     @Test fun `the App Group comes from one setting in the entitlements, the Info plists and the Swift code`() {
@@ -151,13 +152,5 @@ class FlavorConfigTest {
             text("iosApp/Glance/GlanceData.swift").contains("forInfoDictionaryKey: \"FlowPulseAppGroup\""),
             "GlanceConfig must read the App Group from Info.plist",
         )
-    }
-
-    @Test fun `the dev scheme runs and archives the dev configurations`() {
-        val scheme = text("iosApp/iosApp.xcodeproj/xcshareddata/xcschemes/iosApp-Dev.xcscheme")
-        assertTrue(scheme.contains("buildConfiguration = \"Debug-Dev\""), "the dev scheme must run Debug-Dev")
-        assertTrue(scheme.contains("buildConfiguration = \"Release-Dev\""), "the dev scheme must archive Release-Dev")
-        assertFalse(scheme.contains("buildConfiguration = \"Debug\""), "the dev scheme must not use the prod Debug configuration")
-        assertFalse(scheme.contains("buildConfiguration = \"Release\""), "the dev scheme must not use the prod Release configuration")
     }
 }

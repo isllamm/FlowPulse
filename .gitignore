@@ -14,3 +14,15 @@ iosApp/Pods/
 iosApp/build/
 DerivedData/
 .claude/
+androidApp/prod/
+androidApp/dev/
+*.apk
+*.aab
+
+# Signing secrets: never commit
+*.jks
+*.keystore
+keystore.properties
+# Build outputs
+androidApp/prod/
+androidApp/dev/

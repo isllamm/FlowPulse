@@ -6,7 +6,11 @@ enum GlanceConfig {
     /// The App Group of this build flavor (prod: group.app.flowpulse, dev: group.app.flowpulse.dev). The Xcode
     /// project sets it once per flavor (APP_GROUP_IDENTIFIER) and copies it into both Info.plists and both
     /// entitlements files, so the app and the widget always agree. The fallback only covers a missing key.
-    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "FlowPulseAppGroup") as? String ?? "group.app.flowpulse"
+    static let appGroup: String = {
+        // An unset build setting arrives as "" (or a literal "$(…)"): fall back instead of breaking widgets.
+        let value = Bundle.main.object(forInfoDictionaryKey: "FlowPulseAppGroup") as? String ?? ""
+        return value.isEmpty || value.hasPrefix("$(") ? "group.app.flowpulse" : value
+    }()
     static let snapshotKey = "glance.snapshot.v1"
     static let gazeAndSipURL = URL(string: "flowpulse://ritual/GazeAndSip")!
     static let waterURL = URL(string: "flowpulse://water")!
