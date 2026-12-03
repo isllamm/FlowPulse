@@ -33,4 +33,6 @@
     <string name="language">Language</string>
     <string name="language_ar">العربي</string>
     <string name="language_en">English</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_water">Water</string>
 </resources>

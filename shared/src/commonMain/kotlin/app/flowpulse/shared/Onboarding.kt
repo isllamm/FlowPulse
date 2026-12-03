@@ -1,5 +1,7 @@
 package app.flowpulse.shared
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -34,11 +34,11 @@ import app.flowpulse.core.designsystem.IllustrationKind
 import app.flowpulse.core.designsystem.LiquidGlass
 import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.component.CausticBackdrop
-import app.flowpulse.core.designsystem.component.GlassMaterial
 import app.flowpulse.core.designsystem.component.PrimaryButton
 import app.flowpulse.core.designsystem.component.glassClickable
-import app.flowpulse.core.designsystem.component.liquidGlass
+import app.flowpulse.core.designsystem.component.surface
 import app.flowpulse.core.designsystem.formatLiters
+import androidx.compose.foundation.background
 import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.core.domain.model.Milliliters
 import app.flowpulse.shared.resources.Res
@@ -64,7 +64,7 @@ internal fun OnboardingScreen(onDone: (Milliliters) -> Unit) {
             Spacer(Modifier.height(18.dp))
             Text(stringResource(Res.string.onb_goal_label), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
             Row(
-                Modifier.fillMaxWidth().liquidGlass(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), GlassMaterial.Regular).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().surface(LiquidGlassShapes.card).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StepButton("−", stringResource(Res.string.onb_goal_less)) { goal = (goal - 250).coerceAtLeast(1_000) }
@@ -85,7 +85,7 @@ internal fun OnboardingScreen(onDone: (Milliliters) -> Unit) {
 private fun StepButton(symbol: String, label: String, onClick: () -> Unit) {
     val c = LiquidGlass.colors
     Box(
-        Modifier.size(44.dp).glassClickable(onClick = onClick).liquidGlass(CircleShape, GlassMaterial.Clear, elevation = 3.dp)
+        Modifier.size(44.dp).glassClickable(onClick = onClick).background(c.track, CircleShape)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Text(symbol, color = c.textPrimary, style = MaterialTheme.typography.titleLarge) }

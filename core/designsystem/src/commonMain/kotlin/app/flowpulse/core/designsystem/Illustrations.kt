@@ -23,16 +23,17 @@ public data class IllustrationPalette(
     val accent: Color, val ground: Color, val line: Color,
 ) {
     val lineSoft: Color get() = line.copy(alpha = 0.6f)
-    val highlight: Color get() = Color.White.copy(alpha = 0.8f)
+    val highlight: Color get() = Color.White.copy(alpha = 0.35f)
 
     public companion object {
+        // Phase 6.5 sage and sand: three matte tones (sand, water, sage) plus a soft charcoal line.
         public val Light: IllustrationPalette = IllustrationPalette(
-            Color(0xFFDFF3FB), Color(0xFF38BDF8), Color(0xFF0284C7), Color.White.copy(alpha = 0.65f),
-            Color(0xFF2DD4BF), Color(0xFFBFE6F3), Color(0xFF0B3B52),
+            Color(0xFFEDE8DC), Color(0xFF8FAAB3), Color(0xFF668893), Color(0xFFFBFAF6).copy(alpha = 0.7f),
+            Color(0xFF93B3A1), Color(0xFFE3DED3), Color(0xFF5E645F),
         )
         public val Dark: IllustrationPalette = IllustrationPalette(
-            Color(0xFF0B2A3A), Color(0xFF38BDF8), Color(0xFF0369A1), Color.White.copy(alpha = 0.12f),
-            Color(0xFF2DD4BF), Color(0xFF0E3546), Color(0xFFBDE8F7),
+            Color(0xFF232725), Color(0xFF668893), Color(0xFF4F6B74), Color.White.copy(alpha = 0.06f),
+            Color(0xFF93B3A1), Color(0xFF2E3330), Color(0xFFA3AAA4),
         )
     }
 }

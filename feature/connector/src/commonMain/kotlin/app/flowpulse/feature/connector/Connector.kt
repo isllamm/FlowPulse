@@ -1,11 +1,11 @@
 package app.flowpulse.feature.connector
 
+import androidx.compose.runtime.getValue
 import app.flowpulse.core.designsystem.component.surface
 import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +46,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.flowpulse.core.designsystem.FlowPulseIcons
-import app.flowpulse.core.designsystem.Illustration
-import app.flowpulse.core.designsystem.IllustrationKind
 import app.flowpulse.core.designsystem.LiquidGlass
 import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.LiquidGlassSpacing
@@ -169,7 +165,6 @@ public fun ConnectorScreen(
         verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         ScreenHeader(stringResource(Res.string.connect_title), stringResource(Res.string.connect_subtitle))
-        Illustration(IllustrationKind.Connect, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 300.dp).fillMaxWidth())
 
         SurfaceCard {
             Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
@@ -225,8 +220,8 @@ public fun ConnectorScreen(
                     is ConnectorStatus.Paired -> {
                         StatusChip(
                             text = stringResource(Res.string.paired_chip, s.tokenPreview),
-                            dotColor = c.boundary,
-                            textColor = c.boundary,
+                            dotColor = c.accent,
+                            textColor = c.textPrimary,
                         )
                         Text(stringResource(Res.string.paired_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                         TerminalSnippet("$ npx flowpulse-cli hooks install --global")
@@ -261,10 +256,10 @@ private fun TerminalSnippet(command: String) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(
             command,
-            color = Color(0xFFBDE8F7),
+            color = LiquidGlass.colors.textPrimary,
             fontFamily = FontFamily.Monospace,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.fillMaxWidth().background(Color(0xE0031520), RoundedCornerShape(14.dp)).padding(12.dp),
+            modifier = Modifier.fillMaxWidth().background(LiquidGlass.colors.track, LiquidGlassShapes.button).padding(12.dp),
         )
     }
 }
@@ -277,9 +272,7 @@ private fun LaterRow(icon: ImageVector, title: String, subtitle: String) {
         Modifier.fillMaxWidth().alpha(0.6f).surface().padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.track), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = c.accent, modifier = Modifier.size(24.dp))
-        }
+        Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(24.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
@@ -294,7 +287,7 @@ private fun PairingQr(payload: String, modifier: Modifier) {
     Canvas(modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) {
         val n = matrix.size
         val cell = size.minDimension / n
-        val ink = Color(0xFF0B2533)
+        val ink = Color(0xFF2A2E2B)
         for (y in 0 until n) {
             for (x in 0 until n) {
                 if (matrix[y][x]) {

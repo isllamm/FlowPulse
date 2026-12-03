@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ themed icon. One color; the system tints it. -->
+<!-- From docs/icons/calm/android-monochrome.svg (Android 13+ themed icon). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:translateX="11.2" android:translateY="10.95" android:scaleX="0.0836" android:scaleY="0.0836">
-        <group>
-            <clip-path android:pathData="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" />
-            <path android:pathData="M220 604 L404 604 C420 604 430 598 438 586 L470 526 L522 690 L552 616 C557 607 563 604 574 604 L804 604 L804 900 L220 900 Z" android:fillColor="#FF000000" />
-        </group>
-        <path android:pathData="M512 168 C430 290 262 450 262 612 C262 750 374 862 512 862 C650 862 762 750 762 612 C762 450 594 290 512 168 Z" android:strokeColor="#FF000000" android:strokeWidth="44" />
+    <group android:translateX="21.76" android:translateY="21.76" android:scaleX="0.62" android:scaleY="0.62">
+        <path android:pathData="M52 23a29 29 0 1 1-27.2 19" android:strokeColor="#FF000000" android:strokeWidth="7.5" android:strokeLineCap="round" />
+        <path android:pathData="M35 54h9.5l4.5-8.5 6 15 4.2-6.5H69" android:strokeColor="#FF000000" android:strokeWidth="4.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
     </group>
 </vector>

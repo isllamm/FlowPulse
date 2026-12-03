@@ -1,16 +1,15 @@
 package app.flowpulse.feature.insights
 
+import androidx.compose.runtime.getValue
 import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,13 +25,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalDensity
@@ -149,7 +146,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** Glass bars + dashed goal line, like the prototype. */
+/** Flat matte bars (today in the accent color) + dashed goal line, like the calm prototype. */
 @Composable
 private fun WeekChart(state: InsightsUiState) {
     val c = LiquidGlass.colors
@@ -176,16 +173,8 @@ private fun WeekChart(state: InsightsUiState) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.height(barArea), contentAlignment = Alignment.BottomCenter) {
                         val h = (barArea.value * d.water.value / maxMl).coerceAtLeast(4f).dp
-                        val shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
-                        Box(
-                            Modifier.fillMaxWidth().height(h)
-                                .then(if (isToday) Modifier.border(2.dp, c.accent, shape) else Modifier)
-                                .clip(shape)
-                                .background(Brush.verticalGradient(listOf(c.waterTop, c.waterBottom)), shape)
-                                .alpha(0.9f),
-                        ) {
-                            Box(Modifier.padding(start = 3.dp, top = 4.dp, bottom = 4.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.5f)))
-                        }
+                        val shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                        Box(Modifier.fillMaxWidth().height(h).clip(shape).background(if (isToday) c.accent else c.waterTop, shape))
                     }
                     BarLabel(if (isToday) todayLabel else names[d.day.dayOfWeek.isoDayNumber - 1], c.textSecondary)
                 }

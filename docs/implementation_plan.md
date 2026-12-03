@@ -609,7 +609,7 @@ New tokens replace `CrystalDaylight` / `AbyssalGlass` in `Tokens.kt` (names can 
 #### E. Steps and checks
 1. **Week 1:** update `docs/prototype` with the new palette, layouts, copy samples and icon; you approve it.
 2. **Week 2:** tokens, surfaces, dock, remove backdrop/orb effects; Flow and Water screens.
-3. **Week 3:** Rituals, Insights, Connect, Settings, Onboarding; illustrations; icon exports.
+3. **Week 3:** Rituals, Insights, Connect, Settings, Onboarding; illustrations; icon exports. *Done:* flat Rituals list and ring player, flat Insights bars (today in sage), Connect without illustration, Settings grouped (Notifications, Water, Appearance, Language) on flat cards, matte Onboarding, matte illustration palette, pulse ring icon on iOS / Android / notification / Play 512, Konsist rule "liquidGlass only in Glass.kt and GlassDock.kt". *Left for Phase 7:* hide the Connect simulator buttons outside the dev flavor (needs a flavor flag in shared code); Icon Composer layers for iOS 26.
 4. **Week 4:** copy rewrite (Arabic + English + Swift + Android widget), screenshot review in light/dark/Arabic/English, update `docs/design-guide.md` and AGENTS.md.
 
 **Done when:** prototype approved; every screen uses only the new tokens; Konsist glass rule passes; string parity test passes and no string contains emoji; contrast test passes; icon readable at 29 pt.

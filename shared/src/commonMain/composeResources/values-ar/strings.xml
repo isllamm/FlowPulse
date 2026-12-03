@@ -35,4 +35,6 @@
     <string name="onb_goal_more">زوّد الهدف</string>
     <string name="onb_start">يلا بينا</string>
     <string name="onb_fine">دي اقتراحات، مش نصيحة طبية. تقدر تغيّر الهدف في أي وقت.</string>
+    <string name="settings_notifications">الإشعارات</string>
+    <string name="settings_water">المية</string>
 </resources>

@@ -1,11 +1,10 @@
 package app.flowpulse.feature.rituals
 
-import app.flowpulse.core.designsystem.component.surface
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -27,15 +25,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.heightIn
+import app.flowpulse.core.designsystem.component.ReadinessRing
+import app.flowpulse.core.designsystem.component.GlassDivider
+import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,9 +45,8 @@ import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.designsystem.CollectEffects
 import app.flowpulse.core.designsystem.EyesFreeTheme
 import app.flowpulse.core.designsystem.FlowPulseIcons
-import app.flowpulse.core.designsystem.Illustration
-import app.flowpulse.core.designsystem.IllustrationKind
 import app.flowpulse.core.designsystem.LiquidGlass
+import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.component.GhostButton
 import app.flowpulse.core.designsystem.component.ScreenHeader
@@ -103,8 +99,15 @@ public fun RitualsScreen(state: RitualsUiState, onIntent: (RitualsIntent) -> Uni
             verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s),
         ) {
             ScreenHeader(stringResource(Res.string.rituals_title), stringResource(Res.string.rituals_subtitle))
-            Illustration(IllustrationKind.RitualHorizon, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 300.dp).fillMaxWidth())
-            state.rituals.forEach { r -> RitualRow(r) { onIntent(RitualsIntent.Start(r)) } }
+            // One quiet list (Phase 6.5): rows in a single card, no illustration.
+            SurfaceCard(padding = LiquidGlassSpacing.s) {
+                Column {
+                    state.rituals.forEachIndexed { i, r ->
+                        if (i > 0) GlassDivider(Modifier.padding(horizontal = LiquidGlassSpacing.s))
+                        RitualRow(r) { onIntent(RitualsIntent.Start(r)) }
+                    }
+                }
+            }
             Text(stringResource(Res.string.not_medical), color = c.textSecondary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(LiquidGlassSpacing.xl))
         }
@@ -119,21 +122,19 @@ private fun RitualRow(r: RitualKind, onClick: () -> Unit) {
     val c = LiquidGlass.colors
     val (name, desc) = r.texts()
     Row(
-        Modifier.fillMaxWidth().surface().clickable(role = Role.Button, onClick = onClick).padding(LiquidGlassSpacing.m),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(LiquidGlassShapes.button).clickable(role = Role.Button, onClick = onClick).padding(LiquidGlassSpacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(MaterialTheme.shapes.medium).background(c.track), contentAlignment = Alignment.Center) {
-            Icon(r.icon(), null, tint = c.accent, modifier = Modifier.size(24.dp))
-        }
+        Icon(r.icon(), null, tint = c.textSecondary, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(horizontal = LiquidGlassSpacing.m)) {
             if (r == RitualKind.GazeAndSip) Text(
-                stringResource(Res.string.best_at_commit).uppercase(), color = c.boundary,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.5.sp),
+                stringResource(Res.string.best_at_commit), color = c.accent,
+                style = MaterialTheme.typography.labelMedium,
             )
             Text(stringResource(name), color = c.textPrimary, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(desc), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
         }
-        Text(stringResource(Res.string.seconds_short, r.duration.inWholeSeconds.toInt()), color = c.accent, style = MaterialTheme.typography.titleMedium.tabular)
+        Text(stringResource(Res.string.seconds_short, r.duration.inWholeSeconds.toInt()), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium.tabular)
     }
 }
 
@@ -147,12 +148,12 @@ private fun Player(p: PlayerState, onEnd: () -> Unit) {
         Modifier.fillMaxSize().background(c.bgTop).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(220.dp).semantics { contentDescription = left }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = 10f
-                drawArc(c.textPrimary.copy(alpha = 0.12f), 0f, 360f, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke))
-                drawArc(c.shimmer, -90f, 360f * (1 - progress), false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke, cap = StrokeCap.Round))
-            }
+        // Same calm ring as the Focus screen, counting down. Eyes-free: dark, dim, no shimmer.
+        ReadinessRing(
+            progress = 1f - progress,
+            modifier = Modifier.size(220.dp).semantics { contentDescription = left },
+            stroke = 8.dp,
+        ) {
             Text("${p.secondsLeft}", color = c.textPrimary, style = MaterialTheme.typography.displayLarge.tabular.copy(fontSize = 56.sp, lineHeight = 60.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
         }
         Spacer(Modifier.height(28.dp))

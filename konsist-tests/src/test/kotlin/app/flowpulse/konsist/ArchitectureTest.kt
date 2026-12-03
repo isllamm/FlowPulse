@@ -48,6 +48,13 @@ class ArchitectureTest {
         }
     }
 
+    /** Calm UI (Phase 6.5): refracting glass is only for the tab bar. Everything else uses Modifier.surface(). */
+    @Test fun `liquid glass is used only by the tab bar`() {
+        production.files
+            .filter { !it.path.contains("/docs/") && it.name != "Glass" && it.name != "GlassDock" }
+            .assertFalse { it.text.contains(".liquidGlass(") }
+    }
+
     @Test fun `ports are interfaces in the domain port package`() {
         Konsist.scopeFromModule("core/domain").files.filter { it.packagee?.name?.endsWith(".port") == true }
             .assertTrue { it.classes().isEmpty() } // only interfaces, no implementations

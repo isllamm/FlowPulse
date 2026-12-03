@@ -1,5 +1,7 @@
 package app.flowpulse.shared
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,11 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,18 +47,18 @@ import app.flowpulse.core.designsystem.FlowPulseIcons
 import app.flowpulse.core.designsystem.LocalAppFonts
 import app.flowpulse.core.designsystem.ThemeChoice
 import app.flowpulse.core.designsystem.LiquidGlass
+import androidx.compose.foundation.layout.ColumnScope
+import app.flowpulse.core.designsystem.component.SurfaceCard
 import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.LiquidGlassSpacing
 import app.flowpulse.core.designsystem.LiquidGlassTheme
 import app.flowpulse.core.designsystem.component.CausticBackdrop
 import app.flowpulse.core.designsystem.component.DockItem
 import app.flowpulse.core.designsystem.component.GlassDock
-import app.flowpulse.core.designsystem.component.GlassMaterial
 import app.flowpulse.core.designsystem.component.LocalLiquidBackdrop
 import app.flowpulse.core.designsystem.component.SwitchRow
 import app.flowpulse.core.designsystem.component.liquidBackdropSource
 import app.flowpulse.core.designsystem.component.surface
-import app.flowpulse.core.designsystem.component.liquidGlass
 import app.flowpulse.core.designsystem.component.rememberLiquidBackdrop
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.RitualKind
@@ -229,7 +229,7 @@ private fun AppShell(
             dragHandle = null,
         ) {
             CompositionLocalProvider(LocalLiquidBackdrop provides null) {
-                Column(Modifier.fillMaxWidth().liquidGlass(LiquidGlassShapes.sheet, GlassMaterial.Strong, elevation = 0.dp)) {
+                Column(Modifier.fillMaxWidth().background(LiquidGlass.colors.bgTop, LiquidGlassShapes.sheet)) {
                     Box(
                         Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 14.dp)
                             .size(40.dp, 5.dp).clip(LiquidGlassShapes.pill).background(LiquidGlass.colors.track),
@@ -268,6 +268,14 @@ private fun GlassSnackbar(data: androidx.compose.material3.SnackbarData) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyMedium, color = LiquidGlass.colors.textSecondary, modifier = Modifier.padding(start = 4.dp))
+        SurfaceCard(padding = 14.dp) { Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s), content = content) }
+    }
+}
+
+@Composable
 private fun SettingsSheet(
     appearance: app.flowpulse.core.domain.model.AppearancePrefs,
     notice: String?,
@@ -279,37 +287,41 @@ private fun SettingsSheet(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = LiquidGlassSpacing.screenMargin).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
-        Text(stringResource(Res.string.language), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-        GlassSegmented(
-            options = listOf(
-                AppLanguage.Arabic to stringResource(Res.string.language_ar),
-                AppLanguage.English to stringResource(Res.string.language_en),
-            ),
-            selected = appearance.language,
-            onSelect = { onIntent(AppIntent.SetLanguage(it)) },
-            // Each language name shows in its own font, whatever language the app is in.
-            optionFontFamily = { language -> if (language == AppLanguage.Arabic) fonts.arabic else fonts.english },
-        )
-        Text(stringResource(Res.string.appearance), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-        GlassSegmented(
-            options = listOf(
-                ThemeMode.System to stringResource(Res.string.theme_system),
-                ThemeMode.Light to stringResource(Res.string.theme_light),
-                ThemeMode.Dark to stringResource(Res.string.theme_dark),
-            ),
-            selected = appearance.themeMode,
-            onSelect = { onIntent(AppIntent.SetTheme(it)) },
-        )
         if (notice != null) {
             Text(notice, style = MaterialTheme.typography.bodyMedium, color = c.due)
         }
-        Column {
+        SettingsGroup(stringResource(Res.string.settings_notifications)) {
+            SwitchRow(stringResource(Res.string.break_nudges), stringResource(Res.string.break_nudges_sub), appearance.breakNudges, { onIntent(AppIntent.SetBreakNudges(it)) })
+            SwitchRow(stringResource(Res.string.calendar_shield), stringResource(Res.string.calendar_shield_sub), appearance.calendarShield, { onIntent(AppIntent.SetCalendarShield(it)) }, showDivider = true)
+            SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
+        }
+        SettingsGroup(stringResource(Res.string.settings_water)) {
+            SwitchRow(stringResource(Res.string.health_sync), stringResource(Res.string.health_sync_sub), appearance.healthSync, { onIntent(AppIntent.SetHealthSync(it)) })
+        }
+        SettingsGroup(stringResource(Res.string.appearance)) {
+            GlassSegmented(
+                options = listOf(
+                    ThemeMode.System to stringResource(Res.string.theme_system),
+                    ThemeMode.Light to stringResource(Res.string.theme_light),
+                    ThemeMode.Dark to stringResource(Res.string.theme_dark),
+                ),
+                selected = appearance.themeMode,
+                onSelect = { onIntent(AppIntent.SetTheme(it)) },
+            )
             SwitchRow(stringResource(Res.string.reduce_transparency), stringResource(Res.string.reduce_transparency_sub), appearance.reduceTransparency, { onIntent(AppIntent.SetReduceTransparency(it)) })
             SwitchRow(stringResource(Res.string.reduce_motion), stringResource(Res.string.reduce_motion_sub), appearance.reduceMotion, { onIntent(AppIntent.SetReduceMotion(it)) }, showDivider = true)
-            SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
-            SwitchRow(stringResource(Res.string.break_nudges), stringResource(Res.string.break_nudges_sub), appearance.breakNudges, { onIntent(AppIntent.SetBreakNudges(it)) }, showDivider = true)
-            SwitchRow(stringResource(Res.string.calendar_shield), stringResource(Res.string.calendar_shield_sub), appearance.calendarShield, { onIntent(AppIntent.SetCalendarShield(it)) }, showDivider = true)
-            SwitchRow(stringResource(Res.string.health_sync), stringResource(Res.string.health_sync_sub), appearance.healthSync, { onIntent(AppIntent.SetHealthSync(it)) }, showDivider = true)
+        }
+        SettingsGroup(stringResource(Res.string.language)) {
+            GlassSegmented(
+                options = listOf(
+                    AppLanguage.Arabic to stringResource(Res.string.language_ar),
+                    AppLanguage.English to stringResource(Res.string.language_en),
+                ),
+                selected = appearance.language,
+                onSelect = { onIntent(AppIntent.SetLanguage(it)) },
+                // Each language name shows in its own font, whatever language the app is in.
+                optionFontFamily = { language -> if (language == AppLanguage.Arabic) fonts.arabic else fonts.english },
+            )
         }
     }
 }
