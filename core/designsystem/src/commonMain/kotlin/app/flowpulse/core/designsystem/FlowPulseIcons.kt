@@ -10,14 +10,17 @@ import androidx.compose.ui.unit.dp
 
 /**
  * App icons as 24dp stroke vectors (same set as the prototype).
+ * Tab bar uses the Phase 6.5 "soft line" set: pulse ring, drop, leaf, bars, laptop.
  * Own icons instead of material-icons-extended: smaller binary, one consistent stroke style.
  */
 public object FlowPulseIcons {
-    public val Flow: ImageVector by lazy { stroke("Flow", "M12 3c-2.5 3.5-6 7-6 11a6 6 0 0 0 12 0c0-4-3.5-7.5-6-11z", "M7 14h2.5l1.2-2.5 2 5 1.3-2.5H17") }
-    public val Water: ImageVector by lazy { stroke("Water", "M5 4h14l-1.7 16H6.7z", "M6 11c3-1.2 9 1.2 12 0") }
+    public val Flow: ImageVector by lazy { stroke("Flow", "M12 4a8 8 0 1 1-7.5 5.2", "M7.5 12.5h2.4l1.2-2.3 1.8 4.4 1.2-2.1h2.4") }
+    public val Water: ImageVector by lazy { stroke("Water", "M12 3.5c-2.8 3.6-5.5 6.6-5.5 10a5.5 5.5 0 0 0 11 0c0-3.4-2.7-6.4-5.5-10z") }
     public val Eye: ImageVector by lazy { stroke("Eye", "M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z") }
-    public val Insights: ImageVector by lazy { stroke("Insights", "M6 20V11", "M12 20V5", "M18 20v-6") }
-    public val Connect: ImageVector by lazy { stroke("Connect", "m4 17 5-5-5-5", "M12 19h8") }
+    public val Insights: ImageVector by lazy { stroke("Insights", "M6 19v-5", "M12 19V7", "M18 19v-9") }
+    public val Connect: ImageVector by lazy { stroke("Connect", "M6.5 6h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 13.5v-6A1.5 1.5 0 0 1 6.5 6z", "M3 18.5h18") }
+    /** Tab bar: Rituals (a leaf, for rest). */
+    public val Rituals: ImageVector by lazy { stroke("Rituals", "M5 19c0-8 5-13 14-14-1 9-6 14-14 14z", "M5 19l7-7") }
     public val Droplet: ImageVector by lazy { stroke("Droplet", "M12 3c-2.5 3.5-6 7-6 11a6 6 0 0 0 12 0c0-4-3.5-7.5-6-11z") }
     public val Glass: ImageVector by lazy { stroke("Glass", "M6 4h12l-1.5 16h-9z", "M7 11c3-1 7 1 10 0") }
     public val Bottle: ImageVector by lazy { stroke("Bottle", "M10 2h4v3l2 2v13a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V7l2-2z", "M8 12h8") }

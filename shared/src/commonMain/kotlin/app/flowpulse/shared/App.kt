@@ -204,7 +204,7 @@ private fun AppShell(
                     items = listOf(
                         DockItem(stringResource(Res.string.tab_flow), FlowPulseIcons.Flow),
                         DockItem(stringResource(Res.string.tab_water), FlowPulseIcons.Water),
-                        DockItem(stringResource(Res.string.tab_rituals), FlowPulseIcons.Eye),
+                        DockItem(stringResource(Res.string.tab_rituals), FlowPulseIcons.Rituals),
                         DockItem(stringResource(Res.string.tab_insights), FlowPulseIcons.Insights),
                         DockItem(stringResource(Res.string.tab_connect), FlowPulseIcons.Connect),
                     ),
