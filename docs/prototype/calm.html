@@ -11,17 +11,26 @@
 :root{
   --bg:#F4F1EA; --card:#FBFAF6; --line:#E3DED3; --text:#2A2E2B; --text2:#5E645F;
   --accent:#56735F; --on-accent:#FFFFFF; --water:#668893; --due:#B0895A; --due-text:#7D5F38;
+  --glass-tint:rgba(251,250,246,.28); --pill-tint:rgba(255,255,255,.6); --glass-sheen:rgba(255,255,255,.55); --glass-top:rgba(255,255,255,.35); --glass-bottom:rgba(255,255,255,.12);
+  --glass-edge-hi:rgba(255,255,255,.95); --glass-edge-lo:rgba(255,255,255,.5);
+  --glass-rim:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 1px rgba(42,46,43,.10),inset 0 0 0 .5px rgba(42,46,43,.10),inset 0 0 14px rgba(255,255,255,.55),inset 0 -8px 16px rgba(94,125,108,.10);
   --dock:rgba(251,250,246,.72); --shadow:0 1px 2px rgba(42,46,43,.06),0 4px 14px rgba(42,46,43,.05);
   --page:#E9E5DC; --page-text:#2A2E2B; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#1B1E1C; --card:#232725; --line:#2E3330; --text:#E6E8E3; --text2:#A3AAA4;
   --accent:#93B3A1; --on-accent:#1B1E1C; --water:#8FAAB3; --due:#C9A574; --due-text:#C9A574;
+  --glass-tint:rgba(35,39,37,.30); --pill-tint:rgba(147,179,161,.16); --glass-sheen:rgba(255,255,255,.16); --glass-top:rgba(255,255,255,.10); --glass-bottom:rgba(255,255,255,.03);
+  --glass-edge-hi:rgba(255,255,255,.40); --glass-edge-lo:rgba(255,255,255,.14);
+  --glass-rim:inset 0 1.5px 0 rgba(255,255,255,.30),inset 0 -1.5px 1px rgba(0,0,0,.35),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 0 14px rgba(255,255,255,.08),inset 0 -8px 16px rgba(147,179,161,.10);
   --dock:rgba(35,39,37,.72); --shadow:0 1px 2px rgba(0,0,0,.3);
   --page:#121413; --page-text:#E6E8E3; color-scheme:dark; } }
 :root[data-theme="dark"]{
   --bg:#1B1E1C; --card:#232725; --line:#2E3330; --text:#E6E8E3; --text2:#A3AAA4;
   --accent:#93B3A1; --on-accent:#1B1E1C; --water:#8FAAB3; --due:#C9A574; --due-text:#C9A574;
+  --glass-tint:rgba(35,39,37,.30); --pill-tint:rgba(147,179,161,.16); --glass-sheen:rgba(255,255,255,.16); --glass-top:rgba(255,255,255,.10); --glass-bottom:rgba(255,255,255,.03);
+  --glass-edge-hi:rgba(255,255,255,.40); --glass-edge-lo:rgba(255,255,255,.14);
+  --glass-rim:inset 0 1.5px 0 rgba(255,255,255,.30),inset 0 -1.5px 1px rgba(0,0,0,.35),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 0 14px rgba(255,255,255,.08),inset 0 -8px 16px rgba(147,179,161,.10);
   --dock:rgba(35,39,37,.72); --shadow:0 1px 2px rgba(0,0,0,.3);
   --page:#121413; --page-text:#E6E8E3; color-scheme:dark; }
 
@@ -37,7 +46,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .phone{width:390px;max-width:100%;height:844px;border-radius:52px;padding:10px;background:#2A2E2B;flex-shrink:0}
 .screen{position:relative;height:100%;border-radius:42px;overflow:hidden;background:var(--bg);color:var(--text)}
 .status{height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-size:14px;font-weight:500;direction:ltr}
-.scroll{position:absolute;inset:50px 0 0;overflow-y:auto;padding:8px 20px 120px;scrollbar-width:none}
+.scroll{position:absolute;inset:50px 0 0;overflow-y:auto;padding:8px 20px 104px;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
 h1{font-size:26px;font-weight:500;margin:4px 0 2px}
 .sub{font-size:13px;color:var(--text2)}
@@ -73,12 +82,28 @@ h1{font-size:26px;font-weight:500;margin:4px 0 2px}
 details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:500}
 details summary::-webkit-details-marker{display:none}
 
-/* dock: the only glass */
-.dock{position:absolute;left:14px;right:14px;bottom:20px;height:68px;border-radius:999px;display:flex;justify-content:space-around;align-items:center;padding:0 6px;
-  background:var(--dock);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line)}
-.tab{flex:1;height:56px;border:0;background:none;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text2)}
+/* dock: the only liquid glass in the app.
+   Layers: refracting backdrop (SVG displacement, Chromium) -> tint -> sheen -> bright rim -> soft drop shadow.
+   Browsers without url() backdrop filters keep the blur + saturate fallback. */
+.dock{position:absolute;left:14px;right:14px;bottom:20px;height:68px;border-radius:999px;display:flex;justify-content:space-around;align-items:center;padding:0 6px;z-index:10;isolation:isolate;
+  background:var(--glass-tint);
+  -webkit-backdrop-filter:blur(3px) saturate(1.8) brightness(1.06);
+  backdrop-filter:blur(3px) saturate(1.8) brightness(1.06);
+  backdrop-filter:url(#liquid) blur(2px) saturate(1.8) brightness(1.06);
+  box-shadow:var(--glass-rim),0 10px 30px rgba(42,46,43,.16),0 2px 6px rgba(42,46,43,.08)}
+.dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(120% 90% at 30% -20%,var(--glass-sheen),transparent 55%),linear-gradient(180deg,var(--glass-top),transparent 45%,var(--glass-bottom))}
+.dock::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1.2px;
+  background:linear-gradient(160deg,var(--glass-edge-hi),transparent 35%,transparent 65%,var(--glass-edge-lo));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.dock-pill{position:absolute;top:6px;height:56px;border-radius:999px;pointer-events:none;
+  background:var(--pill-tint);
+  -webkit-backdrop-filter:blur(1px) saturate(2) brightness(1.1);backdrop-filter:blur(1px) saturate(2) brightness(1.1);backdrop-filter:url(#liquidPill) saturate(2) brightness(1.1);
+  box-shadow:var(--glass-rim),0 3px 10px rgba(42,46,43,.12);
+  transition:left .45s cubic-bezier(.3,1.35,.5,1),width .45s cubic-bezier(.3,1.35,.5,1)}
+.tab{position:relative;z-index:1;flex:1;height:56px;border:0;background:none;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text2)}
 .tab svg{width:22px;height:22px}
-.tab[aria-selected="true"]{color:var(--accent);background:var(--card)}
+.tab[aria-selected="true"]{color:var(--accent);font-weight:500}
 
 /* player, sheet, onboarding, snackbar */
 .player{position:absolute;inset:0;background:#141614;color:#DDE2DC;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px}
@@ -199,7 +224,18 @@ html[dir="rtl"] .snack{padding:6px 16px 6px 6px}
   </section>
   </div>
 
-  <nav class="dock" role="tablist">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="7" result="n"/>
+      <feGaussianBlur in="n" stdDeviation="3" result="nb"/>
+      <feDisplacementMap in="SourceGraphic" in2="nb" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="liquidPill" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="1" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+  <nav class="dock" role="tablist"><div class="dock-pill" id="dockPill"></div>
     <button class="tab" role="tab" data-tab="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg><span data-t="tab_flow"></span></button>
     <button class="tab" role="tab" data-tab="water"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5c-2.4 3.4-6 7-6 10.5a6 6 0 0 0 12 0c0-3.5-3.6-7.1-6-10.5z"/></svg><span data-t="tab_water"></span></button>
     <button class="tab" role="tab" data-tab="rituals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></svg><span data-t="tab_rituals"></span></button>
@@ -361,7 +397,8 @@ function render(){
   $("#chart").innerHTML=data.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:100%;height:${Math.max(4,v/max*110)}px;border-radius:8px;background:${i===6?"var(--accent)":"var(--water)"};opacity:${i===6?1:.75}"></div><span class="muted" style="font-size:11px">${T[S.lang].days[i]}</span></div>`).join("");
   $("#pairCard").hidden=S.paired; $("#pairedCard").hidden=!S.paired;
 }
-function setTab(k){S.tab=k;$$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==k);$$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===k));$("#scroll").scrollTop=0}
+function movePill(){const b=$(`.tab[data-tab="${S.tab}"]`),p=$("#dockPill");if(!b)return;p.style.left=b.offsetLeft+"px";p.style.width=b.offsetWidth+"px"}
+function setTab(k){S.tab=k;$$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==k);$$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===k));$("#scroll").scrollTop=0;movePill()}
 let snackT=0,last=null;
 function snack(msg,undo){$("#snackText").textContent=msg;$("#undo").hidden=!undo;$("#snack").classList.add("show");clearTimeout(snackT);snackT=setTimeout(()=>$("#snack").classList.remove("show"),3500)}
 
@@ -379,12 +416,12 @@ $("#pEnd").onclick=()=>{clearTimeout(pt);$("#player").classList.remove("show")};
 const sheet=v=>{$("#sheet").classList.toggle("show",v);$("#scrim").classList.toggle("show",v)};
 $("#openSettings").onclick=()=>sheet(true);$("#scrim").onclick=()=>sheet(false);
 $$(".switch").forEach(s=>s.onclick=()=>s.setAttribute("aria-checked",s.getAttribute("aria-checked")!=="true"));
-$$("#langSeg button,#sideLang button").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;applyLang()});
+$$("#langSeg button,#sideLang button").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;applyLang();requestAnimationFrame(movePill)});
 $$("#themeSeg button,#sideTheme button").forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;applyTheme()});
 $$("[data-sim]").forEach(b=>b.onclick=()=>{const s=b.dataset.sim;if(s==="commit"){S.flow="open";setTab("flow")}else if(s==="focus")S.flow="focus";else $("#onb").classList.add("show");render()});
 $("#start").onclick=()=>$("#onb").classList.remove("show");
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
-applyTheme();applyLang();setTab("flow");
+applyTheme();applyLang();setTab("flow");addEventListener("resize",movePill);
 })();
 </script>
 </body>
