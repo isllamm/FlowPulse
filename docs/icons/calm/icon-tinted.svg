@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>FlowPulse — minimal droplet (tinted, grayscale)</title>
-  <defs><mask id="m"><rect width="1024" height="1024" fill="#fff"/><path d="M330 612 L440 612 L478 548 L532 690 L566 612 L694 612" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
-  <rect width="1024" height="1024" fill="#000000"/>
-  <path d="M512 196 C440 300 300 452 300 610 C300 740 395 836 512 836 C629 836 724 740 724 610 C724 452 584 300 512 196 Z" fill="#BFBFBF" mask="url(#m)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" width="1024" height="1024">
+  <title>FlowPulse — pulse ring (tinted, grayscale)</title>
+  <rect width="104" height="104" fill="#000000"/>
+  <circle cx="52" cy="52" r="29" fill="none" stroke="#2B2B2B" stroke-width="7.5"/>
+  <path d="M52 23a29 29 0 1 1-27.2 19" fill="none" stroke="#BDBDBD" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M35 54h9.5l4.5-8.5 6 15 4.2-6.5H69" fill="none" stroke="#EDEDED" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

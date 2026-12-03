@@ -531,7 +531,7 @@ flowpulse-kmp/
 
 | Phase | Weeks | Theme | Done when |
 |---|---|---|---|
-| **6.5 Calm UX refresh** (first) | 4 | Matte sage and sand colors, simpler screens, calm light-Egyptian copy, new icon | Prototype approved; all screens use the new tokens; no emoji or jokes in copy; icon passes small-size check |
+| **6.5 Calm UX refresh** (first) | 4 | Matte sage and sand colors, liquid glass tab bar, simpler screens, calm light-Egyptian copy, new pulse ring icon | Prototype approved; all screens use the new tokens; no emoji or jokes in copy; icon passes small-size check |
 | **7. Stabilize** | 2 | Fix crashes and stuck UI | P0 list empty; each fix has a regression test; all suites green |
 | **8. Fit my schedule** | 3 | Work days, editable settings, better logging | A Sun–Thu user gets zero nudges on Fri/Sat; every onboarding value editable in Settings |
 | **9. Calmer nudges** | 2–3 | Snooze, pause, quiet hours, fewer nags | Planner tests for snooze/pause/quiet hours/backoff; ≤ 8 nudges per day |
@@ -544,7 +544,7 @@ Order: 6.5 → 7 → 8 → 9 → 10 → 11. Relay hosting (Phase 10) can be set 
 
 **Why:** after trying the app, the look feels busy and the colors are not calm (bright aqua, moving light, glass on many surfaces), the icon is not memorable, and the Egyptian copy jokes too much. Goal: **matte, simple, quiet**.
 
-**Decisions (agreed):** palette **Sage and sand**; **matte everywhere, frosted glass only on the bottom tab bar**; **light Egyptian Arabic, no jokes, no emoji**; icon = **minimal droplet**.
+**Decisions (agreed):** palette **Sage and sand**; **matte everywhere, liquid glass only on the bottom tab bar**; **light Egyptian Arabic, no jokes, no emoji**; icon = **pulse ring** (replaced the droplet after review).
 
 #### A. Colors and surfaces
 New tokens replace `CrystalDaylight` / `AbyssalGlass` in `Tokens.kt` (names can stay, values change):
@@ -563,7 +563,7 @@ New tokens replace `CrystalDaylight` / `AbyssalGlass` in `Tokens.kt` (names can 
 
 - Contrast checked: every text pair ≥ 4.5:1 (accent, water and due-text were deepened to pass). Prototype: `docs/prototype/calm.html`, icon drafts: `docs/icons/calm/`.
 - **Remove:** `CausticBackdrop` moving light, lens refraction and blur on cards, orb shimmer, saturation boost. Background is one flat color.
-- **Keep glass only on `GlassDock`:** a quiet frosted bar (low blur, no refraction rim). Snackbar becomes a flat card.
+- **Keep liquid glass only on `GlassDock`:** real refraction of the content behind it, bright rim light, soft inner glow, and a sliding glass bubble on the selected tab (see prototype). Snackbar becomes a flat card.
 - One elevation level, one corner radius family (cards 20, buttons 14, pills full).
 - Update AGENTS.md rule 7 and the Konsist glass rule: `liquidGlass` allowed only in `GlassDock`.
 
@@ -600,8 +600,9 @@ New tokens replace `CrystalDaylight` / `AbyssalGlass` in `Tokens.kt` (names can 
 - Scope: about 210 Arabic strings in 7 `values-ar/strings.xml` files, Android widget strings, and `iosApp/Glance/GlanceText.swift` (Live Activity, widget, nudges). English gets the same calm pass (no "!" and no emoji).
 - A native speaker reads the full list once before merge (you).
 
-#### D. New app icon — minimal droplet
-- One solid droplet in sand (`#F4F1EA`) with a small pulse line cut into it, on a flat sage (`#5E7D6C`) background. No gradients, no glass, no bubbles.
+#### D. New app icon — pulse ring
+- The Focus screen's readiness ring in sage (`#93B3A1`) on a dark charcoal tile (`#2A2E2B`), with a small sand (`#F4F1EA`) pulse line inside. It links the icon to the app's main screen. Flat, no gradients or glass.
+- Drafts: `docs/icons/calm/` (iOS default / dark / tinted, Android adaptive foreground / background / monochrome).
 - Exports: iOS light / dark / tinted (+ Icon Composer layers for iOS 26), Android adaptive background / foreground / monochrome, notification icon, Play 512 px. Update `docs/icons/*.svg` and regenerate the app assets.
 - Check at 29, 40, 60 pt and 48 dp, on light and dark wallpapers.
 
