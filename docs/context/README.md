@@ -84,12 +84,14 @@ flowchart TD
 - `flowpulse.kmp.feature` (`KmpFeatureConventionPlugin.kt`): Wires `:core:domain`, `:core:designsystem`, Koin ViewModel, Lifecycle, Immutable Collections, and Datetime — never `:core:data`.
 
 ### Flavors & Quality Tests (`:konsist-tests`)
-- **Android (`androidApp/build.gradle.kts`):** `prod` (`app.flowpulse`, `"FlowPulse"`, R8 minify + resource shrink on `prodRelease` using `androidApp/proguard-rules.pro`) and `dev` (`app.flowpulse.dev`, `"FlowPulse Dev"`, R8 disabled on `devRelease`).
-- **iOS (`iosApp/iosApp.xcodeproj`):** `Debug`/`Release` (`iosApp` scheme, `app.flowpulse`, `app.flowpulse.widgets`, `group.app.flowpulse`) and `Debug-Dev`/`Release-Dev` (`iosApp-Dev` scheme, `app.flowpulse.dev`, `app.flowpulse.dev.widgets`, `group.app.flowpulse.dev`, `KOTLIN_FRAMEWORK_BUILD_TYPE = debug|release`). Both targets read `$(APP_GROUP_IDENTIFIER)` into entitlements and `Info.plist` (`FlowPulseAppGroup`).
-- **19 Automated Guardrail Tests (`konsist-tests/`):**
-  - `ArchitectureTest` (6): domain purity, feature isolation, single-`invoke` `*UseCase`, `@Immutable` `*UiState` without mutable/standard collections, `*Store : ViewModel`, interface-only `.port` package.
-  - `FlavorConfigTest` (9): Android & iOS flavor IDs, names, R8 rules, `APP_GROUP_IDENTIFIER` single source, `iosApp-Dev.xcscheme`.
-  - `FontFilesTest` (4): 8 `.ttf` fonts exist in both Compose Resources and `FlowPulseWidgets/Fonts/`, byte-for-byte identical, registered in `FlowPulseWidgets/Info.plist`, with SIL OFL license files in `docs/licenses/`.
+- **Android (`androidApp/build.gradle.kts`):** `prod` (`app.flowpulse`, `"FlowPulse"`, R8 minify + resource shrink on `prodRelease` using `androidApp/proguard-rules.pro`, optional release signing from `keystore.properties` or `FLOWPULSE_KEYSTORE_*` env vars) and `dev` (`app.flowpulse.dev`, `"FlowPulse Dev"`, R8 disabled on `devRelease`; enables Connect workstation simulator).
+- **iOS (`iosApp/iosApp.xcodeproj`):** `Debug` and `Release` (`iosApp` scheme, `app.flowpulse`, `app.flowpulse.widgets`, `group.app.flowpulse`). Both targets read `$(APP_GROUP_IDENTIFIER)` into entitlements and `Info.plist` (`FlowPulseAppGroup`), ship `PrivacyInfo.xcprivacy`, and localize EN/AR (`en.lproj`/`ar.lproj`).
+- **Automated Guardrail Tests (`konsist-tests/`):**
+  - `ArchitectureTest`: domain purity, feature isolation, single-`invoke` `*UseCase`, `@Immutable` `*UiState` without mutable/standard collections, `*Store : ViewModel`, interface-only `.port` package, and `liquidGlass` restricted to `Glass.kt` / `GlassDock.kt`.
+  - `FlavorConfigTest`: Android & iOS flavor IDs, names, R8 rules, `APP_GROUP_IDENTIFIER` single source, single iOS flavor (`Debug`/`Release`).
+  - `FontFilesTest`: 8 `.ttf` fonts exist in both Compose Resources and `FlowPulseWidgets/Fonts/`, byte-for-byte identical, registered in `FlowPulseWidgets/Info.plist`, with SIL OFL license files in `docs/licenses/`.
+  - `CopyRulesTest`: 100% EN/AR key parity across all `strings.xml` pairs, plus zero emoji, banned slang, or `!` in XML, `GlanceText.swift`, and iOS `.strings` files.
+  - `BetaReadinessTest`: `PrivacyInfo.xcprivacy` manifests, Android Auto Backup exclusions (`flowpulse.vault.xml`, `permissions.xml`), and Android 14+ Health Connect `START_VIEW_PERMISSION_USAGE` `<activity-alias>`.
 
 ---
 
@@ -120,81 +122,67 @@ flowchart TD
 
 ## 3. Persistence (`:core:data`)
 
-- **SQLDelight (`flowpulse.db`, schema v1 baseline `core/data/src/commonMain/sqldelight/databases/1.db`):**
-  - `hydration_log` (`HydrationLog.sq`): `INSERT OR IGNORE`, soft delete (`deleted = 1`), write-time `local_day` (`YYYY-MM-DD`), indexed by `(local_day, deleted)` and partial unique `external_id`.
+- **SQLDelight (`flowpulse.db`, schema v2 `core/data/src/commonMain/sqldelight/databases/2.db` migrated from `1.db` via `1.sqm`):**
+  - `hydration_log` (`HydrationLog.sq`): `INSERT OR IGNORE`, `updateLog`, soft delete (`deleted = 1`), write-time `local_day` (`YYYY-MM-DD`), indexed by `(local_day, deleted)` and partial unique `external_id`.
   - `ritual_completion` (`RitualCompletion.sq`): `ritual_kind`, nullable `trigger_boundary`, `peak_debt_ratio`, `duration_sec`, `local_day`.
   - `work_session` (`WorkSession.sq`): PK `"session-$day"`, `started_at_ms`, `active_tier`, `flow_protected_sec`, `boundaries_hit`.
-  - `vessel_preset` (`VesselPreset.sq`): seeded `sip (100)`, `glass (250)`, `bottle (500)` (currently unused in Kotlin).
-- **DataStore (`flowpulse.preferences_pb`, `DataStorePrefs.kt`):** 15 keys (`hydration.*`, `appearance.*`, `app.*`). Stored in `filesDir` (Android), `NSDocumentDirectory` (iOS), and `java.io.tmpdir` (JVM).
+  - `vessel_preset` (`VesselPreset.sq`): seeded `sip (100)`, `glass (250)`, `bottle (500)`, read/updated via `SqlDelightVesselPresetRepository` (editable in Settings → "My day").
+  - `nudge_event` (`NudgeEvent.sq`, added in `1.sqm`): local-only `Shown` / `Opened` / `Snoozed` / `Ignored` log feeding planner backoff (20m → 40m), 8/day cap, per-kind 15m snooze, and opt-in beta feedback counts.
+- **DataStore (`flowpulse.preferences_pb`, `DataStorePrefs.kt`):** Keys for hydration goal, work schedule (`workDays`, `dayHoursOverrides`, `workStart`, `workEnd`, `bedtime`, `strainPreset`, `quietWindow`, `pausedUntilEpochMs`, `dayOffUntil`), appearance, language, and notification toggles. Stored in `filesDir` (Android), `NSDocumentDirectory` (iOS), and `java.io.tmpdir` (JVM).
 
 ---
 
 ## 4. E2E Encrypted Push Relay & CLI (`:core:data`, `:server`, `cli/`)
 
 - **Crypto (`RelayCrypto.kt` & `cli/lib/crypto.mjs`):** Pure-Kotlin RFC 7748 X25519 + RFC 5869 HKDF-SHA256 (`salt = SHA-256(phonePub || cliPub)`, `info = "flowpulse-e2e-v1"`) + RFC 8439 ChaCha20-Poly1305 (`AAD = UTF8(deviceToken)`). Byte-for-byte parity verified in `CliInteropTest.kt`.
-- **Pairing & Delivery:**
-  1. Phone (`GitRelayConnector`) generates X25519 keypair + `deviceSecret`, calls `POST /v1/pairings` -> receives 8-char `code` (10m TTL) + `deviceToken`, displays QR `flowpulse://pair?relay=...&code=...&pub=...`, polls `GET /v1/pairings/{code}` every `2s` (`Bearer deviceSecret`).
-  2. CLI (`cli/lib/client.mjs`) calls `POST /v1/pairings/{code}/complete` with `cliPublicKey` + `SHA256(cliSecret)`, derives `symKey`, writes `~/.config/flowpulse/config.json` (`0o600`).
-  3. Phone derives `symKey`, stores credentials in `SecretVault` (`AndroidKeystoreVault` AES-256-GCM / `IosKeychainVault` `AfterFirstUnlockThisDeviceOnly`), polls `GET /v1/events?deviceToken=...&after=seq` every `3s`.
-  4. CLI (`flowpulse send|wait|hooks`) encrypts `{"id","type","atEpochMs"}` and `POST /v1/events`; server enforces `20 req / 60s`, `2m` TTL, `32` queue cap, `256` dedup cache, optional APNs/FCM forwarding; phone decrypts, verifies inner `id == outer id` and age `<= 2m`, deduplicates, and emits `WorkstationSignal` (`commit`, `build`, `idle`, `meeting_start`, `meeting_end`, `focus`, `unpair`).
-- **Git Hooks (`cli/lib/hooks.mjs`):** `flowpulse hooks install [--global|--local] [--pre-push]` writes fenced `# >>> flowpulse-cli >>>` blocks spawning a background subshell (`< 50 ms`).
+- **Pairing, Push & Hardening:**
+  1. Phone (`GitRelayConnector`) generates X25519 keypair + `deviceSecret`, calls `POST /v1/pairings` (attaching stored FCM/APNs push token if available) -> receives 8-char `code` (10m TTL) + `deviceToken`, displays QR `flowpulse://pair?relay=...&code=...&pub=...`, polls `GET /v1/pairings/{code}` every `2s` (`Bearer deviceSecret`).
+  2. CLI (`cli/lib/client.mjs`) validates the QR `&pub=` pin with `crypto.timingSafeEqual`, calls `POST /v1/pairings/{code}/complete` with `cliPublicKey` + `SHA256(cliSecret)`, derives `symKey`, writes `~/.config/flowpulse/config.json` (`0o600`).
+  3. Phone derives `symKey`, stores credentials in `SecretVault` (`AndroidKeystoreVault` AES-256-GCM / `IosKeychainVault` `AfterFirstUnlockThisDeviceOnly`, excluded from Android Auto Backup), refreshes push tokens via `PUT /v1/devices/{deviceToken}/push-token`, and keeps polling with exponential backoff (never wiping keys on transient `404` after relay restart).
+  4. CLI (`flowpulse send|wait|hooks`) encrypts `{"id","type","atEpochMs"}` and sends `POST /v1/events` with `Authorization: Bearer <cliSecret>`; server enforces auth (`401`), `16 KB` body limit (`413`), bounded pairing (`4,096`) and device (`10,000`, 30-day LRU eviction) tables, `20 req / 60s` rate limit, `2m` TTL, `32` queue cap, `256` dedup cache, and APNs/FCM forwarding (`FlowPulsePushBridge` on Android, `FlowPulseAppDelegate` on iOS). Hosting configs live in `server/Dockerfile`, `server/fly.toml`, and `server/cloudrun.yaml`.
+- **Git Hooks (`cli/lib/hooks.mjs`):** `flowpulse hooks install [--global|--local] [--pre-push]` writes fenced `# >>> flowpulse-cli >>>` blocks spawning a background subshell (`< 50 ms`), chains global hooks to repo-local `.git/hooks/<hookName>`, and cleans up `core.hooksPath` on `hooks uninstall --global`.
 
 ---
 
-## 5. Liquid Glass Design System, Typography & App Shell (`:core:designsystem`, `:shared`)
+## 5. Calm Matte Design System, Liquid Glass Dock & App Shell (`:core:designsystem`, `:shared`)
 
-- **Palettes (`Tokens.kt`, `Theme.kt`):** `CrystalDaylight` (light), `AbyssalGlass` (dark), `EyesFree` (`#010B11`, forces `reduceTransparency = true`).
-- **4-Tier Liquid Glass (`Glass.kt`, `LensEffect*.kt`, `LiquidBackdrop.kt`):**
-  1. `Lens` (Android 13+ AGSL / iOS SkSL): Gaussian blur chained with SDF `roundRect` rim refraction + Rec.709 saturation shader (`LENS_SHADER_SOURCE`).
-  2. `Blur` (Android 12): `BlurEffect` + `ColorMatrix` saturation.
-  3. `Flat` (no `LocalLiquidBackdrop`, `sampleBackdrop = false`, API < 31, JVM): translucent vertical veil + 4-stroke specular rim.
-  4. `Solid` (Reduce Transparency): opaque `glassSolid` + rim.
-  - Content cards use calm `SurfaceCard` / `Modifier.surface()` (nulling `LocalLiquidBackdrop`); only `GlassDock` and `GlassSnackbar` sample `screenBackdrop`.
-- **Custom Fonts (`Fonts.kt`, `Theme.kt`):** `IBM Plex Sans Arabic` (Arabic `ar*`) and `Space Grotesk` (English) in weights `300/400/500/600`, applied across all 15 Material3 styles + `LocalTextStyle`. Digits remain Western `0–9` with `.tabular`.
+- **Palettes (`Tokens.kt`, `Theme.kt`):** Sage and sand matte tokens (`CrystalDaylight` light, `AbyssalGlass` dark, `EyesFree` `#010B11` dark ritual player).
+- **Surface Hierarchy (`Glass.kt`, `LensEffect*.kt`, `LiquidBackdrop.kt`):**
+  - All content cards, rows, snackbars, dialogs, and controls use flat matte `SurfaceCard` / `Modifier.surface()`.
+  - `liquidGlass` refraction (`Lens` AGSL/SkSL → `Blur` → `Flat` → `Solid`) is reserved exclusively for `GlassDock` (enforced by `ArchitectureTest`).
+  - Runtime power/accessibility observers (`PlatformGlass.android.kt`, `PlatformGlass.ios.kt`) dynamically react to Battery Saver / Low Power Mode, `ANIMATOR_DURATION_SCALE`, Reduce Motion, and Reduce Transparency.
+- **Custom Fonts (`Fonts.kt`, `Theme.kt`):** `IBM Plex Sans Arabic` (Arabic `ar*`, primary) and `Space Grotesk` (English) in weights `300/400/500/600`, applied across all 15 Material3 styles + `LocalTextStyle`. Digits remain Western `0–9` with `.tabular`. SIL OFL 1.1 notices & full text are viewable in Settings → **About** → **Font licenses**.
 - **App Shell (`App.kt`, `AppStore.kt`, `AppModules.kt`, `DeepLinks.kt`, `Onboarding.kt`):**
-  - Root gate: `loaded == null` -> `CausticBackdrop()`; `!onboardingDone` -> `OnboardingScreen`; else `AppShell` (`NavHost` with `FlowDest`, `WaterDest`, `RitualsDest`, `InsightsDest`, `ConnectDest`, 5-tab `GlassDock`, `GlassSnackbar`, `SettingsSheet`).
-  - Deep links: `flowpulse://water` and `flowpulse://ritual/<RitualKind>`.
+  - Root gate: `loaded == null` -> `CausticBackdrop()`; `!onboardingDone` -> 2-step `OnboardingScreen` (water goal + work schedule defaulting Sun–Thu for Arabic / Mon–Fri for English); else `AppShell` (`NavHost`, 5-tab `GlassDock` auto-hidden during active ritual player, `GlassSnackbar`, `SettingsSheet` grouped into *My day*, *Notifications*, *Water*, *Appearance*, *Language*, *About*).
+  - Deep links: `flowpulse://water`, `flowpulse://ritual/<RitualKind>`, and `flowpulse://health-rationale` (triggered by Android Health Connect rationale intents).
   - `startAppSync()` runs 3 `AppScope` collectors: `SyncGlanceSurfacesUseCase`, `TrackWorkSessionUseCase`, `SyncNudgesUseCase`.
-  - iOS bridge (`MainViewController.kt`): `FlowPulseIos.start(...)`, `logWaterFromLockScreen(ml)`, `handleDeepLink(url)`, `handleRelayPush(...)`, `MainViewController()`.
+  - iOS bridge (`MainViewController.kt`): `FlowPulseIos.start(...)`, `logWaterFromLockScreen(ml)`, `handleDeepLink(url)`, `handleRelayPush(...)`, `updatePushToken(...)`, `snoozeNudge(...)`, `pauseNudges(...)`, `recordNudgeEvent(...)`, `replanNudges()`, `MainViewController()`.
 
 ---
 
 ## 6. Native Surfaces & Cross-Platform Parity
 
-| Capability | Android (`:androidApp`, `:androidWidgets`) | iOS (`iosApp`, `FlowPulseWidgets`, `Glance`) | Key Parity Gaps |
-|---|---|---|---|
-| **Home Widget** | `FlowPulseWidget` (2×2 Glance, 30m + reactive `updateAll`) | `WaterWidget` `.systemSmall` (WidgetKit, App Group JSON) | iOS shows `%.1f` (`X.X L`), lacks `.widgetURL` on `.systemSmall`; Android uses system font & system RTL. |
-| **Lock Screen** | Silent `IMPORTANCE_LOW` ongoing notification (`id=4201`, `timeoutAfter = workEnd`, `+250 ml` without unlock) | `FlowLiveActivity` + Dynamic Island (`pushType: nil`) + Lock Screen accessory widgets | iOS shows `StrainBar` + Dynamic Island, caps at ~8h, freezes when suspended; Android omits `strainPercent`. |
-| **Break Nudges** | `WorkManager` `NudgeWorker` (re-checks strain & calendar at fire time, 30m auto-timeout) | `UNUserNotificationCenter` `UNTimeIntervalNotificationTrigger` (silenced in foreground) | iOS lacks fire-time calendar/strain re-check and auto-expiry of delivered banners. |
-| **Health & Calendar** | Health Connect `HydrationRecord` + `CalendarContract.Instances` via `AndroidActivityLauncher` | HealthKit `DietaryWater` + EventKit `EKEventStore` | Android 14+ needs dedicated rationale handling & `START_VIEW_PERMISSION_USAGE` alias. |
-| **Haptics & Chimes** | `VibratorManager` + `AudioTrack` (`MODE_STATIC`, `RINGER_MODE_NORMAL`) | `UIImpactFeedbackGenerator` + `AVAudioEngine` (`Ambient`) | iOS `AVAudioEngine` needs start-failure guard before `player.play()`. |
-| **Relay Push** | 3s OkHttp polling only (no FCM) | 3s Darwin polling only (`handleRelayPush` unwired, no APNs) | Backgrounded events >2m old expire on both platforms. |
+| Capability | Android (`:androidApp`, `:androidWidgets`) | iOS (`iosApp`, `FlowPulseWidgets`, `Glance`) |
+|---|---|---|
+| **Home Widget** | `FlowPulseWidget` (2×2 Glance, 30m + reactive `updateAll`) | `WaterWidget` (`.systemSmall` + Lock Screen accessories, App Group JSON, widget-change-throttled reloads, EN/AR localized) |
+| **Lock Screen** | Silent `IMPORTANCE_LOW` ongoing notification (`id=4201`, `timeoutAfter = workEnd`, `+250 ml` without unlock, shows `"Paused until HH:mm"`) | `FlowLiveActivity` + Dynamic Island (`LiveActivityIntent` awaits `GlanceBridge.shared.awaitSync()`, shows `"Paused until HH:mm"`) |
+| **Break Nudges** | `WorkManager` `NudgeWorker` (work-day / pause / vacation / quiet-hours / calendar re-check, `Snooze 15m`, `Pause 1h`, `Ignored` dismiss tracking, 30m auto-timeout) | `UNUserNotificationCenter` (`Snooze 15m`, `Pause 1h`, custom dismiss `Ignored` tracking, >30m stale-banner pruning, `EKEventStoreChanged` re-planning) |
+| **Health & Calendar** | Health Connect `HydrationRecord` + `CalendarContract.Instances` via rotation-safe `AndroidActivityLauncher` + Android 14+ `START_VIEW_PERMISSION_USAGE` rationale | HealthKit `DietaryWater` + EventKit `EKEventStore` with EN/AR `InfoPlist.strings` and `PrivacyInfo.xcprivacy` |
+| **Haptics & Chimes** | `VibratorManager` + `AudioTrack` (`MODE_STATIC`, optional alarm volume) | `UIImpactFeedbackGenerator` + `AVAudioEngine` (guarded `startAndReturnError` before `play()`) |
+| **Relay Push** | `FlowPulsePushBridge` (FCM data push + token refresh) + OkHttp polling fallback | `FlowPulseAppDelegate` (APNs silent push + token registration) + Darwin polling fallback |
 
 ---
 
-## 7. Prioritized Known Backlog (Verified)
+## 7. Prioritized Backlog Status
 
-Scheduled in `docs/implementation_plan.md` §14 (Phases 7–11).
+All codebase P0, P1, and P2 items from Phases 7–11 (`docs/implementation_plan.md` §14) are **implemented and verified**:
+- **Phase 7 (P0/P1 Stabilize):** iOS `AVAudioEngine` start guard, Ritual player backdrop/dock/back-handler/fade-out/cancellation fix, `QrEncoder.encodeOrNull` 271-byte guard & dev-flavor-only simulator, in-place language switch preserving `NavController`/`SettingsSheet`, serialized `GlanceBridge.awaitSync()` & throttled `WidgetCenter` reloads, rotation-safe `AndroidActivityLauncher`, contextual notification permission checks, atomic `FlowWithTier` session attribution, wind-down `offersWater` filtering, 48 dp touch targets.
+- **Phase 8 (Fit My Schedule):** `WorkSchedule` (Sun–Thu Arabic / Mon–Fri English), 2-step onboarding, Settings → *My day*, `StrainPreset` (`Gentle`/`Default`/`Strict`), SQLDelight-backed editable `VesselPreset`s, drink type selector (`Water`/`Sparkling`/`Electrolyte`), edit/delete & backdated water logs, long-press custom vessel amount.
+- **Phase 9 (Calmer Nudges):** Per-kind 15m snooze, 1h/2h/Rest-of-today pause, vacation days off, quiet hours window, 2-ignored backoff (20m → 40m), 8/day daily cap, SQLDelight v2 `nudge_event` migration (`1.sqm` → `2.db`), iOS stale-banner pruning & `EKEventStoreChanged` re-planning.
+- **Phase 10 (Reliable Laptop Link):** FCM/APNs push token bridging (`PUT /v1/devices/{token}/push-token`), QR `&pub=` pin verification, `Bearer <cliSecret>` auth on `POST /v1/events`, 16 KB body & bounded memory limits, non-destructive `404` backoff, `Dockerfile` / `fly.toml` / `cloudrun.yaml`, CLI global hook chaining & uninstall cleanup, dynamic Battery Saver / Low Power / a11y observers.
+- **Phase 11 (Beta Readiness):** `keystore.properties` / CI release signing, Auto Backup exclusions (`backup_rules.xml` + `data_extraction_rules.xml`), Android 14+ Health Connect `START_VIEW_PERMISSION_USAGE` rationale dialog, `PrivacyInfo.xcprivacy` manifests, `docs/play-data-safety.md` + real-device QA checklist, Settings → *About* (opt-in feedback `mailto:` + SIL OFL 1.1 font licenses), Arabic iOS `InfoPlist.strings` / Widget / `LogWaterIntent` localization, and CI running R8 `assembleProdRelease` + iOS `xcodebuild`.
 
-### P0 — Critical
-1. ~~**iOS `project.pbxproj` working-tree drift:**~~ *Fixed in `65d51b2` (iOS dev configurations were removed on purpose; `APP_GROUP_IDENTIFIER` restored).* Ensure `Debug-Dev`/`Release-Dev` and `APP_GROUP_IDENTIFIER` match `HEAD` (`8cb44cb`) so `FlavorConfigTest` passes and App Group sharing works.
-2. **`IosChime` crash risk (`core/platform/.../PlatformModule.ios.kt#L79-L91`):** Check `engine.startAndReturnError(null)` return value before `player.play()` (ObjC `NSException` bypasses Kotlin `runCatching`).
-3. **`RitualsScreen` `Player` overlay pass-through (`feature/rituals/.../RitualsScreen.kt#L99-L114`):** Consume pointer input on the `Player` backdrop, hide/block `GlassDock`, add `BackHandler`, and keep last non-null `PlayerState` during `fadeOut()`.
-4. **`QrEncoder.encode` overflow crash (`feature/connector/.../QrEncoder.kt#L54-L65`):** Guard `utf8.size <= 271` to avoid `IllegalArgumentException` in composition on long custom relay URLs.
-5. **Language switch resets `AppShell` (`core/designsystem/.../AppLocale.kt#L33`):** `key(languageTag)` disposes `AppShell`, slamming `SettingsSheet` shut and resetting `NavController` to `FlowDest`.
-
-### P1 — High
-6. **Relay push & security (`server/.../Main.kt`, `GitRelayConnector.kt`, `cli/lib/client.mjs`):** Wire APNs/FCM tokens; verify QR `&pub=` pin in CLI; enforce `Bearer <cliSecret>` on `POST /v1/events`; bound server memory/body size; avoid wiping `SecretVault` on transient `404` after server restart.
-7. **iOS background `+250 ml` race (`iosApp/iosApp/GlanceBridge.swift#L23-L27`):** Await `LiveActivityController.shared.sync` before `LogWaterIntent.perform()` returns.
-8. **Android `AndroidActivityLauncher` rotation hang (`core/platform/.../AndroidActivityLauncher.kt#L31-L49`):** Survive `MainActivity` recreation during Calendar/Health permission dialogs.
-9. **GPU & WidgetKit budget (`App.kt#L169`, `LiquidOrb.kt`, `GlassVessel.kt`, `GlanceBridge.swift#L24`):** 60–120 fps wave frames re-record `screenBackdrop` and re-run `GlassDock` shader (plus per-frame `Path`/`Brush` allocs); 60s `strainPercent` ticks call `WidgetCenter.shared.reloadAllTimelines()` every minute.
-10. **Runtime OS power/a11y observers (`PlatformGlass.android.kt`, `PlatformGlass.ios.kt`):** Observe Battery Saver / Low Power Mode and Reduce Motion/Transparency dynamically rather than one-time `remember`.
-11. **`TrackWorkSessionUseCase` attribution (`SessionUseCases.kt#L56-L85`):** Credit `[prev, now]` using `prevState is FlowState.Focus` and preserve active `SignalTier` instead of hardcoding `Manual`.
-12. **Android 14+ Health Connect rationale (`AndroidManifest.xml#L39-L46`, `MainActivity.kt#L41-L43`):** Handle rationale intents and protect `VIEW_PERMISSION_USAGE` with `START_VIEW_PERMISSION_USAGE`.
-
-### P2–P3 — Medium & Polish
-- Feature-specific UX/a11y/edge-case items are documented in each feature's dedicated file under `docs/context/features/`.
-- CLI `hooks.mjs`: chain to repo-local `.git/hooks/*` when setting global `core.hooksPath` and clean up `core.hooksPath` on `uninstall`.
-- `NudgeUseCases.kt#L85`: filter `c.kind.offersWater` (not just `Water`) when deferral pushes `GazeAndSip` into evening wind-down.
-- Settings notification switches (`AppStore.kt#L65-L66`): check/prompt OS notification permission when toggled ON; exclude `permissions` prefs from Android Auto Backup.
-- Touch targets (`48.dp` min on `Onboarding.StepButton`, Flow settings button, `GlassSegmented`), Reduce Motion spring guards, `CausticBackdrop` resume drift jump, Arabic localization of iOS `Info.plist`/Widget Gallery/`LogWaterIntent`, in-app SIL OFL license notice, and `DataStorePrefs` / `TrackWorkSessionUseCase` / iOS `xcodebuild` CI coverage.
+### Remaining External Operations (Non-Codebase)
+- Deploy `:server` (`server/fly.toml` or `server/cloudrun.yaml`) and configure APNs/FCM credentials in hosting env.
+- Provision fresh release upload keystore (`keystore.properties`) and Apple `DEVELOPMENT_TEAM` / App Group profiles.
+- Execute real-device QA checklist (`docs/play-data-safety.md` §4) and publish to TestFlight / Google Play Internal Testing + npm (`flowpulse-cli`).

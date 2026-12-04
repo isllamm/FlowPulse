@@ -20,6 +20,6 @@ Why fixed weights and not the variable file: they load the same way on Android a
 - **iOS widget and Live Activity:** `iosApp/FlowPulseWidgets/Fonts/`, with the original names (`IBMPlexSansArabic-Medium.ttf`, ...), listed in `iosApp/FlowPulseWidgets/Info.plist` under `UIAppFonts`. These are copies of the same files. **Keep both sets in sync** when a font changes.
 - PostScript names used by the iOS code: `IBMPlexSansArabic-Light`, `-Regular`, `-Medium`, `-SemiBold` and `SpaceGrotesk-Light`, `-Regular`, `-Medium`, `-SemiBold`.
 
-## Not done yet
+## In-app attribution
 
-- An in-app "Licenses" screen. The OFL asks that the copyright notice and the license come with the font when it is distributed. Today they are in the repository only.
+- Settings → **About** → **Font licenses** displays both copyright notices and the full SIL Open Font License 1.1 text (`shared/src/commonMain/kotlin/app/flowpulse/shared/FontLicenses.kt`), satisfying OFL 1.1 condition 2 inside distributed Android and iOS builds.

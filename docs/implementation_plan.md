@@ -459,7 +459,7 @@ CI: PR → lint + JVM tests + Konsist + Android build (Linux). Main → iOS buil
 
 ## 11. Phases (MVP ≈ 12 weeks, after-MVP listed separately)
 
-> Phases 0–6 are built. **Next: Phases 7–11 (beta usability), see §14.**
+> Phases 0–11 codebase implementation is complete (see §14 for status and remaining external release/store ops).
 
 > Timeline depends on team size. Tell me the team size and I will adjust.
 
@@ -505,11 +505,11 @@ flowpulse-kmp/
 
 ---
 
-## 13. Open questions (need your answer)
+## 13. Open questions (resolved)
 1. ~~**Team size**~~ — answered: solo, part-time (~12 h/week). Used for §14.
-2. **Coffee/tea** — should it count toward the water total (at some %), or only add to the goal as now?
-3. **Relay hosting** — where to host the small server (e.g. Fly.io, Cloud Run, your own)?
-4. **Minimum OS** — proposal: iOS 17+ (needed for Live Activity buttons) and Android 8.0+ (API 26), blur from Android 12.
+2. ~~**Coffee/tea**~~ — answered: keeps current behavior (`+150 ml` daily goal offset, `countsAsWater = false`); sparkling and electrolyte count as water.
+3. ~~**Relay hosting**~~ — answered: portable `server/Dockerfile` with ready-to-deploy configs for both Fly.io (`server/fly.toml`) and Cloud Run (`server/cloudrun.yaml`).
+4. ~~**Minimum OS**~~ — iOS 17+ (needed for Live Activity buttons) and Android 8.0+ (API 26), blur from Android 12.
 
 ---
 
@@ -529,14 +529,14 @@ flowpulse-kmp/
 
 ### Phase overview
 
-| Phase | Weeks | Theme | Done when |
+| Phase | Weeks | Theme | Status / Done when |
 |---|---|---|---|
-| **6.5 Calm UX refresh** (first) | 4 | Matte sage and sand colors, liquid glass tab bar, simpler screens, calm light-Egyptian copy, new pulse ring icon | Prototype approved; all screens use the new tokens; no emoji or jokes in copy; icon passes small-size check |
-| **7. Stabilize** | 2 | Fix crashes and stuck UI | P0 list empty; each fix has a regression test; all suites green |
-| **8. Fit my schedule** | 3 | Work days, editable settings, better logging | A Sun–Thu user gets zero nudges on Fri/Sat; every onboarding value editable in Settings |
-| **9. Calmer nudges** | 2–3 | Snooze, pause, quiet hours, fewer nags | Planner tests for snooze/pause/quiet hours/backoff; ≤ 8 nudges per day |
-| **10. Reliable laptop link** | 3 | Real push, hosted relay, battery | Commit → closed phone < 2 s on real devices; < 2% battery per 8 h |
-| **11. Beta** | 3 | Signing, privacy, QA, feedback, CI | TestFlight + Play internal live; real-device checklist passes |
+| **6.5 Calm UX refresh** (first) | 4 | Matte sage and sand colors, liquid glass tab bar, simpler screens, calm light-Egyptian copy, new pulse ring icon | **Done** — all screens use matte tokens; `liquidGlass` only on `GlassDock`; `CopyRulesTest` passes; pulse ring icon shipped |
+| **7. Stabilize** | 2 | Fix crashes and stuck UI | **Done** — P0/P1 list resolved; regression tests added; all suites green |
+| **8. Fit my schedule** | 3 | Work days, editable settings, better logging | **Done** — Sun–Thu (AR) / Mon–Fri (EN) schedule, Settings → "My day", strain presets, DB-backed vessel sizes, full drink logging/editing |
+| **9. Calmer nudges** | 2–3 | Snooze, pause, quiet hours, fewer nags | **Done** — snooze 15m, pause 1h/2h/today, days off, quiet hours, 2-ignored backoff (20m → 40m), 8/day cap, SQLDelight v2 `nudge_event`, iOS parity |
+| **10. Reliable laptop link** | 3 | Real push, hosted relay, battery | **Done (codebase)** — FCM/APNs push token bridging, QR `&pub=` pin, `Bearer <cliSecret>` auth, body/memory caps, `Dockerfile` + Fly/Cloud Run configs, CLI hook chaining & uninstall, runtime Battery Saver / Low Power / a11y observers (external deploy + real-device battery telemetry remain ops tasks) |
+| **11. Beta** | 3 | Signing, privacy, QA, feedback, CI | **Done (codebase)** — `keystore.properties` / CI signing, Auto Backup exclusions, Android 14+ Health Connect rationale, `PrivacyInfo.xcprivacy`, `docs/play-data-safety.md`, Settings → About (opt-in feedback + SIL OFL licenses), Arabic iOS `Info.plist`/Widget/Intent localization, CI with Android R8 release + iOS `xcodebuild` (TestFlight / Play Console upload remain store ops) |
 
 Order: 6.5 → 7 → 8 → 9 → 10 → 11. Relay hosting (Phase 10) can be set up during Phase 8 because it is mostly waiting on accounts.
 
@@ -685,9 +685,9 @@ From the verified backlog (`docs/context/README.md` §7). P0 #1 (App Group) is a
 
 **Beta success signals** (collected only through voluntary feedback): still using it after 7 days, ≥ 40% of nudges acted on, crash-free sessions ≥ 99.5%, and no tester turning nudges off completely.
 
-### Open questions for Phases 7–11
-1. **Default work week** — Sun–Thu for Arabic and Mon–Fri for English, or ask every user during onboarding with no default?
-2. **Relay hosting** — Fly.io, Cloud Run or your own server? (Needed by Phase 10.)
-3. **Feedback channel** — email, a form, or a TestFlight-only feedback flow?
-4. **Coffee/tea** — still only raises the goal (current behaviour), or counts partly as water?
+### Open questions for Phases 7–11 (resolved)
+1. ~~**Default work week**~~ — Sun–Thu for Arabic and Mon–Fri for English, pre-selected and editable in Onboarding & Settings → "My day".
+2. ~~**Relay hosting**~~ — Portable `server/Dockerfile` plus ready-to-deploy `server/fly.toml` (Fly.io) and `server/cloudrun.yaml` (Cloud Run).
+3. ~~**Feedback channel**~~ — Email (`mailto:feedback@flowpulse.app`) in Settings → "About" with opt-in anonymous 7-day nudge counts.
+4. ~~**Coffee/tea**~~ — Keeps current behavior (`+150 ml` daily goal offset, does not count as water).
 
