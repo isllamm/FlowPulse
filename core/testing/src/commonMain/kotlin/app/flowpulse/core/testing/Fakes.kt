@@ -76,6 +76,38 @@ class FakeHydrationRepository : HydrationReader, HydrationWriter {
         deleted.value += id
         return Result.success(Unit)
     }
+
+    override suspend fun update(
+        id: LogId,
+        amount: app.flowpulse.core.domain.model.Milliliters,
+        beverage: app.flowpulse.core.domain.model.BeverageType,
+        goalOffset: app.flowpulse.core.domain.model.Milliliters,
+        caffeineMg: Int,
+        loggedAt: Instant,
+    ): Result<Unit> {
+        if (failWrites) return Result.failure(IllegalStateException("disk full"))
+        logs.value = logs.value.map { log ->
+            if (log.id == id) log.copy(
+                amount = amount,
+                beverage = beverage,
+                goalOffset = goalOffset,
+                caffeineMg = caffeineMg,
+                loggedAt = loggedAt,
+            ) else log
+        }
+        return Result.success(Unit)
+    }
+}
+
+class FakeVesselPresets(
+    initial: List<app.flowpulse.core.domain.model.VesselPreset> = app.flowpulse.core.domain.model.VesselPreset.Defaults,
+) : app.flowpulse.core.domain.port.VesselPresetReader, app.flowpulse.core.domain.port.VesselPresetWriter {
+    val state = MutableStateFlow(initial)
+    override fun observeAll(): Flow<List<app.flowpulse.core.domain.model.VesselPreset>> = state
+    override suspend fun updateVolume(id: String, amount: app.flowpulse.core.domain.model.Milliliters): Result<Unit> {
+        state.value = state.value.map { if (it.id == id) it.copy(amount = amount) else it }
+        return Result.success(Unit)
+    }
 }
 
 class FakeHydrationPrefs(initial: HydrationPrefs = HydrationPrefs()) : HydrationPrefsReader, HydrationPrefsWriter {
@@ -167,6 +199,19 @@ class FakeCalendarEvents(
         if (!granted) emptyList() else meetings.filter { it.end > from && it.start < to }
 }
 
+class FakeNotificationPermissions(
+    var granted: Boolean = true,
+    var grantOnRequest: Boolean = true,
+) : app.flowpulse.core.domain.port.NotificationPermissionPort {
+    var requestCalls: Int = 0
+    override suspend fun hasPermission(): Boolean = granted
+    override suspend fun requestPermission(): Boolean {
+        requestCalls++
+        if (grantOnRequest) granted = true
+        return granted
+    }
+}
+
 class FakeConnectorGateway(
     initial: app.flowpulse.core.domain.model.ConnectorStatus = app.flowpulse.core.domain.model.ConnectorStatus.Disconnected,
 ) : app.flowpulse.core.domain.port.ConnectorGateway {
@@ -218,4 +263,27 @@ class RecordingNudgeScheduler : app.flowpulse.core.domain.port.NudgeScheduler {
     val calls = mutableListOf<List<app.flowpulse.core.domain.model.PlannedNudge>>()
     val languages = mutableListOf<String>()
     override fun replaceAll(nudges: List<app.flowpulse.core.domain.model.PlannedNudge>, languageTag: String) { calls += nudges; languages += languageTag }
+}
+
+class FakeNudgeEventRepository :
+    app.flowpulse.core.domain.port.NudgeEventReader,
+    app.flowpulse.core.domain.port.NudgeEventWriter {
+    val events = MutableStateFlow<List<app.flowpulse.core.domain.model.NudgeEvent>>(emptyList())
+
+    override fun observeDay(day: LocalDate): Flow<List<app.flowpulse.core.domain.model.NudgeEvent>> =
+        events.map { list -> list.filter { it.localDay == day } }
+
+    override fun observeCounts(from: LocalDate, to: LocalDate): Flow<app.flowpulse.core.domain.model.NudgeFeedbackCounts> =
+        events.map { list ->
+            val window = list.filter { it.localDay in from..to }
+            app.flowpulse.core.domain.model.NudgeFeedbackCounts(
+                shown = window.count { it.type == app.flowpulse.core.domain.model.NudgeEventType.Shown },
+                actedOn = window.count { it.type == app.flowpulse.core.domain.model.NudgeEventType.Opened },
+            )
+        }
+
+    override suspend fun record(event: app.flowpulse.core.domain.model.NudgeEvent): Result<Unit> {
+        events.value += event
+        return Result.success(Unit)
+    }
 }

@@ -4,6 +4,7 @@ import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
+import app.flowpulse.core.domain.port.NotificationPermissionPort
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.get
 import kotlinx.cinterop.set
@@ -34,6 +35,12 @@ import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
 import platform.UIKit.UINotificationFeedbackGenerator
 import platform.UIKit.UINotificationFeedbackType
+import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNAuthorizationStatusAuthorized
+import platform.UserNotifications.UNAuthorizationStatusEphemeral
+import platform.UserNotifications.UNAuthorizationStatusProvisional
+import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
 import kotlin.time.Instant
 
@@ -41,6 +48,30 @@ public actual fun platformFeedbackModule(): Module = module {
     single<HapticsPort> { IosHaptics() }
     single<ChimePort> { IosChime() }
     single<CalendarEventsPort> { IosCalendarEvents() }
+    single<NotificationPermissionPort> { IosNotificationPermissions() }
+}
+
+internal class IosNotificationPermissions : NotificationPermissionPort {
+    override suspend fun hasPermission(): Boolean = suspendCancellableCoroutine { cont ->
+        UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { settings ->
+            val status = settings?.authorizationStatus
+            val ok = status == UNAuthorizationStatusAuthorized ||
+                status == UNAuthorizationStatusProvisional ||
+                status == UNAuthorizationStatusEphemeral
+            if (cont.isActive) cont.resume(ok)
+        }
+    }
+
+    override suspend fun requestPermission(): Boolean {
+        if (hasPermission()) return true
+        return suspendCancellableCoroutine { cont ->
+            UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
+                UNAuthorizationOptionAlert or UNAuthorizationOptionSound,
+            ) { granted, _ ->
+                if (cont.isActive) cont.resume(granted)
+            }
+        }
+    }
 }
 
 internal class IosHaptics : HapticsPort {
@@ -76,9 +107,9 @@ internal class IosChime : ChimePort {
                 engine.connect(player, to = engine.mainMixerNode, format = fmt)
                 attached = true
             }
-            if (!engine.running) {
-                engine.startAndReturnError(null)
-            }
+            // ObjC NSException from player.play() when the engine is stopped bypasses Kotlin runCatching.
+            if (!engine.running && !engine.startAndReturnError(null)) return
+            if (!engine.running) return
             val capacity = samples.size.toUInt()
             val buffer = AVAudioPCMBuffer(pCMFormat = fmt, frameCapacity = capacity)
             buffer.frameLength = capacity
@@ -87,7 +118,7 @@ internal class IosChime : ChimePort {
                 ch[i] = samples[i] / 32768f
             }
             player.scheduleBuffer(buffer, completionHandler = null)
-            if (!player.playing) player.play()
+            if (engine.running && !player.playing) player.play()
         }
     }
 }

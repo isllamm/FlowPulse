@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 internal class SqlDelightHydrationRepository(
@@ -54,6 +55,32 @@ internal class SqlDelightHydrationRepository(
 
     override suspend fun softDelete(id: LogId): Result<Unit> = withContext(io) {
         runCatching { q.softDelete(updatedAt = time.clock.now().toEpochMilliseconds(), id = id.value); Unit }
+    }
+
+    override suspend fun update(
+        id: LogId,
+        amount: Milliliters,
+        beverage: BeverageType,
+        goalOffset: Milliliters,
+        caffeineMg: Int,
+        loggedAt: Instant,
+    ): Result<Unit> = withContext(io) {
+        runCatching {
+            val zone = time.zone()
+            val offsetMin = zone.offsetAt(loggedAt).totalSeconds / 60
+            q.updateLog(
+                volumeMl = amount.value.toLong(),
+                beverageType = beverage.name,
+                goalOffsetMl = goalOffset.value.toLong(),
+                caffeineMg = caffeineMg.toLong(),
+                loggedAtMs = loggedAt.toEpochMilliseconds(),
+                zoneOffsetMin = offsetMin.toLong(),
+                localDay = loggedAt.toLocalDateTime(zone).date.toString(),
+                updatedAt = time.clock.now().toEpochMilliseconds(),
+                id = id.value,
+            )
+            Unit
+        }
     }
 
     @Suppress("UNUSED_PARAMETER", "LongParameterList")

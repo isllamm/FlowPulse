@@ -3,6 +3,7 @@ package app.flowpulse.core.domain.usecase
 import app.flowpulse.core.domain.model.ReliefHistory
 import app.flowpulse.core.domain.model.StrainSettings
 import app.flowpulse.core.domain.model.StrainSnapshot
+import app.flowpulse.core.domain.port.HydrationPrefsReader
 import app.flowpulse.core.domain.port.ReliefHistoryReader
 import app.flowpulse.core.domain.port.TimeSource
 import app.flowpulse.core.domain.strain.StrainDimensionStrategy
@@ -12,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -31,17 +34,23 @@ public class ObserveStrainUseCase(
     private val calculate: CalculateStrainUseCase,
     private val time: TimeSource,
     private val tick: Duration = 30.seconds,
+    private val prefsReader: HydrationPrefsReader? = null,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    public operator fun invoke(settings: StrainSettings = StrainSettings()): Flow<StrainSnapshot> {
+    public operator fun invoke(settings: StrainSettings? = null): Flow<StrainSnapshot> {
         val ticker = flow {
             while (true) {
                 emit(time.clock.now())
                 delay(tick)
             }
         }
+        val settingsFlow: Flow<StrainSettings> =
+            if (settings != null) flowOf(settings)
+            else prefsReader?.observe()?.map { it.strainSettings } ?: flowOf(StrainSettings())
         return time.observeToday().flatMapLatest { today ->
-            reliefReader.observe(today).combine(ticker) { history, now -> calculate(now, history, settings) }
+            combine(reliefReader.observe(today), ticker, settingsFlow) { history, now, activeSettings ->
+                calculate(now, history, activeSettings)
+            }
         }
     }
 }

@@ -19,4 +19,13 @@ public data class GlanceSnapshot(
     val workEndEpochMs: Long,
     /** "ar" or "en": native surfaces render in the app's language, not the phone's. */
     val languageTag: String = "ar",
+    /** Non-null when nudges are temporarily paused (Lock Screen shows "Paused until HH:mm"). */
+    val pausedUntilEpochMs: Long? = null,
+    val pace: PaceStatus = PaceStatus.OnTrack,
+    val isDayOff: Boolean = false,
+    val sipMl: Int = 100,
+    val glassMl: Int = 250,
+    val bottleMl: Int = 500,
+    val lastWaterLogId: String? = null,
+    val lastWaterLogMl: Int? = null,
 )

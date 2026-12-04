@@ -10,16 +10,57 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 
 /**
- * Tracks the foreground [ComponentActivity] so platform ports (Calendar, Health Connect)
+ * Tracks the foreground [ComponentActivity] so platform ports (Calendar, Health Connect, Notifications)
  * can launch OS permission contracts on demand without leaking Activity into `:core:domain`.
+ *
+ * Survives [ComponentActivity] recreation (e.g. screen rotation while a permission dialog is showing)
+ * by re-registering active pending keys on the recreated activity's `activityResultRegistry`.
  */
 public object AndroidActivityLauncher : Application.ActivityLifecycleCallbacks {
+    private class PendingRequest<I, O>(
+        val key: String,
+        val contract: ActivityResultContract<I, O>,
+        val onResult: (O) -> Unit,
+        val onAbandoned: () -> Unit,
+    ) {
+        var launcher: ActivityResultLauncher<I>? = null
+        var boundActivity: WeakReference<ComponentActivity>? = null
+
+        fun registerOn(activity: ComponentActivity): ActivityResultLauncher<I> {
+            launcher?.unregister()
+            val registered = activity.activityResultRegistry.register(key, contract) { output ->
+                launcher?.unregister()
+                launcher = null
+                onResult(output)
+            }
+            launcher = registered
+            boundActivity = WeakReference(activity)
+            return registered
+        }
+
+        fun unregisterIfBoundTo(activity: ComponentActivity) {
+            if (boundActivity?.get() === activity) {
+                launcher?.unregister()
+                launcher = null
+                boundActivity = null
+            }
+        }
+
+        fun clear() {
+            launcher?.unregister()
+            launcher = null
+            boundActivity = null
+        }
+    }
+
     @Volatile private var currentRef: WeakReference<ComponentActivity>? = null
     private val nextKey = AtomicInteger(0)
+    private val pending = ConcurrentHashMap<String, PendingRequest<*, *>>()
     @Volatile private var installed = false
 
     public fun install(application: Application) {
@@ -34,22 +75,40 @@ public object AndroidActivityLauncher : Application.ActivityLifecycleCallbacks {
                 ?: return@withContext null
             suspendCancellableCoroutine { cont ->
                 val key = "flowpulse_req_${nextKey.incrementAndGet()}"
-                var launcher: ActivityResultLauncher<I>? = null
-                launcher = activity.activityResultRegistry.register(key, contract) { output ->
-                    launcher?.unregister()
-                    if (cont.isActive) cont.resume(output)
+                lateinit var req: PendingRequest<I, O>
+                req = PendingRequest(
+                    key = key,
+                    contract = contract,
+                    onResult = { output ->
+                        pending.remove(key)
+                        if (cont.isActive) cont.resume(output)
+                    },
+                    onAbandoned = {
+                        pending.remove(key)
+                        if (cont.isActive) cont.resume(null)
+                    },
+                )
+                pending[key] = req
+                val launcher = req.registerOn(activity)
+                cont.invokeOnCancellation {
+                    pending.remove(key)
+                    req.clear()
                 }
-                cont.invokeOnCancellation { launcher.unregister() }
                 runCatching { launcher.launch(input) }
                     .onFailure {
-                        launcher.unregister()
+                        pending.remove(key)
+                        req.clear()
                         if (cont.isActive) cont.resume(null)
                     }
             }
         }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-        if (activity is ComponentActivity) currentRef = WeakReference(activity)
+        if (activity is ComponentActivity) {
+            currentRef = WeakReference(activity)
+            // Re-bind any in-flight permission request after configuration change so the OS result resumes it.
+            pending.values.forEach { it.registerOn(activity) }
+        }
     }
 
     override fun onActivityStarted(activity: Activity) {
@@ -66,5 +125,13 @@ public object AndroidActivityLauncher : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityDestroyed(activity: Activity) {
         if (currentRef?.get() === activity) currentRef = null
+        if (activity is ComponentActivity) {
+            pending.values.toList().forEach { req ->
+                req.unregisterIfBoundTo(activity)
+                if (activity.isFinishing && !activity.isChangingConfigurations) {
+                    req.onAbandoned()
+                }
+            }
+        }
     }
 }

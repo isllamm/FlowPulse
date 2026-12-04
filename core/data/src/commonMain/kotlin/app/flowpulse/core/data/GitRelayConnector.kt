@@ -17,6 +17,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -80,6 +81,12 @@ internal data class PollEventsResponse(
 )
 
 @Serializable
+internal data class UpdatePushTokenRequest(
+    val pushPlatform: String,
+    val pushToken: String,
+)
+
+@Serializable
 internal data class DecryptedRelayEvent(
     val id: String,
     val type: String,
@@ -134,9 +141,18 @@ internal class GitRelayConnector(
             val authHash = RelayCrypto.toBase64Url(RelayCrypto.sha256(deviceSecret.encodeToByteArray()))
             val phonePubB64 = RelayCrypto.toBase64Url(kp.publicKey)
 
+            val pushPlatform = vault.get(KEY_PUSH_PLATFORM)?.takeIf { it.isNotBlank() }
+            val pushToken = vault.get(KEY_PUSH_TOKEN)?.takeIf { it.isNotBlank() }
             val resp = client.post("$baseUrl/v1/pairings") {
                 contentType(ContentType.Application.Json)
-                setBody(CreatePairingRequest(phonePublicKey = phonePubB64, deviceAuthHash = authHash))
+                setBody(
+                    CreatePairingRequest(
+                        phonePublicKey = phonePubB64,
+                        deviceAuthHash = authHash,
+                        pushPlatform = pushPlatform,
+                        pushToken = pushToken,
+                    ),
+                )
             }
             if (resp.status != HttpStatusCode.Created && resp.status != HttpStatusCode.OK) {
                 _status.value = ConnectorStatus.Error(ConnectorError.RelayRejected, baseUrl)
@@ -244,6 +260,22 @@ internal class GitRelayConnector(
                 }
             }
         }
+    }
+
+    override suspend fun updatePushToken(platform: String, token: String): Result<Unit> = runCatching {
+        val cleanPlatform = platform.trim()
+        val cleanToken = token.trim()
+        if (cleanPlatform.isEmpty() || cleanToken.isEmpty()) return@runCatching
+        vault.put(KEY_PUSH_PLATFORM, cleanPlatform)
+        vault.put(KEY_PUSH_TOKEN, cleanToken)
+        val url = vault.get(KEY_RELAY_URL) ?: return@runCatching
+        val deviceToken = vault.get(KEY_DEVICE_TOKEN) ?: return@runCatching
+        val secret = vault.get(KEY_DEVICE_SECRET) ?: return@runCatching
+        client.put("$url/v1/devices/$deviceToken/push-token") {
+            header(HttpHeaders.Authorization, "Bearer $secret")
+            contentType(ContentType.Application.Json)
+            setBody(UpdatePushTokenRequest(pushPlatform = cleanPlatform, pushToken = cleanToken))
+        }
         Unit
     }
 
@@ -258,6 +290,7 @@ internal class GitRelayConnector(
     private fun startEventPolling() {
         pollEventsJob?.cancel()
         pollEventsJob = scope.launch {
+            var currentDelay = eventPollInterval
             while (true) {
                 val url = vault.get(KEY_RELAY_URL) ?: break
                 val token = vault.get(KEY_DEVICE_TOKEN) ?: break
@@ -273,20 +306,25 @@ internal class GitRelayConnector(
                     }
                 }.getOrNull()
 
-                if (resp?.status == HttpStatusCode.NotFound) {
-                    // Unpaired from the laptop CLI side.
-                    clearLocalPairing()
-                    _status.value = ConnectorStatus.Disconnected
-                    break
-                }
-                if (resp?.status == HttpStatusCode.OK) {
-                    val body = runCatching { resp.body<PollEventsResponse>() }.getOrNull()
-                    body?.events?.forEach { env ->
-                        if (env.seq > lastSeq) lastSeq = env.seq
-                        processEncryptedEnvelope(token, key, env.id, env.nonce, env.ciphertext)
+                when (resp?.status) {
+                    HttpStatusCode.OK -> {
+                        currentDelay = eventPollInterval
+                        val body = runCatching { resp.body<PollEventsResponse>() }.getOrNull()
+                        body?.events?.forEach { env ->
+                            if (env.seq > lastSeq) lastSeq = env.seq
+                            processEncryptedEnvelope(token, key, env.id, env.nonce, env.ciphertext)
+                        }
+                    }
+                    HttpStatusCode.NotFound -> {
+                        // Phase 10 security/resilience: never wipe local keys on a transient 404
+                        // (e.g. stateless relay restart). Unpair from CLI sends an E2E-signed `unpair` event.
+                        currentDelay = minOf(currentDelay * 2, MAX_BACKOFF_INTERVAL)
+                    }
+                    else -> {
+                        currentDelay = minOf(currentDelay * 2, MAX_BACKOFF_INTERVAL)
                     }
                 }
-                delay(eventPollInterval)
+                delay(currentDelay)
             }
         }
     }
@@ -385,7 +423,10 @@ internal class GitRelayConnector(
         private const val KEY_DEVICE_SECRET = "relay.device_secret"
         private const val KEY_SYM_KEY = "relay.sym_key"
         private const val KEY_PAIRED_AT = "relay.paired_at_ms"
+        private const val KEY_PUSH_PLATFORM = "relay.push_platform"
+        private const val KEY_PUSH_TOKEN = "relay.push_token"
         private const val MAX_SEEN_IDS = 128
         private val MAX_EVENT_AGE = 2.minutes
+        private val MAX_BACKOFF_INTERVAL = 30.seconds
     }
 }

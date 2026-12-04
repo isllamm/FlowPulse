@@ -125,4 +125,54 @@ class GitRelayConnectorTest {
         connector.unpair().isSuccess shouldBe true
         unpairCalled shouldBe true
     }
+
+    @Test fun `transient 404 after relay restart does not wipe local pairing keys and push token updates work`() = runTest {
+        val time = FakeTimeSource()
+        val vault = object : SecretVault {
+            val map = mutableMapOf(
+                "relay.url" to "https://relay.example.com",
+                "relay.device_token" to "fp_tok_existing",
+                "relay.device_secret" to "dev-secret",
+                "relay.sym_key" to RelayCrypto.toBase64Url(ByteArray(32) { 7 }),
+                "relay.paired_at_ms" to time.now.toEpochMilliseconds().toString(),
+            )
+            override fun put(key: String, value: String) { map[key] = value }
+            override fun get(key: String): String? = map[key]
+            override fun remove(key: String) { map.remove(key) }
+        }
+
+        var updatedPushToken: UpdatePushTokenRequest? = null
+        val engine = MockEngine { request ->
+            when {
+                request.url.encodedPath == "/v1/events" ->
+                    respond(content = """{"error":"unknown_device"}""", status = HttpStatusCode.NotFound)
+                request.url.encodedPath == "/v1/devices/fp_tok_existing/push-token" -> {
+                    updatedPushToken = json.decodeFromString(request.body.toByteArray().decodeToString())
+                    respond(content = "", status = HttpStatusCode.NoContent)
+                }
+                else -> respond(content = "", status = HttpStatusCode.NoContent)
+            }
+        }
+
+        val connector = GitRelayConnector(
+            engine = engine,
+            vault = vault,
+            time = time,
+            io = Dispatchers.Default,
+            pairPollInterval = 10.milliseconds,
+            eventPollInterval = 20.milliseconds,
+        )
+
+        kotlinx.coroutines.delay(60.milliseconds)
+        // Keys must survive transient 404!
+        vault.get("relay.device_token") shouldBe "fp_tok_existing"
+        connector.observeStatus().test {
+            awaitItem().shouldBeInstanceOf<ConnectorStatus.Paired>()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        connector.updatePushToken("ios", "apns_deadbeef").isSuccess shouldBe true
+        updatedPushToken shouldBe UpdatePushTokenRequest("ios", "apns_deadbeef")
+        connector.unpair()
+    }
 }

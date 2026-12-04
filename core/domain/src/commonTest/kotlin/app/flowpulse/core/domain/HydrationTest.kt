@@ -105,4 +105,23 @@ class HydrationTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test fun `day off never warns behind while water logging and other drinks still count`() = runTest {
+        // 2026-12-04 is Friday (day off for Sun-Thu default).
+        val fridayTime = FakeTimeSource(LocalDateTime(2026, 12, 4, 15, 0))
+        val dayOffRepo = FakeHydrationRepository()
+        val dayOffLog = LogWaterUseCase(dayOffRepo, SequentialIds(), fridayTime, FakeHealthGateway())
+        ObserveTodayHydrationUseCase(dayOffRepo, prefs, fridayTime)().test {
+            awaitItem().pace shouldBe PaceStatus.OnTrack // even with 0 ml at 15:00 on Friday!
+            dayOffLog(500.ml, LogSource.WaterTab, beverage = app.flowpulse.core.domain.model.BeverageType.Sparkling)
+            val s = awaitItem()
+            s.water shouldBe 500.ml
+            s.pace shouldBe PaceStatus.OnTrack
+            dayOffLog(1_500.ml, LogSource.WaterTab, beverage = app.flowpulse.core.domain.model.BeverageType.Electrolyte)
+            val done = awaitItem()
+            done.water shouldBe 2_000.ml
+            done.pace shouldBe PaceStatus.GoalReached
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

@@ -14,11 +14,13 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.CalendarContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
+import app.flowpulse.core.domain.port.NotificationPermissionPort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +36,26 @@ public actual fun platformFeedbackModule(): Module = module {
     single<HapticsPort> { AndroidHaptics(androidContext()) }
     single<ChimePort> { AndroidChime(androidContext()) }
     single<CalendarEventsPort> { AndroidCalendarEvents(androidContext()) }
+    single<NotificationPermissionPort> { AndroidNotificationPermissions(androidContext()) }
+}
+
+internal class AndroidNotificationPermissions(private val context: Context) : NotificationPermissionPort {
+    override suspend fun hasPermission(): Boolean =
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    override suspend fun requestPermission(): Boolean {
+        if (hasPermission()) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+        val granted = AndroidActivityLauncher.launch(
+            ActivityResultContracts.RequestPermission(),
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == true
+        return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
 }
 
 internal class AndroidHaptics(context: Context) : HapticsPort {

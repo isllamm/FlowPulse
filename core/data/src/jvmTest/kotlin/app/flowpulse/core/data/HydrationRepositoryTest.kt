@@ -98,4 +98,51 @@ class HydrationRepositoryTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test fun `vessel presets read seeded rows and persist edits, and hydration logs can be edited`() = runTest {
+        val vessels = SqlDelightVesselPresetRepository(db, Dispatchers.Unconfined)
+        vessels.observeAll().test {
+            awaitItem().map { it.amount.value } shouldBe listOf(100, 250, 500)
+            vessels.updateVolume("glass", 300.ml).isSuccess shouldBe true
+            awaitItem().map { it.amount.value } shouldBe listOf(100, 300, 500)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val log = logWater(250.ml, LogSource.WaterTab).getOrThrow()
+        val earlier = time.now - 30.minutes
+        repo.update(
+            id = log.id,
+            amount = 350.ml,
+            beverage = app.flowpulse.core.domain.model.BeverageType.Sparkling,
+            goalOffset = 0.ml,
+            caffeineMg = 0,
+            loggedAt = earlier,
+        ).isSuccess shouldBe true
+        repo.observeDay(today).test {
+            val updated = awaitItem().single()
+            updated.amount shouldBe 350.ml
+            updated.beverage shouldBe app.flowpulse.core.domain.model.BeverageType.Sparkling
+            updated.loggedAt shouldBe earlier
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun `nudge events persist and aggregate shown and acted counts`() = runTest {
+        val nudgeRepo = SqlDelightNudgeEventRepository(db, Dispatchers.Unconfined)
+        nudgeRepo.record(app.flowpulse.core.domain.model.NudgeEvent("n1", app.flowpulse.core.domain.model.NudgeKind.Eyes, app.flowpulse.core.domain.model.NudgeEventType.Shown, time.now, today))
+        nudgeRepo.record(app.flowpulse.core.domain.model.NudgeEvent("n2", app.flowpulse.core.domain.model.NudgeKind.Eyes, app.flowpulse.core.domain.model.NudgeEventType.Opened, time.now, today))
+        nudgeRepo.record(app.flowpulse.core.domain.model.NudgeEvent("n3", app.flowpulse.core.domain.model.NudgeKind.Water, app.flowpulse.core.domain.model.NudgeEventType.Shown, time.now, today))
+        nudgeRepo.record(app.flowpulse.core.domain.model.NudgeEvent("n4", app.flowpulse.core.domain.model.NudgeKind.Water, app.flowpulse.core.domain.model.NudgeEventType.Ignored, time.now, today))
+
+        nudgeRepo.observeDay(today).test {
+            awaitItem().size shouldBe 4
+            cancelAndIgnoreRemainingEvents()
+        }
+        nudgeRepo.observeCounts(today, today).test {
+            val counts = awaitItem()
+            counts.shown shouldBe 2
+            counts.actedOn shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

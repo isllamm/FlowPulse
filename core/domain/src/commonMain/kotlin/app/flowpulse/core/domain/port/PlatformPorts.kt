@@ -57,6 +57,15 @@ public interface CalendarEventsPort {
     public suspend fun busyMeetings(from: Instant, to: Instant): List<CalendarMeeting>
 }
 
+/**
+ * OS notification permission check and contextual prompt (Android 13+ POST_NOTIFICATIONS, iOS UNUserNotificationCenter).
+ * Never throws (LSP).
+ */
+public interface NotificationPermissionPort {
+    public suspend fun hasPermission(): Boolean
+    public suspend fun requestPermission(): Boolean
+}
+
 public fun interface IdGenerator {
     public fun newId(): String
 }

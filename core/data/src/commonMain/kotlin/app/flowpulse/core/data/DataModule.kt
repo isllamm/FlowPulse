@@ -14,10 +14,14 @@ import app.flowpulse.core.domain.port.HydrationPrefsWriter
 import app.flowpulse.core.domain.port.HydrationReader
 import app.flowpulse.core.domain.port.HydrationWriter
 import app.flowpulse.core.domain.port.IdGenerator
+import app.flowpulse.core.domain.port.NudgeEventReader
+import app.flowpulse.core.domain.port.NudgeEventWriter
 import app.flowpulse.core.domain.port.ReliefHistoryReader
 import app.flowpulse.core.domain.port.RitualWriter
 import app.flowpulse.core.domain.port.SignalSink
 import app.flowpulse.core.domain.port.TimeSource
+import app.flowpulse.core.domain.port.VesselPresetReader
+import app.flowpulse.core.domain.port.VesselPresetWriter
 import app.flowpulse.core.domain.port.WorkSessionReader
 import app.flowpulse.core.domain.port.WorkSessionWriter
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,6 +56,10 @@ public val dataModule: Module = module {
     single<HydrationReader> { get<SqlDelightHydrationRepository>() }
     single<HydrationWriter> { get<SqlDelightHydrationRepository>() }
 
+    single { SqlDelightVesselPresetRepository(get(), get(IO)) }
+    single<VesselPresetReader> { get<SqlDelightVesselPresetRepository>() }
+    single<VesselPresetWriter> { get<SqlDelightVesselPresetRepository>() }
+
     single { SqlDelightRitualRepository(get(), get(), get(IO)) }
     single<RitualWriter> { get<SqlDelightRitualRepository>() }
     single<ReliefHistoryReader> { get<SqlDelightRitualRepository>() }
@@ -59,6 +67,10 @@ public val dataModule: Module = module {
     single { SqlDelightWorkSessionRepository(get(), get(), get(IO)) }
     single<WorkSessionWriter> { get<SqlDelightWorkSessionRepository>() }
     single<WorkSessionReader> { get<SqlDelightWorkSessionRepository>() }
+
+    single { SqlDelightNudgeEventRepository(get(), get(IO)) }
+    single<NudgeEventReader> { get<SqlDelightNudgeEventRepository>() }
+    single<NudgeEventWriter> { get<SqlDelightNudgeEventRepository>() }
 
     single { DataStorePrefs(get()) }
     single<HydrationPrefsReader> { get<DataStorePrefs>() }

@@ -137,4 +137,123 @@ class NudgePlannerTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test fun `deferred GazeAndSip pushed into evening wind-down is filtered out`() {
+        // Bedtime 20:00 -> wind-down 18:00..20:00. Work ends 21:00.
+        // Eyes due 17:50, water due 17:55 -> coalesced to GazeAndSip at 17:50.
+        // Neck is due at 17:40, so spacing pushes GazeAndSip to 18:00 (inside wind-down) -> filtered!
+        val prefs = HydrationPrefs(workEnd = LocalTime(21, 0), bedtime = LocalTime(20, 0))
+        val h = ReliefHistory(
+            sessionStart = at(16, 0),
+            lastNeckRelief = at(17, 0),   // neck due 17:40
+            lastEyeRelief = at(17, 30),   // eyes due 17:50
+            lastWaterLog = at(17, 10),    // water due 17:55 -> combo at 17:50, spaced to 18:00
+            lastWristRelief = at(17, 30), // wrists due 18:20
+        )
+        val kinds = run(LocalDateTime(2026, 12, 1, 17, 35), h, prefs).map { it.first }
+        kinds.none { it.offersWater } shouldBe true
+        kinds shouldBe listOf(NudgeKind.Neck, NudgeKind.Wrists)
+    }
+
+    @Test fun `sun-thu user gets zero nudges on friday and saturday, and respects per-day hours and presets`() {
+        // 2026-12-04 is Friday, 2026-12-05 is Saturday (2026-12-01 is Tuesday).
+        val sunThu = HydrationPrefs(workDays = app.flowpulse.core.domain.model.WorkSchedule.ARABIC_DEFAULT_DAYS)
+        val friday = LocalDateTime(2026, 12, 4, 11, 0)
+        val saturday = LocalDateTime(2026, 12, 5, 11, 0)
+        run(friday, ReliefHistory(sessionStart = friday.toInstant(TimeZone.UTC)), sunThu) shouldBe emptyList()
+        run(saturday, ReliefHistory(sessionStart = saturday.toInstant(TimeZone.UTC)), sunThu) shouldBe emptyList()
+
+        // Mon-Fri user gets nudges on Friday, zero on Sunday (2026-12-06).
+        val monFri = HydrationPrefs(workDays = app.flowpulse.core.domain.model.WorkSchedule.ENGLISH_DEFAULT_DAYS)
+        run(friday, ReliefHistory(sessionStart = friday.toInstant(TimeZone.UTC)), monFri).isNotEmpty() shouldBe true
+        val sunday = LocalDateTime(2026, 12, 6, 11, 0)
+        run(sunday, ReliefHistory(sessionStart = sunday.toInstant(TimeZone.UTC)), monFri) shouldBe emptyList()
+
+        // Per-day hours override: Tuesday ends at 14:30 -> eyes at 14:20 fits, neck at 14:40 dropped.
+        val shortTuesday = HydrationPrefs(
+            dayHoursOverrides = mapOf(kotlinx.datetime.DayOfWeek.TUESDAY to app.flowpulse.core.domain.model.DayHours(LocalTime(9, 0), LocalTime(14, 30))),
+        )
+        run(LocalDateTime(2026, 12, 1, 14, 5), ReliefHistory(sessionStart = at(14, 0)), shortTuesday) shouldBe listOf(NudgeKind.Eyes to "14:20")
+
+        // Gentle preset: eyes at +30m (14:30) instead of +20m (14:20).
+        val gentle = HydrationPrefs(strainPreset = app.flowpulse.core.domain.model.StrainPreset.Gentle)
+        run(LocalDateTime(2026, 12, 1, 14, 5), ReliefHistory(sessionStart = at(14, 0)), gentle).first() shouldBe (NudgeKind.Eyes to "14:30")
+    }
+
+    @Test fun `snooze 15m moves only that nudge, still respecting spacing and work hours`() {
+        val now = at(14, 15)
+        val history = ReliefHistory(
+            sessionStart = at(13, 0),
+            lastEyeRelief = at(14, 0),   // eyes due 14:20, snoozed until 14:35
+            lastNeckRelief = at(13, 45), // neck due 14:25 (stays at 14:25!)
+            lastWaterLog = at(14, 0),    // water due 14:45
+            lastWristRelief = at(14, 0), // wrists due 14:50
+        )
+        val snoozed = app.flowpulse.core.domain.model.NudgeHistory(
+            snoozedUntil = mapOf(NudgeKind.Eyes to at(14, 35)),
+        )
+        val result = plan(now, history, HydrationPrefs(), TimeZone.UTC, enabled = true, nudgeHistory = snoozed)
+            .map { it.kind to hm(it) }
+        // Neck stays at 14:25; Eyes moved past 14:35 and spaced +20m after Neck -> 14:45 (coalesced with Water at 14:45 or spaced).
+        result.first() shouldBe (NudgeKind.Neck to "14:25")
+        result.any { (it.first == NudgeKind.Eyes || it.first == NudgeKind.GazeAndSip) && it.second >= "14:35" } shouldBe true
+    }
+
+    @Test fun `pause, vacation days off, and quiet hours suppress or defer nudges`() {
+        val h = ReliefHistory(sessionStart = at(12, 0))
+        // 1. Quiet hours 13:00-14:00 defer due nudges at 13:05 to 14:00
+        val quietPrefs = HydrationPrefs(quietWindow = app.flowpulse.core.domain.model.QuietWindow(LocalTime(13, 0), LocalTime(14, 0)))
+        run(LocalDateTime(2026, 12, 1, 13, 5), h, quietPrefs).first() shouldBe (NudgeKind.GazeAndSip to "14:00")
+
+        // 2. Paused until 15:30 defers nudges at 14:05 to 15:30
+        val pausedPrefs = HydrationPrefs(pausedUntilEpochMs = at(15, 30).toEpochMilliseconds())
+        run(LocalDateTime(2026, 12, 1, 14, 5), h, pausedPrefs).first() shouldBe (NudgeKind.GazeAndSip to "15:30")
+
+        // 3. Paused until rest of workday (18:00) -> zero nudges
+        val restOfDay = HydrationPrefs(pausedUntilEpochMs = at(18, 0).toEpochMilliseconds())
+        run(LocalDateTime(2026, 12, 1, 14, 5), h, restOfDay) shouldBe emptyList()
+
+        // 4. Vacation dayOffUntil >= today -> zero nudges
+        val vacation = HydrationPrefs(dayOffUntil = kotlinx.datetime.LocalDate(2026, 12, 3))
+        run(LocalDateTime(2026, 12, 1, 14, 5), h, vacation) shouldBe emptyList()
+    }
+
+    @Test fun `two ignored nudges double spacing to 40m and daily cap limits to 8 per day`() {
+        val h = ReliefHistory(sessionStart = at(14, 0))
+        val events = listOf(
+            app.flowpulse.core.domain.model.NudgeEvent("1", NudgeKind.Eyes, app.flowpulse.core.domain.model.NudgeEventType.Ignored, at(13, 0), kotlinx.datetime.LocalDate(2026, 12, 1)),
+            app.flowpulse.core.domain.model.NudgeEvent("2", NudgeKind.Water, app.flowpulse.core.domain.model.NudgeEventType.Ignored, at(13, 30), kotlinx.datetime.LocalDate(2026, 12, 1)),
+        )
+        val summary = app.flowpulse.core.domain.usecase.summarizeNudgeHistory(events, h, at(14, 5))
+        summary.consecutiveIgnored shouldBe 2
+
+        val backedOff = plan(at(14, 5), h, HydrationPrefs(), TimeZone.UTC, enabled = true, nudgeHistory = summary)
+            .map { it.kind to hm(it) }
+        backedOff shouldBe listOf(
+            NudgeKind.Eyes to "14:20",
+            NudgeKind.Neck to "15:00",   // 14:20 + 40m backoff!
+            NudgeKind.Water to "15:40",  // 15:00 + 40m backoff!
+            NudgeKind.Wrists to "16:20", // 15:40 + 40m backoff!
+        )
+
+        // Taking a break after the ignored nudges resets backoff back to 20m.
+        val afterBreak = app.flowpulse.core.domain.usecase.summarizeNudgeHistory(
+            events,
+            h.copy(lastEyeRelief = at(13, 45)),
+            at(14, 5),
+        )
+        afterBreak.consecutiveIgnored shouldBe 0
+
+        // Daily cap: 6 shown already -> at most 2 more planned; 8 shown -> 0 planned.
+        val capped2 = plan(
+            at(14, 5), h, HydrationPrefs(), TimeZone.UTC, enabled = true,
+            nudgeHistory = app.flowpulse.core.domain.model.NudgeHistory(shownToday = 6),
+        )
+        capped2.size shouldBe 2
+        val capped0 = plan(
+            at(14, 5), h, HydrationPrefs(), TimeZone.UTC, enabled = true,
+            nudgeHistory = app.flowpulse.core.domain.model.NudgeHistory(shownToday = 8),
+        )
+        capped0 shouldBe emptyList()
+    }
 }

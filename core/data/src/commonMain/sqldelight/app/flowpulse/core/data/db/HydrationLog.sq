@@ -25,6 +25,18 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 softDelete:
 UPDATE hydration_log SET deleted = 1, updated_at_ms = :updatedAt WHERE id = :id;
 
+updateLog:
+UPDATE hydration_log
+SET volume_ml = :volumeMl,
+    beverage_type = :beverageType,
+    goal_offset_ml = :goalOffsetMl,
+    caffeine_mg = :caffeineMg,
+    logged_at_ms = :loggedAtMs,
+    zone_offset_min = :zoneOffsetMin,
+    local_day = :localDay,
+    updated_at_ms = :updatedAt
+WHERE id = :id AND deleted = 0;
+
 selectDay:
 SELECT * FROM hydration_log WHERE local_day = :day AND deleted = 0 ORDER BY logged_at_ms;
 

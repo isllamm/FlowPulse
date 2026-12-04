@@ -5,6 +5,7 @@ import app.flowpulse.core.domain.model.FlowState
 import app.flowpulse.core.domain.model.HydrationPrefs
 import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.RitualSuggestion
+import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.StrainKind
 import app.flowpulse.core.domain.model.StrainSnapshot
 import app.flowpulse.core.domain.model.WorkstationSignal
@@ -15,10 +16,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -41,6 +43,40 @@ public class ObserveFlowStateUseCase(
     private val shared: StateFlow<FlowState>? = scope?.let { cold().stateIn(it, SharingStarted.Eagerly, FlowState.Focus) }
 
     public operator fun invoke(): Flow<FlowState> = shared ?: cold()
+}
+
+/** Atomic snapshot of current [FlowState] and the highest active [SignalTier] that produced it. */
+public data class FlowWithTier(
+    val state: FlowState = FlowState.Focus,
+    val tier: SignalTier = SignalTier.Manual,
+)
+
+/**
+ * Tracks both [FlowState] and active [SignalTier] atomically in a single stream so session tracking
+ * never sees a state transition before its source tier updates.
+ */
+public class ObserveActiveSignalTierUseCase(
+    private val sources: Set<FlowSignalSource>,
+    scope: CoroutineScope? = null,
+) {
+    private fun cold(): Flow<FlowWithTier> =
+        sources.map { source -> source.signals().map { it to source.tier } }.merge()
+            .scan(FlowWithTier()) { current, (signal, incomingTier) ->
+                val nextTier = if (tierRank(incomingTier) >= tierRank(current.tier)) incomingTier else current.tier
+                FlowWithTier(state = reduceFlow(current.state, signal), tier = nextTier)
+            }
+            .distinctUntilChanged()
+
+    private val shared: StateFlow<FlowWithTier>? = scope?.let { cold().stateIn(it, SharingStarted.Eagerly, FlowWithTier()) }
+
+    public operator fun invoke(): Flow<FlowWithTier> = shared ?: cold()
+
+    private fun tierRank(tier: SignalTier): Int = when (tier) {
+        SignalTier.Manual -> 0
+        SignalTier.Calendar -> 1
+        SignalTier.GitRelay -> 2
+        SignalTier.Lan -> 3
+    }
 }
 
 internal fun reduceFlow(state: FlowState, signal: WorkstationSignal): FlowState = when (signal) {
@@ -75,8 +111,12 @@ public class EvaluateBoundaryUseCase {
         zone: TimeZone,
     ): RitualSuggestion {
         if (state !is FlowState.BoundaryOpen) return RitualSuggestion.None
+        val local = now.toLocalDateTime(zone)
+        if (prefs.isPausedAt(now) || prefs.isOnVacation(local.date) || prefs.quietWindow?.contains(local.time) == true) {
+            return RitualSuggestion.None
+        }
 
-        val windingDown = prefs.eveningWindDown && isNearBedtime(now.toLocalDateTime(zone).time, prefs.bedtime)
+        val windingDown = prefs.eveningWindDown && isNearBedtime(local.time, prefs.bedtime)
         val eyes = strain.debt(StrainKind.Eyes)
         val water = strain.debt(StrainKind.Water)
 

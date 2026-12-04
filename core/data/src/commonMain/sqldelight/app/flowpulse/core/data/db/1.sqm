@@ -1,0 +1,8 @@
+CREATE TABLE nudge_event (
+  id TEXT NOT NULL PRIMARY KEY,
+  kind TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  at_ms INTEGER NOT NULL,
+  local_day TEXT NOT NULL
+);
+CREATE INDEX nudge_event_day_idx ON nudge_event(local_day, at_ms);

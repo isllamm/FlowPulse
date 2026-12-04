@@ -5,12 +5,17 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.flowpulse.core.domain.model.AppLanguage
 import app.flowpulse.core.domain.model.AppearancePrefs
+import app.flowpulse.core.domain.model.DayHours
 import app.flowpulse.core.domain.model.HydrationPrefs
 import app.flowpulse.core.domain.model.Milliliters
+import app.flowpulse.core.domain.model.QuietWindow
+import app.flowpulse.core.domain.model.StrainPreset
 import app.flowpulse.core.domain.model.ThemeMode
+import app.flowpulse.core.domain.model.WorkSchedule
 import app.flowpulse.core.domain.port.AppearanceReader
 import app.flowpulse.core.domain.port.AppearanceWriter
 import app.flowpulse.core.domain.port.HydrationPrefsReader
@@ -18,6 +23,8 @@ import app.flowpulse.core.domain.port.HydrationPrefsWriter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 internal class DataStorePrefs(private val store: DataStore<Preferences>) :
@@ -36,6 +43,21 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
             p[WORK_START] = next.workStart.toString()
             p[WORK_END] = next.workEnd.toString()
             p[BEDTIME] = next.bedtime.toString()
+            p[WORK_DAYS] = next.workDays.joinToString(",") { it.name }
+            p[DAY_OVERRIDES] = encodeDayOverrides(next.dayHoursOverrides)
+            p[STRAIN_PRESET] = next.strainPreset.name
+            val q = next.quietWindow
+            if (q != null) {
+                p[QUIET_START] = q.start.toString()
+                p[QUIET_END] = q.end.toString()
+            } else {
+                p.remove(QUIET_START)
+                p.remove(QUIET_END)
+            }
+            val paused = next.pausedUntilEpochMs
+            if (paused != null) p[PAUSED_UNTIL_MS] = paused else p.remove(PAUSED_UNTIL_MS)
+            val dayOff = next.dayOffUntil
+            if (dayOff != null) p[DAY_OFF_UNTIL] = dayOff.toString() else p.remove(DAY_OFF_UNTIL)
         }
     }
 
@@ -65,6 +87,18 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
 
     private fun Preferences.toHydration(): HydrationPrefs {
         val d = HydrationPrefs()
+        val lang = enumValueOrDefault(this[LANGUAGE] ?: "", AppLanguage.Arabic)
+        val rawDays = this[WORK_DAYS]
+        val parsedDays = when {
+            rawDays == null -> WorkSchedule.defaultDaysFor(lang)
+            rawDays.isBlank() -> emptySet()
+            else -> rawDays.split(",").mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name.trim() } }.toSet()
+        }
+        val quietStart = this[QUIET_START]?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val quietEnd = this[QUIET_END]?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val quietWindow = if (quietStart != null && quietEnd != null && quietEnd > quietStart) {
+            QuietWindow(quietStart, quietEnd)
+        } else null
         return HydrationPrefs(
             dailyGoal = Milliliters(this[GOAL] ?: d.dailyGoal.value),
             bundleWithEyeBreaks = this[BUNDLE] ?: d.bundleWithEyeBreaks,
@@ -72,7 +106,30 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
             workStart = this[WORK_START]?.let(LocalTime::parse) ?: d.workStart,
             workEnd = this[WORK_END]?.let(LocalTime::parse) ?: d.workEnd,
             bedtime = this[BEDTIME]?.let(LocalTime::parse) ?: d.bedtime,
+            workDays = parsedDays,
+            dayHoursOverrides = decodeDayOverrides(this[DAY_OVERRIDES]),
+            strainPreset = enumValueOrDefault(this[STRAIN_PRESET] ?: "", StrainPreset.Default),
+            quietWindow = quietWindow,
+            pausedUntilEpochMs = this[PAUSED_UNTIL_MS],
+            dayOffUntil = this[DAY_OFF_UNTIL]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         )
+    }
+
+    private fun encodeDayOverrides(overrides: Map<DayOfWeek, DayHours>): String =
+        overrides.entries.joinToString(";") { (day, h) -> "${day.name}=${h.start}-${h.end}" }
+
+    private fun decodeDayOverrides(raw: String?): Map<DayOfWeek, DayHours> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return raw.split(";").mapNotNull { entry ->
+            val parts = entry.split("=")
+            if (parts.size != 2) return@mapNotNull null
+            val day = DayOfWeek.entries.firstOrNull { it.name == parts[0].trim() } ?: return@mapNotNull null
+            val times = parts[1].split("-")
+            if (times.size != 2) return@mapNotNull null
+            val start = runCatching { LocalTime.parse(times[0].trim()) }.getOrNull() ?: return@mapNotNull null
+            val end = runCatching { LocalTime.parse(times[1].trim()) }.getOrNull() ?: return@mapNotNull null
+            day to DayHours(start, end)
+        }.toMap()
     }
 
     private fun Preferences.toAppearance() = AppearancePrefs(
@@ -95,6 +152,13 @@ internal class DataStorePrefs(private val store: DataStore<Preferences>) :
         val WORK_START = stringPreferencesKey("hydration.work_start")
         val WORK_END = stringPreferencesKey("hydration.work_end")
         val BEDTIME = stringPreferencesKey("hydration.bedtime")
+        val WORK_DAYS = stringPreferencesKey("hydration.work_days")
+        val DAY_OVERRIDES = stringPreferencesKey("hydration.day_hours_overrides")
+        val STRAIN_PRESET = stringPreferencesKey("hydration.strain_preset")
+        val QUIET_START = stringPreferencesKey("hydration.quiet_start")
+        val QUIET_END = stringPreferencesKey("hydration.quiet_end")
+        val PAUSED_UNTIL_MS = longPreferencesKey("hydration.paused_until_ms")
+        val DAY_OFF_UNTIL = stringPreferencesKey("hydration.day_off_until")
         val THEME = stringPreferencesKey("appearance.theme")
         val REDUCE_TRANSPARENCY = booleanPreferencesKey("appearance.reduce_transparency")
         val REDUCE_MOTION = booleanPreferencesKey("appearance.reduce_motion")

@@ -3,6 +3,7 @@ package app.flowpulse.core.domain.usecase
 import app.flowpulse.core.domain.port.AppearanceWriter
 import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.HealthPermissionPort
+import app.flowpulse.core.domain.port.NotificationPermissionPort
 
 /**
  * Turns the Calendar meeting shield on or off. Asks for OS permission at the moment of use (plan §2).
@@ -38,5 +39,39 @@ public class SetHealthSyncUseCase(
         }
         val granted = health.hasPermission() || health.requestPermission()
         return writer.update { it.copy(healthSync = granted) }.map { granted }
+    }
+}
+
+/**
+ * Turns break nudges on or off. Turning on checks and asks for OS notification permission first.
+ * Returns `true` when nudges are active after the call, `false` when turned off or denied.
+ */
+public class SetBreakNudgesUseCase(
+    private val notifications: NotificationPermissionPort,
+    private val writer: AppearanceWriter,
+) {
+    public suspend operator fun invoke(enabled: Boolean): Result<Boolean> {
+        if (!enabled) {
+            return writer.update { it.copy(breakNudges = false) }.map { false }
+        }
+        val granted = notifications.hasPermission() || notifications.requestPermission()
+        return writer.update { it.copy(breakNudges = granted) }.map { granted }
+    }
+}
+
+/**
+ * Turns the Lock Screen glance on or off. Turning on checks and asks for OS notification permission first.
+ * Returns `true` when glance is active after the call, `false` when turned off or denied.
+ */
+public class SetLockScreenGlanceUseCase(
+    private val notifications: NotificationPermissionPort,
+    private val writer: AppearanceWriter,
+) {
+    public suspend operator fun invoke(enabled: Boolean): Result<Boolean> {
+        if (!enabled) {
+            return writer.update { it.copy(lockScreenGlance = false) }.map { false }
+        }
+        val granted = notifications.hasPermission() || notifications.requestPermission()
+        return writer.update { it.copy(lockScreenGlance = granted) }.map { granted }
     }
 }

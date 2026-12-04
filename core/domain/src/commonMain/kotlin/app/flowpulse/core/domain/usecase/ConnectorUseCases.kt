@@ -20,3 +20,8 @@ public class IngestRelayPushUseCase(private val gateway: ConnectorGateway) {
     public suspend operator fun invoke(id: String, nonceB64: String, ciphertextB64: String): Result<Boolean> =
         gateway.ingestPushPayload(id, nonceB64, ciphertextB64)
 }
+
+public class UpdateRelayPushTokenUseCase(private val gateway: ConnectorGateway) {
+    public suspend operator fun invoke(platform: String, token: String): Result<Unit> =
+        gateway.updatePushToken(platform, token)
+}

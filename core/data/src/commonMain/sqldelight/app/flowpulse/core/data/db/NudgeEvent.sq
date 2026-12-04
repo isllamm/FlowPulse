@@ -1,0 +1,22 @@
+CREATE TABLE nudge_event (
+  id TEXT NOT NULL PRIMARY KEY,
+  kind TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  at_ms INTEGER NOT NULL,
+  local_day TEXT NOT NULL
+);
+CREATE INDEX nudge_event_day_idx ON nudge_event(local_day, at_ms);
+
+insert:
+INSERT OR IGNORE INTO nudge_event(id, kind, event_type, at_ms, local_day)
+VALUES (?, ?, ?, ?, ?);
+
+selectDay:
+SELECT * FROM nudge_event WHERE local_day = :day ORDER BY at_ms;
+
+selectCountsInRange:
+SELECT
+  COALESCE(SUM(CASE WHEN event_type = 'Shown' THEN 1 ELSE 0 END), 0) AS shown_count,
+  COALESCE(SUM(CASE WHEN event_type = 'Opened' THEN 1 ELSE 0 END), 0) AS acted_count
+FROM nudge_event
+WHERE local_day BETWEEN :fromDay AND :toDay;

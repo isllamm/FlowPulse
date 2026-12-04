@@ -11,3 +11,6 @@ INSERT INTO vessel_preset VALUES ('bottle', 'vessel_bottle', 500, 2);
 
 selectAll:
 SELECT * FROM vessel_preset ORDER BY sort_order;
+
+updateVolume:
+UPDATE vessel_preset SET volume_ml = :volumeMl WHERE id = :id;
