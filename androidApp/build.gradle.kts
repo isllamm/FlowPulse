@@ -1,7 +1,28 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
 }
+
+val releaseKeystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.isFile) file.inputStream().use(::load)
+}
+
+fun signingProp(propName: String, envName: String): String? =
+    releaseKeystoreProps.getProperty(propName)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingProp("storeFile", "FLOWPULSE_KEYSTORE_FILE")
+    ?.let { path -> file(path).takeIf { it.isFile } ?: rootProject.file(path).takeIf { it.isFile } }
+val releaseStorePassword = signingProp("storePassword", "FLOWPULSE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingProp("keyAlias", "FLOWPULSE_KEY_ALIAS")
+val releaseKeyPassword = signingProp("keyPassword", "FLOWPULSE_KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFile != null &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
 
 android {
     namespace = "app.flowpulse.android"
@@ -13,6 +34,17 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     // Two flavors. prod is the real app (app.flowpulse, "FlowPulse"). dev installs next to it
@@ -32,13 +64,19 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 androidComponents {

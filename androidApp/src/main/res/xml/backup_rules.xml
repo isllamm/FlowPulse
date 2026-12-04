@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto Backup rules (API 26–30). Keep user hydration logs/preferences backed up,
+     but never back up AndroidKeyStore-sealed relay secrets or one-time permission prompt flags. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="permissions.xml" />
+    <exclude domain="sharedpref" path="flowpulse.vault.xml" />
+</full-backup-content>

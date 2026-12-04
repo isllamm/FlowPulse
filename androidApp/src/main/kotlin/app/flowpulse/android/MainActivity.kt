@@ -29,7 +29,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleLink(intent)
-        setContent { App(soundOnSilentAvailable = true) }
+        setContent {
+            App(
+                soundOnSilentAvailable = true,
+                isDevFlavor = BuildConfig.FLAVOR == "dev",
+                appVersion = BuildConfig.VERSION_NAME,
+            )
+        }
         maybeAskForNotifications()
     }
 
@@ -39,7 +45,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleLink(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_VIEW) DeepLinks.handle(intent.dataString)
+        when (intent?.action) {
+            Intent.ACTION_VIEW -> DeepLinks.handle(intent.dataString)
+            ACTION_SHOW_PERMISSIONS_RATIONALE,
+            ACTION_VIEW_PERMISSION_USAGE,
+            -> DeepLinks.openHealthRationale()
+        }
     }
 
     /**
@@ -61,5 +72,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object { const val KEY_ASKED = "notifications_asked" }
+    private companion object {
+        const val KEY_ASKED = "notifications_asked"
+        const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
+    }
 }

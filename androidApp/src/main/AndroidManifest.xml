@@ -13,6 +13,8 @@
     <application
         android:name=".FlowPulseApplication"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -36,14 +38,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="flowpulse" />
             </intent-filter>
-            <!-- Health Connect permission rationale (Android 13 APK + Android 14+ framework) -->
+            <!-- Health Connect permission rationale (Android 13 and older APK) -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
+        </activity>
+
+        <!-- Health Connect privacy & permission usage rationale (Android 14+ requires START_VIEW_PERMISSION_USAGE) -->
+        <activity-alias
+            android:name=".ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
-        </activity>
+        </activity-alias>
     </application>
 </manifest>

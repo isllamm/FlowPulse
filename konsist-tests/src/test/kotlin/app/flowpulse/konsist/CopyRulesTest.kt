@@ -55,4 +55,19 @@ class CopyRulesTest {
         val bad = literals.filter { problems(it).isNotEmpty() }.toList()
         assertTrue(bad.isEmpty(), bad.joinToString("\n"))
     }
+
+    @Test fun `iOS localization strings files have no emoji, slang or exclamation marks`() {
+        val stringsFiles = File(root, "iosApp").walkTopDown()
+            .onEnter { it.name != "build" && it.name != "DerivedData" && !it.name.startsWith(".") }
+            .filter { it.isFile && it.extension == "strings" }
+            .toList()
+        assertTrue(stringsFiles.size >= 4, "expected EN/AR InfoPlist.strings and Localizable.strings under iosApp")
+        val bad = stringsFiles.flatMap { f ->
+            Regex("\"([^\"]*)\"").findAll(f.readText()).mapNotNull { m ->
+                val text = m.groupValues[1]
+                problems(text).takeIf { it.isNotEmpty() }?.let { "${f.relativeTo(root)}: $text -> $it" }
+            }
+        }
+        assertTrue(bad.isEmpty(), bad.joinToString("\n"))
+    }
 }

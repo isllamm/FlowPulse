@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   jvm:
-    name: Tests, architecture rules, Android build
+    name: Tests, architecture rules, Android & relay builds
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,16 +19,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests (JVM, relay server), SQLDelight migrations + Konsist
         run: ./gradlew jvmTest :server:test :core:data:verifySqlDelightMigration :konsist-tests:test --continue
       - name: CLI tests (Node)
         run: npm --prefix cli test
-      - name: Android debug build
-        run: ./gradlew :androidApp:assembleDebug
+      - name: Android builds (prodDebug, devDebug, prodRelease with R8)
+        run: ./gradlew :androidApp:assembleProdDebug :androidApp:assembleDevDebug :androidApp:assembleProdRelease
+      - name: Relay server distribution check
+        run: ./gradlew :server:installDist
 
   ios:
-    name: iOS framework
+    name: iOS framework & Xcode simulator build
     if: github.event_name == 'push'
     runs-on: macos-latest
     steps:
@@ -40,3 +45,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Link iOS simulator framework
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Build iOS app + widget extension for Simulator
+        run: |
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            build

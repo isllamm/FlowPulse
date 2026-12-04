@@ -1,0 +1,4 @@
+"NSCalendarsFullAccessUsageDescription" = "FlowPulse checks when you are in a meeting so it stays quiet and suggests a break right after.";
+"NSCalendarsUsageDescription" = "FlowPulse checks when you are in a meeting so it stays quiet and suggests a break right after.";
+"NSHealthUpdateUsageDescription" = "FlowPulse saves the water you log to Apple Health.";
+"NSHealthShareUsageDescription" = "FlowPulse checks its own water entries in Apple Health when you undo a log.";
