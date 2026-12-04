@@ -3,15 +3,20 @@
 <resources>
     <string name="water_title">المية</string>
     <string name="water_subtitle">متقسّمة على %1$s–%2$s</string>
+    <string name="water_subtitle_day_off">يوم إجازة · سجّل براحتك</string>
     <string name="water_of_goal">من هدف %1$s</string>
-    <string name="water_of_goal_coffee">من هدف %1$s (منهم %2$s عشان القهوة)</string>
+    <string name="water_of_goal_coffee">من هدف %1$s (منهم %2$s عشان القهوة أو الشاي)</string>
     <string name="pace_on_track">ماشي على الهدف</string>
     <string name="pace_behind">متأخر شوية</string>
     <string name="pace_done">وصلت لهدف النهارده</string>
     <string name="vessel_sip">بُق</string>
     <string name="vessel_glass">كوباية</string>
     <string name="vessel_bottle">إزازة</string>
-    <string name="coffee_title">شربت قهوة؟</string>
+    <string name="vessel_long_press_hint">اضغط ضغطة طويلة على أي زرار لكمية مخصصة</string>
+    <string name="drink_water">مية</string>
+    <string name="drink_sparkling">فوارة</string>
+    <string name="drink_electrolyte">إلكترولايت</string>
+    <string name="coffee_title">شربت قهوة أو شاي؟</string>
     <string name="coffee_subtitle">هنزوّد 150 مل على هدف النهارده</string>
     <string name="bundle_title">مع استراحة العين</string>
     <string name="bundle_subtitle">استراحة واحدة 25 ثانية: بُص بعيد واشرب</string>
@@ -19,11 +24,17 @@
     <string name="wind_down_subtitle">مفيش تنبيهات مية قبل النوم بساعتين</string>
     <string name="log_title">سجل النهارده</string>
     <string name="log_empty">لسه ما سجّلتش مية النهارده</string>
+    <string name="log_add_earlier">سجّل مشروب قبل كده</string>
+    <string name="log_edit_title">تعديل المشروب</string>
+    <string name="log_delete">مسح</string>
+    <string name="custom_amount_title">كمية مخصصة</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
     <string name="logged_snack">اتسجّل ⁦+%1$s⁩</string>
-    <string name="coffee_snack">زوّدنا الهدف 150 مل عشان القهوة</string>
+    <string name="coffee_snack">زوّدنا الهدف 150 مل عشان القهوة أو الشاي</string>
     <string name="undo">تراجع</string>
     <string name="error_save">ماقدرناش نحفظ. جرّب تاني.</string>
     <string name="vessel_a11y">مستوى المية %1$d في المئة</string>
-    <string name="log_coffee">قهوة</string>
+    <string name="log_coffee">قهوة أو شاي</string>
     <string name="log_water">مية</string>
 </resources>

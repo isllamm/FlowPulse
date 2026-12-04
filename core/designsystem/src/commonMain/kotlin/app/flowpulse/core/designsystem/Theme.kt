@@ -140,7 +140,7 @@ internal fun materialSchemeFor(c: LiquidGlassColors): androidx.compose.material3
         surfaceBright = c.glassSolid, surfaceDim = c.bgBottom,
         surfaceContainerLowest = c.glassSolid, surfaceContainerLow = c.glassSolid,
         surfaceContainer = c.glassSolid, surfaceContainerHigh = c.glassSolid, surfaceContainerHighest = c.glassSolid,
-        scrim = androidx.compose.ui.graphics.Color(0x59031520),
+        scrim = androidx.compose.ui.graphics.Color(0x591B1E1C),
     )
 }
 

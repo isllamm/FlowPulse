@@ -13,28 +13,41 @@ import app.flowpulse.core.domain.usecase.IngestRelayPushUseCase
 import app.flowpulse.core.domain.usecase.LogCoffeeUseCase
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.LogWaterUseCase
+import app.flowpulse.core.domain.usecase.ObserveActiveSignalTierUseCase
 import app.flowpulse.core.domain.usecase.ObserveAppearanceUseCase
 import app.flowpulse.core.domain.usecase.ObserveConnectorStatusUseCase
 import app.flowpulse.core.domain.usecase.ObserveFlowStateUseCase
 import app.flowpulse.core.domain.usecase.ObserveGlanceSnapshotUseCase
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
+import app.flowpulse.core.domain.usecase.ObserveNudgeFeedbackCountsUseCase
 import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
 import app.flowpulse.core.domain.usecase.ObserveTodayHydrationUseCase
 import app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase
+import app.flowpulse.core.domain.usecase.ObserveVesselPresetsUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyFocusUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase
+import app.flowpulse.core.domain.usecase.PauseNudgesUseCase
 import app.flowpulse.core.domain.usecase.PlanNudgesUseCase
+import app.flowpulse.core.domain.usecase.RecordNudgeEventUseCase
 import app.flowpulse.core.domain.usecase.SendSignalUseCase
+import app.flowpulse.core.domain.usecase.SetBreakNudgesUseCase
 import app.flowpulse.core.domain.usecase.SetCalendarShieldUseCase
 import app.flowpulse.core.domain.usecase.SetHealthSyncUseCase
+import app.flowpulse.core.domain.usecase.SetLockScreenGlanceUseCase
+import app.flowpulse.core.domain.usecase.SnoozeNudgeUseCase
 import app.flowpulse.core.domain.usecase.StartPairingUseCase
 import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
 import app.flowpulse.core.domain.usecase.SyncNudgesUseCase
+import app.flowpulse.core.domain.usecase.TogglePauseFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.TrackWorkSessionUseCase
+import app.flowpulse.core.domain.usecase.UndoLastWaterFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.UndoWaterLogUseCase
 import app.flowpulse.core.domain.usecase.UnpairConnectorUseCase
 import app.flowpulse.core.domain.usecase.UpdateAppearanceUseCase
 import app.flowpulse.core.domain.usecase.UpdateHydrationPrefsUseCase
+import app.flowpulse.core.domain.usecase.UpdateRelayPushTokenUseCase
+import app.flowpulse.core.domain.usecase.UpdateVesselPresetUseCase
+import app.flowpulse.core.domain.usecase.UpdateWaterLogUseCase
 import app.flowpulse.core.health.healthModule
 import app.flowpulse.core.platform.platformModule
 import app.flowpulse.feature.connector.connectorFeatureModule
@@ -62,36 +75,49 @@ import org.koin.mp.KoinPlatform
 public val useCaseModule: Module = module {
     single { defaultStrainStrategies() }
     factory { CalculateStrainUseCase(get()) }
-    factory { ObserveStrainUseCase(get(), get(), get()) }
+    factory { ObserveStrainUseCase(get(), get(), get(), prefsReader = get()) }
     factory { ObserveTodaySummaryUseCase(get(), get()) }
     // Tier 1 connector: on-device calendar meeting shield (OCP: plugs into Set<FlowSignalSource>).
     single { CalendarSignalSource(get(), get(), get()) } bind FlowSignalSource::class
     // single + app scope: one shared flow state for screens, widgets and the Lock Screen
     single { ObserveFlowStateUseCase(getAll<FlowSignalSource>().toSet(), get(AppScope)) }
-    factoryOf(::ObserveGlanceSnapshotUseCase)
+    single { ObserveActiveSignalTierUseCase(getAll<FlowSignalSource>().toSet(), get(AppScope)) }
+    factory { ObserveGlanceSnapshotUseCase(get(), get(), get(), get(), get(), vesselPresets = get()) }
     factory { SyncGlanceSurfacesUseCase(get(), getAll<GlanceSurface>().toSet()) }
     factory { LogWaterFromGlanceUseCase(get(), get(), getAll<GlanceSurface>().toSet()) }
+    factory { UndoLastWaterFromGlanceUseCase(get(), get(), get(), getAll<GlanceSurface>().toSet(), get()) }
+    factory { TogglePauseFromGlanceUseCase(get(), get(), get(), getAll<GlanceSurface>().toSet(), get()) }
     factoryOf(::PlanNudgesUseCase)
+    factoryOf(::RecordNudgeEventUseCase)
+    factoryOf(::SnoozeNudgeUseCase)
+    factoryOf(::PauseNudgesUseCase)
+    factoryOf(::ObserveNudgeFeedbackCountsUseCase)
     factoryOf(::EvaluateBoundaryUseCase)
     factoryOf(::SendSignalUseCase)
     factoryOf(::LogWaterUseCase)
     factoryOf(::LogCoffeeUseCase)
+    factory { UpdateWaterLogUseCase(get(), get(), get()) }
     factory { UndoWaterLogUseCase(get(), get()) }
+    factoryOf(::ObserveVesselPresetsUseCase)
+    factoryOf(::UpdateVesselPresetUseCase)
     factoryOf(::UpdateHydrationPrefsUseCase)
     factoryOf(::ObserveHydrationPrefsUseCase)
     factoryOf(::ObserveTodayHydrationUseCase)
     factoryOf(::ObserveWeeklyWaterUseCase)
     factoryOf(::ObserveWeeklyFocusUseCase)
-    factory { TrackWorkSessionUseCase(get(), get(), get(), get()) }
+    factory { TrackWorkSessionUseCase(get(), get(), get(), get(), observeTier = get()) }
     factoryOf(::CompleteRitualUseCase)
     factoryOf(::ObserveAppearanceUseCase)
     factoryOf(::UpdateAppearanceUseCase)
     factoryOf(::SetCalendarShieldUseCase)
     factoryOf(::SetHealthSyncUseCase)
+    factoryOf(::SetBreakNudgesUseCase)
+    factoryOf(::SetLockScreenGlanceUseCase)
     factoryOf(::ObserveConnectorStatusUseCase)
     factoryOf(::StartPairingUseCase)
     factoryOf(::UnpairConnectorUseCase)
     factoryOf(::IngestRelayPushUseCase)
+    factoryOf(::UpdateRelayPushTokenUseCase)
 }
 
 /** Lives as long as the process: Lock Screen sync and shared flow state. */
@@ -130,6 +156,15 @@ public fun startAppSync() {
     scope.launch { koin.get<TrackWorkSessionUseCase>()().collect { } }
     scope.launch {
         val scheduler = koin.getOrNull<NudgeScheduler>() ?: return@launch
-        SyncNudgesUseCase(koin.get(), koin.get(), koin.get(), koin.get(), scheduler, koin.get(), koin.getOrNull())().collect { }
+        SyncNudgesUseCase(
+            relief = koin.get(),
+            hydrationPrefs = koin.get(),
+            appearance = koin.get(),
+            plan = koin.get(),
+            scheduler = scheduler,
+            time = koin.get(),
+            calendar = koin.getOrNull(),
+            nudgeEvents = koin.getOrNull(),
+        )().collect { }
     }
 }

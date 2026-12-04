@@ -7,6 +7,7 @@ import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
 import app.flowpulse.core.domain.usecase.CompleteRitualUseCase
 import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -56,7 +57,13 @@ public class RitualsStore(
             }
             val player = _state.value.player ?: return@launch
             val peakDebt = observeStrain?.let { obs ->
-                runCatching { obs().first() }.getOrNull()
+                try {
+                    obs().first()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
                     ?.filterKeys { it in player.ritual.relieves }
                     ?.values?.maxOrNull()
             } ?: Debt.of(1f)

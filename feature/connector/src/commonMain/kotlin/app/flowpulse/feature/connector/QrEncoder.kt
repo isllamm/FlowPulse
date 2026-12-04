@@ -24,12 +24,17 @@ internal object QrEncoder {
         VersionSpec(10, 274, 18, 2, 68, 2, 69, alignment = intArrayOf(6, 28, 50)),
     )
 
-    fun encode(text: String): Array<BooleanArray> {
+    const val MAX_UTF8_BYTES: Int = 271
+
+    fun encode(text: String): Array<BooleanArray> =
+        requireNotNull(encodeOrNull(text)) { "QR payload exceeds $MAX_UTF8_BYTES UTF-8 bytes" }
+
+    fun encodeOrNull(text: String): Array<BooleanArray>? {
         val utf8 = text.encodeToByteArray()
         val spec = SPECS.firstOrNull { spec ->
             val countBits = if (spec.version <= 9) 8 else 16
             4 + countBits + utf8.size * 8 <= spec.totalDataCodewords * 8
-        } ?: SPECS.last()
+        } ?: return null
 
         val dataCodewords = buildDataCodewords(utf8, spec)
         val finalBytes = interleaveWithEcc(dataCodewords, spec)

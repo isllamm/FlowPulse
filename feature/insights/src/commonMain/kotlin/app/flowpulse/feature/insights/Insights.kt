@@ -155,18 +155,21 @@ private fun WeekChart(state: InsightsUiState) {
     val a11y = stringResource(Res.string.chart_a11y, summary)
     val todayLabel = stringResource(Res.string.today)
     val goalLabel = stringResource(Res.string.goal)
-    val maxMl = (state.week.maxOfOrNull { it.water.value } ?: 0).coerceAtLeast(state.goalMl) * 1.15f
+    val maxMl = (state.week.maxOfOrNull { it.water.value } ?: 0).coerceAtLeast(state.goalMl).coerceAtLeast(1) * 1.15f
     val barArea = 120.dp
     Box(Modifier.fillMaxWidth().height(barArea + 26.dp).clearAndSetSemantics { contentDescription = a11y }) {
         val goalY = barArea * (1f - state.goalMl / maxMl)
         Canvas(Modifier.fillMaxWidth().height(barArea)) {
             val y = size.height * (1f - state.goalMl / maxMl)
             drawLine(
-                c.textSecondary.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 3f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+                c.textSecondary.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
             )
         }
-        Text(goalLabel, style = MaterialTheme.typography.labelMedium, color = c.textSecondary, modifier = Modifier.align(Alignment.TopEnd).offset(y = goalY - 18.dp))
+        Text(
+            goalLabel, style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
+            modifier = Modifier.align(Alignment.TopStart).offset(y = (goalY - 18.dp).coerceAtLeast(0.dp)),
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             state.week.forEachIndexed { i, d ->
                 val isToday = i == state.week.lastIndex

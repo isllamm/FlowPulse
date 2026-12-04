@@ -7,12 +7,15 @@ import app.flowpulse.core.domain.model.ml
 import app.flowpulse.core.domain.usecase.LogCoffeeUseCase
 import app.flowpulse.core.domain.usecase.LogWaterUseCase
 import app.flowpulse.core.domain.usecase.ObserveTodayHydrationUseCase
+import app.flowpulse.core.domain.usecase.ObserveVesselPresetsUseCase
 import app.flowpulse.core.domain.usecase.UndoWaterLogUseCase
 import app.flowpulse.core.domain.usecase.UpdateHydrationPrefsUseCase
+import app.flowpulse.core.domain.usecase.UpdateWaterLogUseCase
 import app.flowpulse.core.testing.FakeHealthGateway
 import app.flowpulse.core.testing.FakeHydrationPrefs
 import app.flowpulse.core.testing.FakeHydrationRepository
 import app.flowpulse.core.testing.FakeTimeSource
+import app.flowpulse.core.testing.FakeVesselPresets
 import app.flowpulse.core.testing.RecordingFeedback
 import app.flowpulse.core.testing.SequentialIds
 import io.kotest.matchers.shouldBe
@@ -32,6 +35,7 @@ class HydrationStoreTest {
     private val time = FakeTimeSource()
     private val repo = FakeHydrationRepository()
     private val prefs = FakeHydrationPrefs()
+    private val vessels = FakeVesselPresets()
     private val feedback = RecordingFeedback()
     private val ids = SequentialIds()
     private lateinit var store: HydrationStore
@@ -45,6 +49,8 @@ class HydrationStoreTest {
             undoLog = UndoWaterLogUseCase(repo),
             updatePrefs = UpdateHydrationPrefsUseCase(prefs),
             haptics = feedback, chime = feedback, time = time,
+            observeVessels = ObserveVesselPresetsUseCase(vessels),
+            updateLog = UpdateWaterLogUseCase(repo, time),
         )
     }
 
@@ -107,6 +113,30 @@ class HydrationStoreTest {
             awaitLoaded()
             LogWaterUseCase(repo, ids, time, FakeHealthGateway())(250.ml, app.flowpulse.core.domain.model.LogSource.LockScreen)
             awaitItem().logged shouldBe 250.ml
+        }
+    }
+
+    @Test fun `beverage selection, custom earlier log, edit and delete work end to end`() = runTest {
+        store.state.test {
+            awaitLoaded()
+            store.onIntent(HydrationIntent.SelectBeverage(app.flowpulse.core.domain.model.BeverageType.Sparkling))
+            awaitItem().selectedBeverage shouldBe app.flowpulse.core.domain.model.BeverageType.Sparkling
+
+            store.onIntent(HydrationIntent.LogCustom(300.ml, app.flowpulse.core.domain.model.BeverageType.Electrolyte, kotlinx.datetime.LocalTime(10, 0)))
+            val afterCustom = awaitItem()
+            afterCustom.logged shouldBe 300.ml
+            afterCustom.recentLogs.single().time shouldBe kotlinx.datetime.LocalTime(10, 0)
+            afterCustom.recentLogs.single().beverage shouldBe app.flowpulse.core.domain.model.BeverageType.Electrolyte
+
+            val id = afterCustom.recentLogs.single().id
+            store.onIntent(HydrationIntent.EditLog(id, 450.ml, app.flowpulse.core.domain.model.BeverageType.Sparkling, kotlinx.datetime.LocalTime(10, 30)))
+            val afterEdit = awaitItem()
+            afterEdit.logged shouldBe 450.ml
+            afterEdit.recentLogs.single().time shouldBe kotlinx.datetime.LocalTime(10, 30)
+
+            store.onIntent(HydrationIntent.DeleteLog(id))
+            awaitItem().logged shouldBe 0.ml
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

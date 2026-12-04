@@ -1,6 +1,8 @@
 package app.flowpulse.core.designsystem
 
 import android.annotation.SuppressLint
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.ui.platform.LocalConfiguration
@@ -16,10 +18,11 @@ public actual object LocalAppLocale {
     @SuppressLint("AppBundleLocaleChanges")
     @Composable
     public actual infix fun provides(value: String?): ProvidedValue<*> {
-        val configuration = LocalConfiguration.current
+        val configuration = Configuration(LocalConfiguration.current)
         if (default == null) default = Locale.getDefault()
         val locale = value?.let(Locale::forLanguageTag) ?: default!!
         Locale.setDefault(locale)
+        LocaleList.setDefault(LocaleList(locale))
         configuration.setLocale(locale)
         val resources = LocalContext.current.resources
         @Suppress("DEPRECATION")

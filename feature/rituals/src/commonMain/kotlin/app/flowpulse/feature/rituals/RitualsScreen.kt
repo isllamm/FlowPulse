@@ -29,12 +29,18 @@ import androidx.compose.foundation.layout.heightIn
 import app.flowpulse.core.designsystem.component.ReadinessRing
 import app.flowpulse.core.designsystem.component.GlassDivider
 import app.flowpulse.core.designsystem.component.SurfaceCard
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,7 @@ import app.flowpulse.core.designsystem.FlowPulseIcons
 import app.flowpulse.core.designsystem.LiquidGlass
 import app.flowpulse.core.designsystem.LiquidGlassShapes
 import app.flowpulse.core.designsystem.LiquidGlassSpacing
+import app.flowpulse.core.designsystem.PlatformBackHandler
 import app.flowpulse.core.designsystem.component.GhostButton
 import app.flowpulse.core.designsystem.component.ScreenHeader
 import app.flowpulse.core.designsystem.formatVolume
@@ -67,9 +74,13 @@ public fun RitualsRoute(
     autoStart: RitualKind? = null,
     trigger: Boundary? = null,
     onAutoStartConsumed: () -> Unit = {},
+    onPlayerActiveChange: (Boolean) -> Unit = {},
     store: RitualsStore = koinViewModel(),
 ) {
     val state by store.state.collectAsStateWithLifecycle()
+    val playerActive = state.player != null
+    LaunchedEffect(playerActive) { onPlayerActiveChange(playerActive) }
+    DisposableEffect(Unit) { onDispose { onPlayerActiveChange(false) } }
     LaunchedEffect(autoStart, trigger) {
         if (autoStart != null) {
             store.onIntent(RitualsIntent.Start(autoStart, trigger))
@@ -92,10 +103,16 @@ public fun RitualsRoute(
 @Composable
 public fun RitualsScreen(state: RitualsUiState, onIntent: (RitualsIntent) -> Unit, contentPadding: PaddingValues = PaddingValues()) {
     val c = LiquidGlass.colors
+    // Keep the last non-null PlayerState while AnimatedVisibility fades out.
+    var lastPlayer by remember { mutableStateOf<PlayerState?>(null) }
+    if (state.player != null) lastPlayer = state.player
+    PlatformBackHandler(enabled = state.player != null) { onIntent(RitualsIntent.EndEarly) }
+
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin),
+                .padding(contentPadding).padding(horizontal = LiquidGlassSpacing.screenMargin)
+                .then(if (state.player != null) Modifier.semantics { hideFromAccessibility() } else Modifier),
             verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s),
         ) {
             ScreenHeader(stringResource(Res.string.rituals_title), stringResource(Res.string.rituals_subtitle))
@@ -112,7 +129,7 @@ public fun RitualsScreen(state: RitualsUiState, onIntent: (RitualsIntent) -> Uni
             Spacer(Modifier.height(LiquidGlassSpacing.xl))
         }
         AnimatedVisibility(state.player != null, enter = fadeIn(), exit = fadeOut()) {
-            state.player?.let { EyesFreeTheme { Player(it) { onIntent(RitualsIntent.EndEarly) } } }
+            lastPlayer?.let { EyesFreeTheme { Player(it) { onIntent(RitualsIntent.EndEarly) } } }
         }
     }
 }
@@ -145,7 +162,18 @@ private fun Player(p: PlayerState, onEnd: () -> Unit) {
     val step = p.ritual.steps().last { p.elapsedSec >= it.atSec }
     val left = stringResource(Res.string.seconds_left, p.secondsLeft)
     Column(
-        Modifier.fillMaxSize().background(c.bgTop).padding(28.dp),
+        Modifier.fillMaxSize()
+            .background(c.bgTop)
+            // Consume all touches on the full-screen backdrop so taps never fall through to the catalog behind it.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            }
+            .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         // Same calm ring as the Focus screen, counting down. Eyes-free: dark, dim, no shimmer.

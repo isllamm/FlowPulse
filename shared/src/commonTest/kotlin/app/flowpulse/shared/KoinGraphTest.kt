@@ -4,7 +4,9 @@ import app.flowpulse.core.domain.port.FlowSignalSource
 import app.flowpulse.core.domain.usecase.IngestRelayPushUseCase
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
+import app.flowpulse.core.domain.usecase.TogglePauseFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.TrackWorkSessionUseCase
+import app.flowpulse.core.domain.usecase.UndoLastWaterFromGlanceUseCase
 import app.flowpulse.feature.connector.ConnectorStore
 import app.flowpulse.feature.flowsession.FlowStore
 import app.flowpulse.feature.hydration.HydrationStore
@@ -44,6 +46,8 @@ class KoinGraphTest {
             koin.get<ConnectorStore>()
             koin.get<SyncGlanceSurfacesUseCase>()
             koin.get<LogWaterFromGlanceUseCase>()
+            koin.get<UndoLastWaterFromGlanceUseCase>()
+            koin.get<TogglePauseFromGlanceUseCase>()
             koin.get<TrackWorkSessionUseCase>()
             koin.get<IngestRelayPushUseCase>()
         } finally {

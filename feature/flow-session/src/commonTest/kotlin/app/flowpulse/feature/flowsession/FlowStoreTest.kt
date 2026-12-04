@@ -95,4 +95,36 @@ class FlowStoreTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test fun `snooze records snooze event and pause sets and clears pausedUntil`() = runTest {
+        val prefs = FakeHydrationPrefs()
+        val nudgeRepo = app.flowpulse.core.testing.FakeNudgeEventRepository()
+        val pauseStore = FlowStore(
+            observeFlow = ObserveFlowStateUseCase(setOf(signals)),
+            observeStrain = ObserveStrainUseCase(rituals, CalculateStrainUseCase(defaultStrainStrategies()), time),
+            observePrefs = ObserveHydrationPrefsUseCase(prefs),
+            observeSummary = app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase(rituals, time),
+            evaluate = EvaluateBoundaryUseCase(),
+            sendSignal = SendSignalUseCase(signals),
+            haptics = feedback, chime = feedback, time = time,
+            snoozeNudge = app.flowpulse.core.domain.usecase.SnoozeNudgeUseCase(nudgeRepo, app.flowpulse.core.testing.SequentialIds(), time),
+            pauseNudges = app.flowpulse.core.domain.usecase.PauseNudgesUseCase(prefs, time),
+        )
+        pauseStore.state.test {
+            awaitLoaded()
+            signals.send(WorkstationSignal.BoundaryOpened(Boundary.Commit, time.now))
+            awaitItem().flow shouldBe FlowUi.BoundaryOpen(Boundary.Commit)
+
+            pauseStore.onIntent(FlowIntent.SnoozeSuggestion)
+            awaitItem().flow shouldBe FlowUi.Focus
+            nudgeRepo.events.value.single().type shouldBe app.flowpulse.core.domain.model.NudgeEventType.Snoozed
+
+            pauseStore.onIntent(FlowIntent.Pause(app.flowpulse.core.domain.model.PauseOption.OneHour))
+            (awaitItem().pausedUntil != null) shouldBe true
+
+            pauseStore.onIntent(FlowIntent.Pause(null))
+            awaitItem().pausedUntil shouldBe null
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

@@ -86,4 +86,12 @@ class ConnectorStoreTest {
         matrix[0][matrix.lastIndex] shouldBe true
         matrix[matrix.lastIndex][0] shouldBe true
     }
+
+    @Test fun `QR encoder returns null safely when relay URL exceeds 271 UTF-8 bytes`() {
+        val exactMax = "a".repeat(QrEncoder.MAX_UTF8_BYTES)
+        (QrEncoder.encodeOrNull(exactMax) != null) shouldBe true
+
+        val tooLong = "flowpulse://pair?relay=https://very-long-domain.example.com/" + "x".repeat(260)
+        QrEncoder.encodeOrNull(tooLong) shouldBe null
+    }
 }

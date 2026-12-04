@@ -1,5 +1,8 @@
 package app.flowpulse.shared
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import app.flowpulse.core.designsystem.component.GlassSegmented
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,10 +67,28 @@ import app.flowpulse.core.designsystem.component.SwitchRow
 import app.flowpulse.core.designsystem.component.liquidBackdropSource
 import app.flowpulse.core.designsystem.component.surface
 import app.flowpulse.core.designsystem.component.rememberLiquidBackdrop
-import app.flowpulse.core.domain.model.Boundary
-import app.flowpulse.core.domain.model.RitualKind
+import app.flowpulse.core.designsystem.component.GhostButton
+import app.flowpulse.core.designsystem.component.GlassDivider
+import app.flowpulse.core.designsystem.formatHm
+import app.flowpulse.core.designsystem.formatLiters
+import app.flowpulse.core.designsystem.formatVolume
+import app.flowpulse.core.designsystem.tabular
 import app.flowpulse.core.domain.model.AppLanguage
+import app.flowpulse.core.domain.model.Boundary
+import app.flowpulse.core.domain.model.HydrationPrefs
+import app.flowpulse.core.domain.model.Milliliters
+import app.flowpulse.core.domain.model.NudgeFeedbackCounts
+import app.flowpulse.core.domain.model.PauseOption
+import app.flowpulse.core.domain.model.QuietWindow
+import app.flowpulse.core.domain.model.RitualKind
+import app.flowpulse.core.domain.model.StrainPreset
 import app.flowpulse.core.domain.model.ThemeMode
+import app.flowpulse.core.domain.model.VesselPreset
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
 import app.flowpulse.core.designsystem.AppLanguageProvider
 import app.flowpulse.core.designsystem.CollectEffects
 import app.flowpulse.feature.connector.ConnectorRoute
@@ -89,14 +114,31 @@ import org.koin.compose.viewmodel.koinViewModel
 @Immutable
 private data class PendingRitual(val kind: RitualKind, val trigger: Boundary?)
 
-@Composable
 /**
  * @param soundOnSilentAvailable true on Android, where break reminders can play at alarm volume.
  *   iPhone follows the silent switch for scheduled notifications, so the switch is hidden there.
+ * @param isDevFlavor true only in the Android dev flavor; reveals workstation event simulator controls on Connect.
  */
-public fun App(soundOnSilentAvailable: Boolean = false, store: AppStore = koinViewModel()) {
+@Composable
+public fun App(
+    soundOnSilentAvailable: Boolean = false,
+    isDevFlavor: Boolean = false,
+    appVersion: String = defaultAppVersion(),
+    store: AppStore = koinViewModel(),
+) {
     val loaded by store.appearance.collectAsStateWithLifecycle()
+    val hydrationPrefs by store.hydrationPrefs.collectAsStateWithLifecycle()
+    val vesselPresets by store.vesselPresets.collectAsStateWithLifecycle()
+    val nudgeCounts by store.nudgeCounts.collectAsStateWithLifecycle()
     val appearance = loaded ?: app.flowpulse.core.domain.model.AppearancePrefs()
+    var showHealthRationale by rememberSaveable { mutableStateOf(false) }
+    val pendingLink by DeepLinks.pending.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(pendingLink) {
+        if (pendingLink == DeepLink.HealthRationale) {
+            showHealthRationale = true
+            DeepLinks.consume()
+        }
+    }
     LiquidGlassTheme(
         choice = when (appearance.themeMode) { ThemeMode.System -> ThemeChoice.System; ThemeMode.Light -> ThemeChoice.Light; ThemeMode.Dark -> ThemeChoice.Dark },
         userReduceTransparency = appearance.reduceTransparency,
@@ -107,8 +149,24 @@ public fun App(soundOnSilentAvailable: Boolean = false, store: AppStore = koinVi
         AppLanguageProvider(appearance.language.tag) {
             when {
                 loaded == null -> CausticBackdrop() // preferences loading: calm background only
-                !appearance.onboardingDone -> OnboardingScreen { goal -> store.onIntent(AppIntent.FinishOnboarding(goal)) }
-                else -> AppShell(appearance, soundOnSilentAvailable, store.effects, store::onIntent)
+                !appearance.onboardingDone -> OnboardingScreen(appearance.language) { goal, workDays, workStart, workEnd ->
+                    store.onIntent(AppIntent.FinishOnboarding(goal, workDays, workStart, workEnd))
+                }
+                else -> AppShell(
+                    appearance = appearance,
+                    hydrationPrefs = hydrationPrefs,
+                    vesselPresets = vesselPresets,
+                    nudgeCounts = nudgeCounts,
+                    soundOnSilentAvailable = soundOnSilentAvailable,
+                    isDevFlavor = isDevFlavor,
+                    appVersion = appVersion,
+                    effects = store.effects,
+                    onIntent = store::onIntent,
+                    onOpenHealthRationale = { showHealthRationale = true },
+                )
+            }
+            if (showHealthRationale) {
+                HealthRationaleDialog(onDismiss = { showHealthRationale = false })
             }
         }
     }
@@ -118,9 +176,15 @@ public fun App(soundOnSilentAvailable: Boolean = false, store: AppStore = koinVi
 @Composable
 private fun AppShell(
     appearance: app.flowpulse.core.domain.model.AppearancePrefs,
+    hydrationPrefs: HydrationPrefs,
+    vesselPresets: List<VesselPreset>,
+    nudgeCounts: NudgeFeedbackCounts,
     soundOnSilentAvailable: Boolean,
+    isDevFlavor: Boolean,
+    appVersion: String,
     effects: kotlinx.coroutines.flow.Flow<AppEffect>,
     onIntent: (AppIntent) -> Unit,
+    onOpenHealthRationale: () -> Unit,
 ) {
     val nav = rememberNavController()
     // The picture the dock and snackbar bend (design-guide.md §3): the water background plus the screen on top.
@@ -128,14 +192,19 @@ private fun AppShell(
     val screenBackdrop = rememberLiquidBackdrop()
     val snackbar = remember { SnackbarHostState() }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showFontLicenses by rememberSaveable { mutableStateOf(false) }
     var settingsNotice by remember { mutableStateOf<String?>(null) }
     var pendingRitual by remember { mutableStateOf<PendingRitual?>(null) }
+    var ritualPlayerActive by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    val noMailMessage = stringResource(Res.string.feedback_no_mail)
     val env = rememberResourceEnvironment()
     CollectEffects(effects) { effect ->
         settingsNotice = when (effect) {
             AppEffect.CalendarPermissionDenied -> getString(env, Res.string.calendar_denied)
             AppEffect.HealthUnavailable -> getString(env, Res.string.health_unavailable)
             AppEffect.HealthPermissionDenied -> getString(env, Res.string.health_denied)
+            AppEffect.NotificationPermissionDenied -> getString(env, Res.string.notifications_denied)
         }
     }
     val entry by nav.currentBackStackEntryAsState()
@@ -165,7 +234,7 @@ private fun AppShell(
                 go(RitualsDest)
             }
             DeepLink.OpenWater -> go(WaterDest)
-            null -> return@LaunchedEffect
+            DeepLink.HealthRationale, null -> return@LaunchedEffect
         }
         DeepLinks.consume()
     }
@@ -196,26 +265,29 @@ private fun AppShell(
                         autoStart = pendingRitual?.kind,
                         trigger = pendingRitual?.trigger,
                         onAutoStartConsumed = { pendingRitual = null },
+                        onPlayerActiveChange = { ritualPlayerActive = it },
                     )
                 }
                 composable<InsightsDest> { InsightsRoute(content) }
-                composable<ConnectDest> { ConnectorRoute(content) }
+                composable<ConnectDest> { ConnectorRoute(content, showSimulator = isDevFlavor) }
             }
         }
         CompositionLocalProvider(LocalLiquidBackdrop provides screenBackdrop) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
                 SnackbarHost(snackbar) { data -> GlassSnackbar(data) }
-                GlassDock(
-                    items = listOf(
-                        DockItem(stringResource(Res.string.tab_flow), FlowPulseIcons.Flow),
-                        DockItem(stringResource(Res.string.tab_water), FlowPulseIcons.Water),
-                        DockItem(stringResource(Res.string.tab_rituals), FlowPulseIcons.Rituals),
-                        DockItem(stringResource(Res.string.tab_insights), FlowPulseIcons.Insights),
-                        DockItem(stringResource(Res.string.tab_connect), FlowPulseIcons.Connect),
-                    ),
-                    selected = selected,
-                    onSelect = { i -> go(listOf(FlowDest, WaterDest, RitualsDest, InsightsDest, ConnectDest)[i]) },
-                )
+                AnimatedVisibility(!ritualPlayerActive, enter = fadeIn(), exit = fadeOut()) {
+                    GlassDock(
+                        items = listOf(
+                            DockItem(stringResource(Res.string.tab_flow), FlowPulseIcons.Flow),
+                            DockItem(stringResource(Res.string.tab_water), FlowPulseIcons.Water),
+                            DockItem(stringResource(Res.string.tab_rituals), FlowPulseIcons.Rituals),
+                            DockItem(stringResource(Res.string.tab_insights), FlowPulseIcons.Insights),
+                            DockItem(stringResource(Res.string.tab_connect), FlowPulseIcons.Connect),
+                        ),
+                        selected = selected,
+                        onSelect = { i -> go(listOf(FlowDest, WaterDest, RitualsDest, InsightsDest, ConnectDest)[i]) },
+                    )
+                }
             }
         }
     }
@@ -241,16 +313,36 @@ private fun AppShell(
                     )
                     SettingsSheet(
                         appearance = appearance,
+                        hydrationPrefs = hydrationPrefs,
+                        vesselPresets = vesselPresets,
+                        nudgeCounts = nudgeCounts,
+                        appVersion = appVersion,
                         soundOnSilentAvailable = soundOnSilentAvailable,
                         notice = settingsNotice,
                         onIntent = {
                             settingsNotice = null
                             onIntent(it)
                         },
+                        onSendFeedback = { includeCounts ->
+                            val uri = buildFeedbackMailtoUri(
+                                appVersion = appVersion,
+                                osSummary = platformOsSummary(),
+                                includeCounts = includeCounts,
+                                counts = nudgeCounts,
+                            )
+                            val opened = runCatching { uriHandler.openUri(uri) }.isSuccess
+                            if (!opened) settingsNotice = noMailMessage
+                        },
+                        onOpenFontLicenses = { showFontLicenses = true },
+                        onOpenHealthRationale = onOpenHealthRationale,
                     )
                 }
             }
         }
+    }
+
+    if (showFontLicenses) {
+        FontLicensesDialog(onDismiss = { showFontLicenses = false })
     }
 }
 
@@ -284,18 +376,139 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 @Composable
 private fun SettingsSheet(
     appearance: app.flowpulse.core.domain.model.AppearancePrefs,
+    hydrationPrefs: HydrationPrefs,
+    vesselPresets: List<VesselPreset>,
+    nudgeCounts: NudgeFeedbackCounts,
+    appVersion: String,
     soundOnSilentAvailable: Boolean,
     notice: String?,
     onIntent: (AppIntent) -> Unit,
+    onSendFeedback: (includeCounts: Boolean) -> Unit,
+    onOpenFontLicenses: () -> Unit,
+    onOpenHealthRationale: () -> Unit,
 ) {
     val c = LiquidGlass.colors
     val fonts = LocalAppFonts.current
+    var includeFeedbackCounts by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = LiquidGlassSpacing.screenMargin).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.m),
     ) {
         if (notice != null) {
             Text(notice, style = MaterialTheme.typography.bodyMedium, color = c.due)
+        }
+        SettingsGroup(stringResource(Res.string.settings_my_day)) {
+            Text(stringResource(Res.string.work_days_label), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            WorkDayChips(
+                selected = hydrationPrefs.workDays,
+                onToggle = { onIntent(AppIntent.ToggleWorkDay(it)) },
+            )
+            GlassDivider()
+            val startMin = hydrationPrefs.workStart.hour * 60 + hydrationPrefs.workStart.minute
+            val endMin = hydrationPrefs.workEnd.hour * 60 + hydrationPrefs.workEnd.minute
+            TimeStepperRow(
+                label = stringResource(Res.string.work_start_label),
+                time = hydrationPrefs.workStart,
+                onMinus = {
+                    val m = (startMin - 30).coerceAtLeast(5 * 60)
+                    onIntent(AppIntent.SetWorkHours(LocalTime(m / 60, m % 60), hydrationPrefs.workEnd))
+                },
+                onPlus = {
+                    val m = (startMin + 30).coerceAtMost(endMin - 60)
+                    if (m < endMin) onIntent(AppIntent.SetWorkHours(LocalTime(m / 60, m % 60), hydrationPrefs.workEnd))
+                },
+            )
+            TimeStepperRow(
+                label = stringResource(Res.string.work_end_label),
+                time = hydrationPrefs.workEnd,
+                onMinus = {
+                    val m = (endMin - 30).coerceAtLeast(startMin + 60)
+                    if (m > startMin) onIntent(AppIntent.SetWorkHours(hydrationPrefs.workStart, LocalTime(m / 60, m % 60)))
+                },
+                onPlus = {
+                    val m = (endMin + 30).coerceAtMost(23 * 60 + 30)
+                    onIntent(AppIntent.SetWorkHours(hydrationPrefs.workStart, LocalTime(m / 60, m % 60)))
+                },
+            )
+            GlassDivider()
+            val bedMin = hydrationPrefs.bedtime.hour * 60 + hydrationPrefs.bedtime.minute
+            TimeStepperRow(
+                label = stringResource(Res.string.bedtime_label),
+                time = hydrationPrefs.bedtime,
+                onMinus = {
+                    val m = ((bedMin - 30) + 24 * 60) % (24 * 60)
+                    onIntent(AppIntent.SetBedtime(LocalTime(m / 60, m % 60)))
+                },
+                onPlus = {
+                    val m = (bedMin + 30) % (24 * 60)
+                    onIntent(AppIntent.SetBedtime(LocalTime(m / 60, m % 60)))
+                },
+            )
+            GlassDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.daily_goal_label), color = c.textPrimary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                StepButton("−", stringResource(Res.string.onb_goal_less)) {
+                    onIntent(AppIntent.SetDailyGoal(Milliliters((hydrationPrefs.dailyGoal.value - 250).coerceAtLeast(1_000))))
+                }
+                Text(
+                    formatLiters(hydrationPrefs.dailyGoal.value),
+                    color = c.textPrimary,
+                    style = MaterialTheme.typography.titleMedium.tabular,
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                )
+                StepButton("+", stringResource(Res.string.onb_goal_more)) {
+                    onIntent(AppIntent.SetDailyGoal(Milliliters((hydrationPrefs.dailyGoal.value + 250).coerceAtMost(4_000))))
+                }
+            }
+            SwitchRow(stringResource(Res.string.bundle_eye_breaks), stringResource(Res.string.bundle_eye_breaks_sub), hydrationPrefs.bundleWithEyeBreaks, { onIntent(AppIntent.SetBundleWithEyeBreaks(it)) }, showDivider = true)
+            SwitchRow(stringResource(Res.string.evening_wind_down), stringResource(Res.string.evening_wind_down_sub), hydrationPrefs.eveningWindDown, { onIntent(AppIntent.SetEveningWindDown(it)) }, showDivider = true)
+            GlassDivider()
+            Text(stringResource(Res.string.strain_pace_label), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            GlassSegmented(
+                options = listOf(
+                    StrainPreset.Gentle to stringResource(Res.string.strain_gentle),
+                    StrainPreset.Default to stringResource(Res.string.strain_default),
+                    StrainPreset.Strict to stringResource(Res.string.strain_strict),
+                ),
+                selected = hydrationPrefs.strainPreset,
+                onSelect = { onIntent(AppIntent.SetStrainPreset(it)) },
+            )
+            val s = hydrationPrefs.strainPreset.settings
+            Text(
+                stringResource(
+                    Res.string.strain_pace_summary,
+                    s.eyeInterval.inWholeMinutes.toInt(),
+                    s.neckInterval.inWholeMinutes.toInt(),
+                    s.waterInterval.inWholeMinutes.toInt(),
+                    s.wristInterval.inWholeMinutes.toInt(),
+                ),
+                style = MaterialTheme.typography.labelMedium.tabular,
+                color = c.textSecondary,
+            )
+            GlassDivider()
+            Text(stringResource(Res.string.vessel_sizes_label), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            vesselPresets.forEach { preset ->
+                val vLabel = when (preset.id) {
+                    VesselPreset.ID_SIP -> stringResource(Res.string.vessel_sip_label)
+                    VesselPreset.ID_GLASS -> stringResource(Res.string.vessel_glass_label)
+                    else -> stringResource(Res.string.vessel_bottle_label)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(vLabel, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    StepButton("−", vLabel) {
+                        onIntent(AppIntent.SetVesselVolume(preset.id, Milliliters((preset.amount.value - 25).coerceAtLeast(25))))
+                    }
+                    Text(
+                        formatVolume(preset.amount.value),
+                        color = c.textPrimary,
+                        style = MaterialTheme.typography.titleMedium.tabular,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
+                    StepButton("+", vLabel) {
+                        onIntent(AppIntent.SetVesselVolume(preset.id, Milliliters((preset.amount.value + 25).coerceAtMost(2_000))))
+                    }
+                }
+            }
         }
         SettingsGroup(stringResource(Res.string.settings_notifications)) {
             SwitchRow(stringResource(Res.string.break_nudges), stringResource(Res.string.break_nudges_sub), appearance.breakNudges, { onIntent(AppIntent.SetBreakNudges(it)) })
@@ -304,9 +517,86 @@ private fun SettingsSheet(
             }
             SwitchRow(stringResource(Res.string.calendar_shield), stringResource(Res.string.calendar_shield_sub), appearance.calendarShield, { onIntent(AppIntent.SetCalendarShield(it)) }, showDivider = true)
             SwitchRow(stringResource(Res.string.lock_screen), stringResource(Res.string.lock_screen_sub), appearance.lockScreenGlance, { onIntent(AppIntent.SetLockScreenGlance(it)) }, showDivider = true)
+            GlassDivider()
+            val nowMs = Clock.System.now().toEpochMilliseconds()
+            val activePause = hydrationPrefs.pausedUntilEpochMs?.takeIf { it > nowMs }
+            if (activePause != null) {
+                val until = Instant.fromEpochMilliseconds(activePause).toLocalDateTime(TimeZone.currentSystemDefault()).time
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(Res.string.paused_until_label, formatHm(until.hour, until.minute)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    GhostButton(stringResource(Res.string.resume_label), { onIntent(AppIntent.PauseNudges(null)) })
+                }
+            } else {
+                Text(stringResource(Res.string.pause_nudges_label), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    GhostButton(stringResource(Res.string.pause_1h_label), { onIntent(AppIntent.PauseNudges(PauseOption.OneHour)) }, Modifier.weight(1f))
+                    GhostButton(stringResource(Res.string.pause_2h_label), { onIntent(AppIntent.PauseNudges(PauseOption.TwoHours)) }, Modifier.weight(1f))
+                    GhostButton(stringResource(Res.string.pause_today_label), { onIntent(AppIntent.PauseNudges(PauseOption.RestOfToday)) }, Modifier.weight(1f))
+                }
+            }
+            GlassDivider()
+            val dayOff = hydrationPrefs.dayOffUntil
+            Text(
+                if (dayOff != null) stringResource(Res.string.days_off_active, dayOff.toString())
+                else stringResource(Res.string.days_off_label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                if (dayOff != null) {
+                    GhostButton(stringResource(Res.string.days_off_clear), { onIntent(AppIntent.SetDayOffUntil(null)) }, Modifier.fillMaxWidth())
+                } else {
+                    GhostButton(stringResource(Res.string.days_off_today), { onIntent(AppIntent.SetDaysOff(1)) }, Modifier.weight(1f))
+                    GhostButton(stringResource(Res.string.days_off_3d), { onIntent(AppIntent.SetDaysOff(3)) }, Modifier.weight(1f))
+                    GhostButton(stringResource(Res.string.days_off_7d), { onIntent(AppIntent.SetDaysOff(7)) }, Modifier.weight(1f))
+                }
+            }
+            val quiet = hydrationPrefs.quietWindow
+            SwitchRow(
+                title = stringResource(Res.string.quiet_hours_label),
+                subtitle = stringResource(Res.string.quiet_hours_sub),
+                checked = quiet != null,
+                onChange = { on -> onIntent(AppIntent.SetQuietWindow(if (on) QuietWindow() else null)) },
+                showDivider = true,
+            )
+            if (quiet != null) {
+                val qStartMin = quiet.start.hour * 60 + quiet.start.minute
+                val qEndMin = quiet.end.hour * 60 + quiet.end.minute
+                TimeStepperRow(
+                    label = stringResource(Res.string.work_start_label),
+                    time = quiet.start,
+                    onMinus = {
+                        val m = (qStartMin - 30).coerceAtLeast(6 * 60)
+                        onIntent(AppIntent.SetQuietWindow(QuietWindow(LocalTime(m / 60, m % 60), quiet.end)))
+                    },
+                    onPlus = {
+                        val m = (qStartMin + 30).coerceAtMost(qEndMin - 30)
+                        if (m < qEndMin) onIntent(AppIntent.SetQuietWindow(QuietWindow(LocalTime(m / 60, m % 60), quiet.end)))
+                    },
+                )
+                TimeStepperRow(
+                    label = stringResource(Res.string.work_end_label),
+                    time = quiet.end,
+                    onMinus = {
+                        val m = (qEndMin - 30).coerceAtLeast(qStartMin + 30)
+                        if (m > qStartMin) onIntent(AppIntent.SetQuietWindow(QuietWindow(quiet.start, LocalTime(m / 60, m % 60))))
+                    },
+                    onPlus = {
+                        val m = (qEndMin + 30).coerceAtMost(23 * 60)
+                        onIntent(AppIntent.SetQuietWindow(QuietWindow(quiet.start, LocalTime(m / 60, m % 60))))
+                    },
+                )
+            }
         }
         SettingsGroup(stringResource(Res.string.settings_water)) {
             SwitchRow(stringResource(Res.string.health_sync), stringResource(Res.string.health_sync_sub), appearance.healthSync, { onIntent(AppIntent.SetHealthSync(it)) })
+            GlassDivider()
+            GhostButton(stringResource(Res.string.health_rationale_open), onOpenHealthRationale, Modifier.fillMaxWidth())
         }
         SettingsGroup(stringResource(Res.string.appearance)) {
             GlassSegmented(
@@ -333,5 +623,90 @@ private fun SettingsSheet(
                 optionFontFamily = { language -> if (language == AppLanguage.Arabic) fonts.arabic else fonts.english },
             )
         }
+        SettingsGroup(stringResource(Res.string.settings_about)) {
+            Text(
+                stringResource(Res.string.about_version, appVersion),
+                style = MaterialTheme.typography.titleMedium.tabular,
+                color = c.textPrimary,
+            )
+            Text(
+                stringResource(Res.string.about_disclaimer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary,
+            )
+            SwitchRow(
+                title = stringResource(Res.string.feedback_include_counts),
+                subtitle = stringResource(Res.string.feedback_counts_sub, nudgeCounts.shown, nudgeCounts.actedOn),
+                checked = includeFeedbackCounts,
+                onChange = { includeFeedbackCounts = it },
+                showDivider = true,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                GhostButton(
+                    stringResource(Res.string.feedback_send),
+                    { onSendFeedback(includeFeedbackCounts) },
+                    Modifier.weight(1f),
+                )
+                GhostButton(
+                    stringResource(Res.string.font_licenses_label),
+                    onOpenFontLicenses,
+                    Modifier.weight(1f),
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun FontLicensesDialog(onDismiss: () -> Unit) {
+    val c = LiquidGlass.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        titleContentColor = c.textPrimary,
+        textContentColor = c.textSecondary,
+        title = { Text(stringResource(Res.string.font_licenses_title), style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FontLicenses.notices.forEach { (name, notice) ->
+                    Text(name, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                    Text(notice, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                }
+                GlassDivider()
+                Text(FontLicenses.SIL_OFL_1_1, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.dialog_close), color = c.accent)
+            }
+        },
+    )
+}
+
+@Composable
+private fun HealthRationaleDialog(onDismiss: () -> Unit) {
+    val c = LiquidGlass.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        titleContentColor = c.textPrimary,
+        textContentColor = c.textSecondary,
+        title = { Text(stringResource(Res.string.health_rationale_title), style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Text(
+                stringResource(Res.string.health_rationale_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.dialog_close), color = c.accent)
+            }
+        },
+    )
 }

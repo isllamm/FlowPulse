@@ -17,6 +17,7 @@
     <string name="err_network">ماقدرناش نوصل للـ Relay. راجع العنوان وجرّب تاني.</string>
     <string name="err_expired">كود الربط انتهى. طلّع كود جديد.</string>
     <string name="err_rejected">خادم الـ Relay رفض طلب الربط.</string>
+    <string name="qr_too_long">عنوان الـ Relay طويل على كود QR. استخدم الأمر اللي تحت.</string>
     <string name="try_title">جرّب من غير لابتوب</string>
     <string name="try_body">ابعت نفس الأحداث اللي الـ CLI هيبعتها.</string>
     <string name="sim_commit">git commit</string>

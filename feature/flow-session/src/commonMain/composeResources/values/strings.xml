@@ -16,7 +16,15 @@
     <string name="banner_single">A short break will help.</string>
     <string name="start_combo">Start 25s Gaze + Sip</string>
     <string name="start_single">Start break</string>
+    <string name="snooze_15m">Snooze 15m</string>
     <string name="later">Later</string>
+    <string name="state_paused_until">Paused until %1$s</string>
+    <string name="state_day_off">Day off · nudges paused</string>
+    <string name="pause_title">Pause nudges</string>
+    <string name="pause_1h">1 h</string>
+    <string name="pause_2h">2 h</string>
+    <string name="pause_today">Today</string>
+    <string name="pause_resume">Resume</string>
     <string name="strain_eyes">Eyes</string>
     <string name="strain_water">Water</string>
     <string name="strain_wrists">Wrists</string>

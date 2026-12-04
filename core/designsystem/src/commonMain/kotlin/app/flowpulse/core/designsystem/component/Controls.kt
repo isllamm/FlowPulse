@@ -180,7 +180,7 @@ public fun <T> GlassSegmented(
             val isSel = value == selected
             val optionShape = RoundedCornerShape(10.dp)
             Box(
-                Modifier.weight(1f).heightIn(min = 40.dp)
+                Modifier.weight(1f).heightIn(min = LiquidGlassSpacing.minTouch)
                     .then(if (isSel) Modifier.shadow(1.dp, optionShape, ambientColor = c.shadow, spotColor = c.shadow).clip(optionShape).background(c.surface) else Modifier.clip(optionShape))
                     .selectable(selected = isSel, role = Role.RadioButton, onClick = { onSelect(value) }),
                 contentAlignment = Alignment.Center,

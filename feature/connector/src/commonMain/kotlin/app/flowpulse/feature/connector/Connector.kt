@@ -6,6 +6,7 @@ import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -147,9 +148,13 @@ public class ConnectorStore(
 public val connectorFeatureModule: Module = module { viewModelOf(::ConnectorStore) }
 
 @Composable
-public fun ConnectorRoute(contentPadding: PaddingValues, store: ConnectorStore = koinViewModel()) {
+public fun ConnectorRoute(
+    contentPadding: PaddingValues,
+    showSimulator: Boolean = false,
+    store: ConnectorStore = koinViewModel(),
+) {
     val state by store.state.collectAsStateWithLifecycle()
-    ConnectorScreen(state, store::onIntent, contentPadding)
+    ConnectorScreen(state, store::onIntent, contentPadding, showSimulator = showSimulator)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -158,6 +163,7 @@ public fun ConnectorScreen(
     state: ConnectorUiState,
     onIntent: (ConnectorIntent) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    showSimulator: Boolean = false,
 ) {
     val c = LiquidGlass.colors
     Column(
@@ -231,15 +237,17 @@ public fun ConnectorScreen(
             }
         }
 
-        SurfaceCard {
-            Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
-                Text(stringResource(Res.string.try_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                Text(stringResource(Res.string.try_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GhostButton(stringResource(Res.string.sim_commit), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.Commit)) })
-                    GhostButton(stringResource(Res.string.sim_build), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.Build)) })
-                    GhostButton(stringResource(Res.string.sim_meeting), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.MeetingStart)) })
-                    GhostButton(stringResource(Res.string.sim_meeting_end), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.MeetingEnd)) })
+        if (showSimulator) {
+            SurfaceCard {
+                Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
+                    Text(stringResource(Res.string.try_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    Text(stringResource(Res.string.try_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GhostButton(stringResource(Res.string.sim_commit), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.Commit)) })
+                        GhostButton(stringResource(Res.string.sim_build), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.Build)) })
+                        GhostButton(stringResource(Res.string.sim_meeting), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.MeetingStart)) })
+                        GhostButton(stringResource(Res.string.sim_meeting_end), { onIntent(ConnectorIntent.Simulate(SimulatedEvent.MeetingEnd)) })
+                    }
                 }
             }
         }
@@ -264,17 +272,17 @@ private fun TerminalSnippet(command: String) {
     }
 }
 
-/** Prototype "coming later" row: icon tile, title, subtitle, dimmed. */
+/** Prototype "coming later" row: calm secondary tones that keep >= 4.5:1 text contrast. */
 @Composable
 private fun LaterRow(icon: ImageVector, title: String, subtitle: String) {
     val c = LiquidGlass.colors
     Row(
-        Modifier.fillMaxWidth().alpha(0.6f).surface().padding(14.dp),
+        Modifier.fillMaxWidth().surface().padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(24.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = c.textSecondary)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
     }
@@ -283,7 +291,21 @@ private fun LaterRow(icon: ImageVector, title: String, subtitle: String) {
 /** Real ISO/IEC 18004 QR code encoding [payload] (relay URL + pairing code + X25519 public key). */
 @Composable
 private fun PairingQr(payload: String, modifier: Modifier) {
-    val matrix = remember(payload) { QrEncoder.encode(payload) }
+    val matrix = remember(payload) { QrEncoder.encodeOrNull(payload) }
+    if (matrix == null) {
+        val c = LiquidGlass.colors
+        Box(
+            modifier.clip(RoundedCornerShape(14.dp)).background(c.track).padding(10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(Res.string.qr_too_long),
+                style = MaterialTheme.typography.labelMedium,
+                color = c.textSecondary,
+            )
+        }
+        return
+    }
     Canvas(modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) {
         val n = matrix.size
         val cell = size.minDimension / n

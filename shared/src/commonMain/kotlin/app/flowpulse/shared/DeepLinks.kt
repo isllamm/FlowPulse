@@ -8,12 +8,13 @@ import kotlinx.coroutines.flow.asStateFlow
 public sealed interface DeepLink {
     public data class OpenRitual(val kind: RitualKind) : DeepLink
     public data object OpenWater : DeepLink
+    public data object HealthRationale : DeepLink
 }
 
 /**
- * Links from the Lock Screen, Live Activity, widgets and notification.
+ * Links from the Lock Screen, Live Activity, widgets, notification, and Health Connect rationale.
  * Pending until the app shell consumes it, so cold starts work too.
- *   flowpulse://ritual/GazeAndSip   flowpulse://water
+ *   flowpulse://ritual/GazeAndSip   flowpulse://water   flowpulse://health-rationale
  */
 public object DeepLinks {
     private val _pending = MutableStateFlow<DeepLink?>(null)
@@ -25,6 +26,10 @@ public object DeepLinks {
         return true
     }
 
+    public fun openHealthRationale() {
+        _pending.value = DeepLink.HealthRationale
+    }
+
     public fun consume() { _pending.value = null }
 
     public fun parse(url: String?): DeepLink? {
@@ -33,6 +38,7 @@ public object DeepLinks {
         return when (parts.firstOrNull()) {
             "ritual" -> RitualKind.entries.firstOrNull { it.name == parts.getOrNull(1) }?.let(DeepLink::OpenRitual)
             "water" -> DeepLink.OpenWater
+            "health-rationale" -> DeepLink.HealthRationale
             else -> null
         }
     }

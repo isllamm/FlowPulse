@@ -4,6 +4,8 @@ import app.flowpulse.core.designsystem.component.SurfaceCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.flowpulse.core.domain.model.Boundary
+import app.flowpulse.core.domain.model.PauseOption
 import kotlinx.datetime.isoDayNumber
 import app.flowpulse.core.domain.model.RitualKind
 import app.flowpulse.core.domain.model.StrainKind
@@ -71,6 +77,7 @@ public fun FlowRoute(
     FlowScreen(state, store::onIntent, onOpenSettings, contentPadding)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun FlowScreen(
     state: FlowUiState,
@@ -114,18 +121,28 @@ public fun FlowScreen(
             }
         }
 
-        val (status, dot) = when (state.flow) {
-            FlowUi.Focus -> stringResource(Res.string.state_focus) to c.accent
-            FlowUi.Meeting -> stringResource(Res.string.state_meeting) to c.textSecondary
-            is FlowUi.BoundaryOpen -> stringResource(Res.string.state_boundary) to c.due
+        val (status, dot) = when {
+            state.pausedUntil != null -> stringResource(Res.string.state_paused_until, formatHm(state.pausedUntil.hour, state.pausedUntil.minute)) to c.textSecondary
+            state.isDayOff -> stringResource(Res.string.state_day_off) to c.textSecondary
+            state.flow is FlowUi.Focus -> stringResource(Res.string.state_focus) to c.accent
+            state.flow is FlowUi.Meeting -> stringResource(Res.string.state_meeting) to c.textSecondary
+            else -> stringResource(Res.string.state_boundary) to c.due
         }
         StatusChip(
             status, dotColor = dot,
             modifier = Modifier.align(Alignment.CenterHorizontally).semantics { liveRegion = LiveRegionMode.Polite },
         )
 
-        AnimatedVisibility(visible = boundary != null) {
-            val s = state.suggestion
+        // Keep the last open banner payload during exit animation so Dismiss doesn't flash "Nothing is due yet".
+        var lastBoundary by remember { mutableStateOf<FlowUi.BoundaryOpen?>(null) }
+        var lastSuggestion by remember { mutableStateOf<SuggestionUi?>(null) }
+        if (boundary != null) {
+            lastBoundary = boundary
+            lastSuggestion = state.suggestion
+        }
+        AnimatedVisibility(visible = boundary != null && state.pausedUntil == null) {
+            val shownBoundary = boundary ?: lastBoundary
+            val s = if (boundary != null) state.suggestion else lastSuggestion
             SurfaceCard {
                 if (s == null) {
                     Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
@@ -136,7 +153,7 @@ public fun FlowScreen(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                     Text(stringResource(Res.string.banner_title), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                    val lead = when (boundary?.boundary) {
+                    val lead = when (shownBoundary?.boundary) {
                         Boundary.Commit -> stringResource(Res.string.banner_commit)
                         Boundary.BuildWait -> stringResource(Res.string.banner_build)
                         Boundary.MeetingEnd -> stringResource(Res.string.banner_meeting_end)
@@ -144,8 +161,9 @@ public fun FlowScreen(
                     }
                     val tail = stringResource(if (s.isCombo) Res.string.banner_combo else Res.string.banner_single)
                     Text("$lead $tail", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s), verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
                         PrimaryButton(stringResource(if (s.isCombo) Res.string.start_combo else Res.string.start_single), { onIntent(FlowIntent.StartSuggestion) })
+                        GhostButton(stringResource(Res.string.snooze_15m), { onIntent(FlowIntent.SnoozeSuggestion) })
                         GhostButton(stringResource(Res.string.later), { onIntent(FlowIntent.Dismiss) })
                     }
                 }
@@ -158,6 +176,30 @@ public fun FlowScreen(
                 state.strain.forEachIndexed { i, s ->
                     if (i > 0) GlassDivider()
                     StrainRow(s)
+                }
+            }
+        }
+
+        // Quick temporary pause without turning nudges off completely (Phase 9).
+        SurfaceCard(padding = LiquidGlassSpacing.l) {
+            if (state.pausedUntil != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
+                    Text(
+                        stringResource(Res.string.state_paused_until, formatHm(state.pausedUntil.hour, state.pausedUntil.minute)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    GhostButton(stringResource(Res.string.pause_resume), { onIntent(FlowIntent.Pause(null)) })
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s)) {
+                    Text(stringResource(Res.string.pause_title), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(LiquidGlassSpacing.s), modifier = Modifier.fillMaxWidth()) {
+                        GhostButton(stringResource(Res.string.pause_1h), { onIntent(FlowIntent.Pause(PauseOption.OneHour)) }, Modifier.weight(1f))
+                        GhostButton(stringResource(Res.string.pause_2h), { onIntent(FlowIntent.Pause(PauseOption.TwoHours)) }, Modifier.weight(1f))
+                        GhostButton(stringResource(Res.string.pause_today), { onIntent(FlowIntent.Pause(PauseOption.RestOfToday)) }, Modifier.weight(1f))
+                    }
                 }
             }
         }

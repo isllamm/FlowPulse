@@ -8,6 +8,14 @@ class DeepLinksTest {
     @Test fun `parses lock screen links`() {
         DeepLinks.parse("flowpulse://ritual/GazeAndSip") shouldBe DeepLink.OpenRitual(RitualKind.GazeAndSip)
         DeepLinks.parse("flowpulse://water") shouldBe DeepLink.OpenWater
+        DeepLinks.parse("flowpulse://health-rationale") shouldBe DeepLink.HealthRationale
+    }
+
+    @Test fun `openHealthRationale emits HealthRationale link`() {
+        DeepLinks.openHealthRationale()
+        DeepLinks.pending.value shouldBe DeepLink.HealthRationale
+        DeepLinks.consume()
+        DeepLinks.pending.value shouldBe null
     }
 
     @Test fun `ignores unknown links`() {

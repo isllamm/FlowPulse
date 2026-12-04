@@ -18,7 +18,15 @@
     <string name="banner_single">استراحة قصيرة هتفرق معاك.</string>
     <string name="start_combo">ابدأ: بُص واشرب (25 ث)</string>
     <string name="start_single">ابدأ الاستراحة</string>
+    <string name="snooze_15m">أجّل 15 د</string>
     <string name="later">بعدين</string>
+    <string name="state_paused_until">متوقف لحد %1$s</string>
+    <string name="state_day_off">يوم إجازة · التنبيهات متوقفة</string>
+    <string name="pause_title">إيقاف مؤقت للتنبيهات</string>
+    <string name="pause_1h">ساعة</string>
+    <string name="pause_2h">ساعتين</string>
+    <string name="pause_today">باقي اليوم</string>
+    <string name="pause_resume">تشغيل</string>
     <string name="strain_eyes">العين</string>
     <string name="strain_water">المية</string>
     <string name="strain_wrists">الرسغ</string>
