@@ -6,8 +6,11 @@ import SwiftUI
 /// passes its language ("ar" / "en") along with the data. Egyptian Arabic is the default.
 enum GlanceText {
     enum Key: String {
-        case deepFocus, breakOpen, inMeeting, strain, gazeAndSip, plus250, startBreak, ofGoal, liter
-        case strainA11y, strainDueA11y, log250A11y, waterA11y
+        case deepFocus, breakOpen, inMeeting, pausedUntil, dayOff, strain, gazeAndSip, plus250, startBreak
+        case snooze15m, pause1h, resume, ofGoal, liter, milliliter
+        case onTrack, behindPace, goalReached, remaining, addMl, undo, undoAmount
+        case eyesShort, wristsShort, neckShort, sip, glass, bottle, recommendedBreak
+        case strainA11y, strainDueA11y, log250A11y, waterA11y, togglePauseA11y, undoA11y
         case eyesTitle, eyesBody, waterTitle, waterBody, wristsTitle, wristsBody, neckTitle, neckBody, comboTitle, comboBody
     }
 
@@ -19,10 +22,17 @@ enum GlanceText {
 
     private static let english: [Key: String] = [
         .deepFocus: "Deep focus", .breakOpen: "Break time", .inMeeting: "In a meeting",
+        .pausedUntil: "Paused until %@", .dayOff: "Day off",
         .strain: "Strain", .gazeAndSip: "25s Gaze + Sip", .plus250: "+250 ml", .startBreak: "Start break",
-        .ofGoal: "of %@", .liter: "L",
+        .snooze15m: "Snooze 15m", .pause1h: "Pause 1h", .resume: "Resume",
+        .ofGoal: "of %@", .liter: "L", .milliliter: "ml",
+        .onTrack: "On track", .behindPace: "Behind pace", .goalReached: "Goal reached",
+        .remaining: "%@ left", .addMl: "+%d ml", .undo: "Undo", .undoAmount: "Undo +%d ml",
+        .eyesShort: "Eyes 20s", .wristsShort: "Wrists 60s", .neckShort: "Neck 45s",
+        .sip: "Sip", .glass: "Glass", .bottle: "Bottle", .recommendedBreak: "Suggested break",
         .strainA11y: "Strain %d percent", .strainDueA11y: "Strain %d percent, break due",
-        .log250A11y: "Log 250 milliliters of water", .waterA11y: "Water %@",
+        .log250A11y: "Log water", .waterA11y: "Water %@",
+        .togglePauseA11y: "Toggle pause break nudges", .undoA11y: "Undo last water log",
         .eyesTitle: "Rest your eyes", .eyesBody: "20 minutes on screen. Look about 6 m away for 20 seconds.",
         .waterTitle: "Time for water", .waterBody: "A glass now keeps you on pace for today.",
         .wristsTitle: "Loosen your wrists", .wristsBody: "60 seconds of gentle glides when you reach a stopping point.",
@@ -33,10 +43,17 @@ enum GlanceText {
     // Light Egyptian Arabic: calm, no jokes, no emoji (same glossary as the app strings).
     private static let arabic: [Key: String] = [
         .deepFocus: "تركيز", .breakOpen: "وقت استراحة", .inMeeting: "في ميتنج",
+        .pausedUntil: "متوقف لحد %@", .dayOff: "يوم إجازة",
         .strain: "الإجهاد", .gazeAndSip: "بُص واشرب 25 ث", .plus250: "+250 مل", .startBreak: "ابدأ الاستراحة",
-        .ofGoal: "من %@", .liter: "لتر",
+        .snooze15m: "أجّل 15 د", .pause1h: "إيقاف ساعة", .resume: "تشغيل",
+        .ofGoal: "من %@", .liter: "لتر", .milliliter: "مل",
+        .onTrack: "ماشي كويس", .behindPace: "محتاج شوية مية", .goalReached: "وصلت للهدف",
+        .remaining: "فاضل %@", .addMl: "+%d مل", .undo: "تراجع", .undoAmount: "تراجع +%d مل",
+        .eyesShort: "العين 20 ث", .wristsShort: "الرسغ 60 ث", .neckShort: "الرقبة 45 ث",
+        .sip: "بُق", .glass: "كوباية", .bottle: "إزازة", .recommendedBreak: "الاستراحة المقترحة",
         .strainA11y: "الإجهاد %d في المئة", .strainDueA11y: "الإجهاد %d في المئة، وقت استراحة",
-        .log250A11y: "سجّل 250 مل مية", .waterA11y: "المية %@",
+        .log250A11y: "سجّل مية", .waterA11y: "المية %@",
+        .togglePauseA11y: "إيقاف أو تشغيل التنبيهات", .undoA11y: "تراجع عن آخر مية",
         .eyesTitle: "ريّح عينيك", .eyesBody: "بقالك 20 دقيقة على الشاشة. بُص على حاجة بعيدة 20 ثانية.",
         .waterTitle: "وقت كوباية مية", .waterBody: "كوباية دلوقتي تخليك ماشي على هدف النهارده.",
         .wristsTitle: "ريّح رسغك", .wristsBody: "دقيقة حركات هادية أول ما توصل لنقطة تقف فيها.",

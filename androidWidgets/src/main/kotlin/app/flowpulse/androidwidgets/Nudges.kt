@@ -25,6 +25,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.flowpulse.core.domain.model.Debt
+import app.flowpulse.core.domain.model.NudgeEventType
 import app.flowpulse.core.domain.model.NudgeKind
 import app.flowpulse.core.domain.model.PlannedNudge
 import app.flowpulse.core.domain.model.StrainKind
@@ -35,6 +36,7 @@ import app.flowpulse.core.domain.port.TimeSource
 import app.flowpulse.core.domain.usecase.ObserveAppearanceUseCase
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
 import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
+import app.flowpulse.core.domain.usecase.RecordNudgeEventUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
@@ -85,6 +87,7 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         val appearance = runCatching { get<ObserveAppearanceUseCase>()().first() }.getOrNull()
         val language = appearance?.language?.tag ?: "ar"
         if (NudgeNotifications.show(applicationContext, kind, language)) {
+            runCatching { get<RecordNudgeEventUseCase>()(kind, NudgeEventType.Shown) }
             NudgeSound.play(applicationContext, kind, throughSilent = appearance?.soundOnSilent == true)
         }
         return Result.success()
@@ -96,8 +99,11 @@ public class NudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         val time = get<TimeSource>()
         val prefs = get<ObserveHydrationPrefsUseCase>()().first()
         val nowInstant = time.clock.now()
-        val now = nowInstant.toLocalDateTime(time.zone()).time
-        if (now < prefs.workStart || now >= prefs.workEnd) return false
+        val nowLocal = nowInstant.toLocalDateTime(time.zone())
+        if (prefs.isOnVacation(nowLocal.date) || prefs.isPausedAt(nowInstant)) return false
+        if (prefs.quietWindow?.contains(nowLocal.time) == true) return false
+        val hours = prefs.hoursFor(nowLocal.dayOfWeek) ?: return false
+        if (!hours.contains(nowLocal.time)) return false
         if (app.calendarShield) {
             val cal = get<CalendarEventsPort>()
             if (cal.hasPermission() && cal.busyMeetings(nowInstant - 1.minutes, nowInstant + 1.minutes).any { it.contains(nowInstant) }) {
@@ -146,14 +152,38 @@ internal object NudgeNotifications {
             context, id, Intent(Intent.ACTION_VIEW, Uri.parse("flowpulse://ritual/${kind.ritual.name}")).setPackage(context.packageName),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val snoozeIntent = PendingIntent.getBroadcast(
+            context, id + 200,
+            Intent(context, GlanceActionReceiver::class.java)
+                .setAction(ACTION_SNOOZE_NUDGE)
+                .putExtra(EXTRA_NOTIFICATION_ID, id)
+                .putExtra(EXTRA_NUDGE_KIND, kind.name),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val pauseIntent = PendingIntent.getBroadcast(
+            context, id + 300,
+            Intent(context, GlanceActionReceiver::class.java)
+                .setAction(ACTION_PAUSE_NUDGES)
+                .putExtra(EXTRA_NOTIFICATION_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val dismissIntent = PendingIntent.getBroadcast(
+            context, id + 400,
+            Intent(context, GlanceActionReceiver::class.java)
+                .setAction(ACTION_NUDGE_DISMISSED)
+                .putExtra(EXTRA_NUDGE_KIND, kind.name),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_flowpulse)
-            .setColor(0xFF0284C7.toInt())
+            .setColor(0xFF56735F.toInt())
             .setContentTitle(context.getString(title))
             .setContentText(context.getString(text))
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(text)))
             .setContentIntent(startBreak)
+            .setDeleteIntent(dismissIntent)
             .addAction(0, context.getString(R.string.action_start_break_short), startBreak)
+            .addAction(0, context.getString(R.string.action_snooze_15m), snoozeIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -168,6 +198,8 @@ internal object NudgeNotifications {
                 NotificationCompat.Action.Builder(0, context.getString(R.string.action_log_water), logWater)
                     .setAuthenticationRequired(false).build(),
             )
+        } else {
+            builder.addAction(0, context.getString(R.string.action_pause_1h), pauseIntent)
         }
         return runCatching { NotificationManagerCompat.from(context).notify(id, builder.build()) }.isSuccess
     }

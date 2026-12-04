@@ -2,14 +2,32 @@
 <!-- Light Egyptian Arabic (main language). Calm and clear: no jokes, no slang, no emoji. Glossary: docs/implementation_plan.md Phase 6.5 C. -->
 <resources>
     <string name="widget_name">مية FlowPulse</string>
-    <string name="widget_description">مية النهارده وحالة تركيزك، و+250 مل بضغطة.</string>
+    <string name="widget_description">مية النهارده، أزرار تسجيل سريعة، تراجع، إيقاف مؤقت، واستراحات مناسبة.</string>
     <string name="channel_name">على شاشة القفل</string>
     <string name="channel_description">المية والتركيز وقت الشغل. من غير صوت.</string>
     <string name="action_log_water">+250 مل</string>
+    <string name="action_add_ml">+%1$d مل</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_undo_amount">تراجع +%1$d مل</string>
+    <string name="action_resume">تشغيل</string>
     <string name="action_start_break">بُص واشرب 25 ث</string>
+    <string name="break_eyes_short">العين 20 ث</string>
+    <string name="break_wrists_short">الرسغ 60 ث</string>
+    <string name="break_neck_short">الرقبة 45 ث</string>
     <string name="flow_focus">تركيز · التنبيهات متوقفة</string>
     <string name="flow_break">وقت مناسب لاستراحة</string>
     <string name="flow_meeting">في ميتنج · التنبيهات متوقفة</string>
+    <string name="flow_paused_until">متوقف لحد %1$s</string>
+    <string name="flow_day_off">يوم إجازة</string>
+    <string name="pace_on_track">ماشي كويس</string>
+    <string name="pace_behind">محتاج شوية مية</string>
+    <string name="pace_goal_reached">وصلت للهدف</string>
+    <string name="water_remaining">فاضل %1$s</string>
+    <string name="vessel_sip">بُق</string>
+    <string name="vessel_glass">كوباية</string>
+    <string name="vessel_bottle">إزازة</string>
+    <string name="action_snooze_15m">أجّل 15 د</string>
+    <string name="action_pause_1h">إيقاف ساعة</string>
     <string name="water_of_goal">المية %1$s من %2$s</string>
     <string name="due_suffix">%1$s محتاجة استراحة</string>
     <string name="of_goal">من %1$s</string>

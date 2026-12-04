@@ -1,29 +1,67 @@
+import EventKit
 import Foundation
 import Shared
 import UserNotifications
 
 /// Kotlin `NudgeScheduler` implemented with local notifications.
-/// Kotlin re-plans whenever you take a break or log water; we replace all pending nudges.
+/// Kotlin re-plans whenever you take a break, log water, snooze, pause, or when calendar changes.
 final class NudgeBridge: NSObject, NudgeScheduler {
     static let categoryWater = "NUDGE_WATER"
     static let categoryBreak = "NUDGE_BREAK"
     static let actionStartBreak = "START_BREAK"
     static let actionLogWater = "LOG_WATER"
+    static let actionSnooze15m = "SNOOZE_15M"
+    static let actionPause1h = "PAUSE_1H"
     private static let idPrefix = "nudge."
+    private static let staleDeliveredAgeSec: TimeInterval = 30 * 60
+    private static var calendarObserver: NSObjectProtocol?
 
-    /// Register once at launch so the buttons show on the notification.
+    /// Register once at launch so buttons show on notifications, stale nudges are cleaned, and calendar changes re-plan.
     static func registerCategories(lang: String = GlanceStore.load().lang) {
         let start = UNNotificationAction(identifier: actionStartBreak, title: GlanceText.t(.startBreak, lang), options: [.foreground])
         let water = UNNotificationAction(identifier: actionLogWater, title: GlanceText.t(.plus250, lang), options: [])
+        let snooze = UNNotificationAction(identifier: actionSnooze15m, title: GlanceText.t(.snooze15m, lang), options: [])
+        let pause = UNNotificationAction(identifier: actionPause1h, title: GlanceText.t(.pause1h, lang), options: [])
         UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(identifier: categoryWater, actions: [start, water], intentIdentifiers: []),
-            UNNotificationCategory(identifier: categoryBreak, actions: [start], intentIdentifiers: []),
+            UNNotificationCategory(identifier: categoryWater, actions: [start, water, snooze], intentIdentifiers: [], options: [.customDismissAction]),
+            UNNotificationCategory(identifier: categoryBreak, actions: [start, snooze, pause], intentIdentifiers: [], options: [.customDismissAction]),
         ])
+    }
+
+    /// Removes delivered nudge notifications older than 30 min (parity with Android `setTimeoutAfter`).
+    static func pruneStaleDeliveredNudges() {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let now = Date()
+            let staleIds = delivered.compactMap { item -> String? in
+                let id = item.request.identifier
+                guard id.hasPrefix(Self.idPrefix) else { return nil }
+                return now.timeIntervalSince(item.date) >= Self.staleDeliveredAgeSec ? id : nil
+            }
+            if !staleIds.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: staleIds)
+            }
+        }
+    }
+
+    /// Re-plans nudges whenever the user's on-device calendar changes (Phase 9 iOS parity).
+    static func startCalendarObserver() {
+        guard calendarObserver == nil else { return }
+        calendarObserver = NotificationCenter.default.addObserver(
+            forName: .EKEventStoreChanged,
+            object: nil,
+            queue: nil
+        ) { _ in
+            Task {
+                try? await FlowPulseIos.shared.replanNudges()
+            }
+        }
     }
 
     func replaceAll(nudges: [PlannedNudge], languageTag: String) {
         let center = UNUserNotificationCenter.current()
         Self.registerCategories(lang: languageTag) // button titles follow the app language
+        Self.pruneStaleDeliveredNudges()
         let allIds = ["Eyes", "Water", "Wrists", "Neck", "GazeAndSip"].map { Self.idPrefix + $0 }
         center.removePendingNotificationRequests(withIdentifiers: allIds)
         guard !nudges.isEmpty else { return }
@@ -36,7 +74,7 @@ final class NudgeBridge: NSObject, NudgeScheduler {
             content.threadIdentifier = "nudges"
             content.interruptionLevel = .active
             content.categoryIdentifier = nudge.kind.offersWater ? Self.categoryWater : Self.categoryBreak
-            content.userInfo = ["ritual": nudge.kind.ritual.name]
+            content.userInfo = ["ritual": nudge.kind.ritual.name, "kind": kind]
             let seconds = max(1, Double(nudge.atEpochMs) / 1000 - Date().timeIntervalSince1970)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
             return UNNotificationRequest(identifier: Self.idPrefix + kind, content: content, trigger: trigger)
@@ -92,12 +130,24 @@ final class NudgeNotificationDelegate: NSObject, UNUserNotificationCenterDelegat
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let ritual = response.notification.request.content.userInfo["ritual"] as? String ?? "GazeAndSip"
+        let info = response.notification.request.content.userInfo
+        let ritual = info["ritual"] as? String ?? "GazeAndSip"
+        let kind = info["kind"] as? String ?? "GazeAndSip"
         switch response.actionIdentifier {
         case NudgeBridge.actionLogWater:
+            try? await FlowPulseIos.shared.recordNudgeEvent(kindName: kind, typeName: "Opened")
             try? await FlowPulseIos.shared.logWaterFromLockScreen(milliliters: 250)
+            await GlanceBridge.shared.awaitSync()
+        case NudgeBridge.actionSnooze15m:
+            try? await FlowPulseIos.shared.snoozeNudge(kindName: kind)
+        case NudgeBridge.actionPause1h:
+            try? await FlowPulseIos.shared.pauseNudges(hours: 1)
+            await GlanceBridge.shared.awaitSync()
         case NudgeBridge.actionStartBreak, UNNotificationDefaultActionIdentifier:
+            try? await FlowPulseIos.shared.recordNudgeEvent(kindName: kind, typeName: "Opened")
             _ = await MainActor.run { FlowPulseIos.shared.handleDeepLink(url: "flowpulse://ritual/\(ritual)") }
+        case UNNotificationDismissActionIdentifier:
+            try? await FlowPulseIos.shared.recordNudgeEvent(kindName: kind, typeName: "Ignored")
         default:
             break
         }

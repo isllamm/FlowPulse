@@ -18,8 +18,17 @@ import app.flowpulse.core.domain.model.GlanceFlow
 import app.flowpulse.core.domain.model.GlanceSnapshot
 import app.flowpulse.core.domain.model.LogSource
 import app.flowpulse.core.domain.model.Milliliters
+import app.flowpulse.core.domain.model.NudgeEventType
+import app.flowpulse.core.domain.model.NudgeKind
+import app.flowpulse.core.domain.model.PauseOption
 import app.flowpulse.core.domain.port.GlanceSurface
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
+import app.flowpulse.core.domain.usecase.PauseNudgesUseCase
+import app.flowpulse.core.domain.usecase.RecordNudgeEventUseCase
+import app.flowpulse.core.domain.usecase.SnoozeNudgeUseCase
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -83,18 +92,29 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
     }
 
     private fun build(s: GlanceSnapshot, l: Context): android.app.Notification {
-        val title = l.getString(
-            when (s.flow) { GlanceFlow.BreakOpen -> R.string.flow_break; GlanceFlow.Meeting -> R.string.flow_meeting; GlanceFlow.Focus -> R.string.flow_focus },
-        )
+        val pausedUntil = s.pausedUntilEpochMs
+        val title = if (pausedUntil != null) {
+            val t = Instant.fromEpochMilliseconds(pausedUntil).toLocalDateTime(TimeZone.currentSystemDefault()).time
+            val hm = "${t.hour.toString().padStart(2, '0')}:${t.minute.toString().padStart(2, '0')}"
+            l.getString(R.string.flow_paused_until, hm)
+        } else {
+            l.getString(
+                when (s.flow) { GlanceFlow.BreakOpen -> R.string.flow_break; GlanceFlow.Meeting -> R.string.flow_meeting; GlanceFlow.Focus -> R.string.flow_focus },
+            )
+        }
         var text = l.getString(R.string.water_of_goal, liters(s.waterMl, s.languageTag), liters(s.goalMl, s.languageTag))
         s.dueKind?.let { text += " · " + l.getString(R.string.due_suffix, l.getString(strainName(it))) }
 
+        val (breakLink, breakLabelRes) = recommendedBreak(s.dueKind, s.pace)
         val logWater = PendingIntent.getBroadcast(
-            context, 1, Intent(context, GlanceActionReceiver::class.java).setAction(ACTION_LOG_WATER),
+            context, 1,
+            Intent(context, GlanceActionReceiver::class.java)
+                .setAction(ACTION_LOG_WATER)
+                .putExtra(EXTRA_AMOUNT_ML, s.glassMl),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val startBreak = PendingIntent.getActivity(
-            context, 2, Intent(Intent.ACTION_VIEW, Uri.parse(GAZE_AND_SIP_LINK)).setPackage(context.packageName),
+            context, 2, Intent(Intent.ACTION_VIEW, Uri.parse(breakLink)).setPackage(context.packageName),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val open = PendingIntent.getActivity(
@@ -103,13 +123,13 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
         )
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_flowpulse)
-            .setColor(0xFF0284C7.toInt())
+            .setColor(0xFF56735F.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setProgress(s.goalMl.coerceAtLeast(1), s.waterMl.coerceAtMost(s.goalMl), false)
             .setContentIntent(open)
-            .addAction(NotificationCompat.Action.Builder(0, l.getString(R.string.action_log_water), logWater).setAuthenticationRequired(false).build())
-            .addAction(NotificationCompat.Action.Builder(0, l.getString(R.string.action_start_break), startBreak).build())
+            .addAction(NotificationCompat.Action.Builder(0, l.getString(R.string.action_add_ml, s.glassMl), logWater).setAuthenticationRequired(false).build())
+            .addAction(NotificationCompat.Action.Builder(0, l.getString(breakLabelRes), startBreak).build())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -127,17 +147,33 @@ public class LockScreenNotificationSurface(private val context: Context) : Glanc
 }
 
 internal const val ACTION_LOG_WATER = "app.flowpulse.action.LOG_WATER"
+internal const val ACTION_SNOOZE_NUDGE = "app.flowpulse.action.SNOOZE_NUDGE"
+internal const val ACTION_PAUSE_NUDGES = "app.flowpulse.action.PAUSE_NUDGES"
+internal const val ACTION_NUDGE_DISMISSED = "app.flowpulse.action.NUDGE_DISMISSED"
 internal const val EXTRA_NOTIFICATION_ID = "notification_id"
+internal const val EXTRA_NUDGE_KIND = "nudge_kind"
+internal const val EXTRA_AMOUNT_ML = "amount_ml"
 
-/** "+250 ml" from the notification. Works on the Lock Screen without unlocking. */
+/** Notification actions: "+250 ml" (or glassMl), "Snooze 15m", "Pause 1h", and dismiss tracking. Works without unlocking. */
 public class GlanceActionReceiver : BroadcastReceiver(), KoinComponent {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_LOG_WATER) return
-        // From a break nudge: close that notification too.
+        val action = intent.action ?: return
         intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1).takeIf { it >= 0 }?.let { NotificationManagerCompat.from(context).cancel(it) }
+        val kindName = intent.getStringExtra(EXTRA_NUDGE_KIND)
+        val kind = kindName?.let { name -> NudgeKind.entries.firstOrNull { it.name == name } }
+        val amountMl = intent.getIntExtra(EXTRA_AMOUNT_ML, 250).coerceIn(25, 2_000)
         val pending = goAsync()
         surfaceScope.launch {
-            try { get<LogWaterFromGlanceUseCase>()(Milliliters(250), LogSource.LockScreen) } finally { pending.finish() }
+            try {
+                when (action) {
+                    ACTION_LOG_WATER -> get<LogWaterFromGlanceUseCase>()(Milliliters(amountMl), LogSource.LockScreen)
+                    ACTION_SNOOZE_NUDGE -> get<SnoozeNudgeUseCase>()(kind ?: NudgeKind.GazeAndSip)
+                    ACTION_PAUSE_NUDGES -> get<PauseNudgesUseCase>()(PauseOption.OneHour)
+                    ACTION_NUDGE_DISMISSED -> kind?.let { get<RecordNudgeEventUseCase>()(it, NudgeEventType.Ignored) }
+                }
+            } finally {
+                pending.finish()
+            }
         }
     }
 }
