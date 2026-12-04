@@ -4,6 +4,9 @@
             <pattern>%d{HH:mm:ss.SSS} %-5level %logger{24} - %msg%n</pattern>
         </encoder>
     </appender>
+    <!-- Never log request payloads, headers, or device tokens (plan §9, §14 Phase 10). -->
+    <logger name="io.ktor" level="WARN" />
+    <logger name="io.netty" level="WARN" />
     <root level="INFO">
         <appender-ref ref="STDOUT" />
     </root>

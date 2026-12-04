@@ -3,6 +3,18 @@
   "version": "0.1.0",
   "description": "End-to-end encrypted Git hook and build-wait connector for FlowPulse",
   "type": "module",
+  "files": [
+    "bin/",
+    "lib/",
+    "package.json"
+  ],
+  "keywords": [
+    "flowpulse",
+    "wellness",
+    "git-hooks",
+    "breaks",
+    "hydration"
+  ],
   "engines": {
     "node": ">=20.0.0"
   },

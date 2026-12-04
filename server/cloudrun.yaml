@@ -1,0 +1,41 @@
+# Google Cloud Run service manifest for FlowPulse stateless push relay (plan §14 Phase 10).
+# Build & deploy:
+#   gcloud builds submit --tag gcr.io/$PROJECT_ID/flowpulse-relay -f server/Dockerfile .
+#   gcloud run services replace server/cloudrun.yaml --region europe-west1
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: flowpulse-relay
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "5"
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 30
+      containers:
+        - image: gcr.io/PROJECT_ID/flowpulse-relay:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: "256Mi"
+          env:
+            - name: HOST
+              value: "0.0.0.0"
+            - name: APNS_BUNDLE_ID
+              value: "app.flowpulse"
+            # Provide APNS_AUTH_TOKEN, FCM_PROJECT_ID, FCM_BEARER_TOKEN via Secret Manager.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+            periodSeconds: 30
+            timeoutSeconds: 3
+          startupProbe:
+            httpGet:
+              path: /healthz
+            periodSeconds: 5
+            failureThreshold: 6

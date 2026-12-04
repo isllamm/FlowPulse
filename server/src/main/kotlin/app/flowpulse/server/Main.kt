@@ -17,12 +17,15 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.contentLength
 import io.ktor.server.request.header
 import io.ktor.server.request.receive
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -102,6 +105,12 @@ public data class QueuedEnvelope(
 @Serializable
 public data class QueuedEventsOut(
     val events: List<QueuedEnvelope>,
+)
+
+@Serializable
+public data class PushTokenUpdateIn(
+    val pushPlatform: String,
+    val pushToken: String,
 )
 
 public data class RegisteredDevice(
@@ -200,7 +209,8 @@ public class RelayRegistry(
     )
 
     private class DeviceBucket(
-        val device: RegisteredDevice,
+        var device: RegisteredDevice,
+        var lastActivityMs: Long,
         var nextSeq: Long = 1L,
         val envelopes: ArrayDeque<QueuedEnvelope> = ArrayDeque(),
         val seenIds: LinkedHashMap<String, Long> = LinkedHashMap(),
@@ -208,11 +218,12 @@ public class RelayRegistry(
     )
 
     private val pairings = HashMap<String, PairingSession>()
-    private val devices = HashMap<String, DeviceBucket>()
+    private val devices = LinkedHashMap<String, DeviceBucket>()
 
     public sealed interface PostResult {
         public data class Accepted(val device: RegisteredDevice, val envelope: QueuedEnvelope) : PostResult
         public data object UnknownDevice : PostResult
+        public data object Unauthorized : PostResult
         public data object RateLimited : PostResult
         public data object Stale : PostResult
         public data object Duplicate : PostResult
@@ -224,9 +235,16 @@ public class RelayRegistry(
         public data object Unauthorized : DeleteResult
     }
 
-    public fun createPairing(req: PairingCreateIn): PairingCreateOut = synchronized(lock) {
+    public sealed interface PushTokenResult {
+        public data object Updated : PushTokenResult
+        public data object NotFound : PushTokenResult
+        public data object Unauthorized : PushTokenResult
+    }
+
+    public fun createPairing(req: PairingCreateIn): PairingCreateOut? = synchronized(lock) {
         val now = clockMs()
         pruneLocked(now)
+        if (pairings.size >= MAX_PAIRINGS) return null
         var code = generatePairingCode()
         while (pairings.containsKey(code)) code = generatePairingCode()
         val tokenBytes = ByteArray(24).also(rng::nextBytes)
@@ -251,6 +269,12 @@ public class RelayRegistry(
         val session = pairings[normalized] ?: return null
         if (session.completed || session.expiresAtMs <= now) return null
 
+        // Enforce bounded device memory by evicting the oldest idle device when at capacity.
+        while (devices.size >= MAX_DEVICES) {
+            val oldestKey = devices.entries.minByOrNull { it.value.lastActivityMs }?.key ?: break
+            devices.remove(oldestKey)
+        }
+
         session.completed = true
         session.cliPublicKey = req.cliPublicKey
         val registered = RegisteredDevice(
@@ -260,7 +284,7 @@ public class RelayRegistry(
             pushPlatform = session.pushPlatform,
             pushToken = session.pushToken,
         )
-        devices[session.deviceToken] = DeviceBucket(registered)
+        devices[session.deviceToken] = DeviceBucket(registered, lastActivityMs = now)
         PairingCompleteOut(deviceToken = session.deviceToken, phonePublicKey = session.phonePublicKey)
     }
 
@@ -278,10 +302,28 @@ public class RelayRegistry(
         out
     }
 
-    public fun acceptEvent(req: RelayEventIn): PostResult = synchronized(lock) {
+    public fun updatePushToken(deviceToken: String, req: PushTokenUpdateIn, bearerSecret: String?): PushTokenResult =
+        synchronized(lock) {
+            val now = clockMs()
+            pruneLocked(now)
+            val bucket = devices[deviceToken] ?: return PushTokenResult.NotFound
+            if (!matchesHash(bearerSecret, bucket.device.deviceAuthHash)) return PushTokenResult.Unauthorized
+            bucket.device = bucket.device.copy(pushPlatform = req.pushPlatform, pushToken = req.pushToken)
+            bucket.lastActivityMs = now
+            PushTokenResult.Updated
+        }
+
+    public fun acceptEvent(req: RelayEventIn, bearerSecret: String?): PostResult = synchronized(lock) {
         val now = clockMs()
         pruneLocked(now)
         val bucket = devices[req.deviceToken] ?: return PostResult.UnknownDevice
+
+        // Enforce Bearer <cliSecret> on POST /v1/events (Phase 10 security, P1 #6).
+        val expectedCliHash = bucket.device.cliAuthHash
+        if (expectedCliHash != null && !matchesHash(bearerSecret, expectedCliHash)) {
+            return PostResult.Unauthorized
+        }
+        bucket.lastActivityMs = now
 
         // Per-device sliding 60s rate limit
         while (bucket.recentTimestampsMs.isNotEmpty() && now - bucket.recentTimestampsMs.first() >= 60_000L) {
@@ -325,6 +367,7 @@ public class RelayRegistry(
             pruneLocked(now)
             val bucket = devices[deviceToken] ?: return null
             if (!matchesHash(bearerSecret, bucket.device.deviceAuthHash)) return emptyList()
+            bucket.lastActivityMs = now
             bucket.envelopes.filter { it.seq > afterSeq && now - it.sentAtEpochMs <= EVENT_TTL_MS }
         }
 
@@ -335,8 +378,10 @@ public class RelayRegistry(
 
     public fun deleteDevice(deviceToken: String, bearerSecret: String?): DeleteResult = synchronized(lock) {
         val bucket = devices[deviceToken] ?: return DeleteResult.NotFound
-        val ok = matchesHash(bearerSecret, bucket.device.deviceAuthHash) ||
-            (bucket.device.cliAuthHash != null && matchesHash(bearerSecret, bucket.device.cliAuthHash))
+        val device = bucket.device
+        val cliHash = device.cliAuthHash
+        val ok = matchesHash(bearerSecret, device.deviceAuthHash) ||
+            (cliHash != null && matchesHash(bearerSecret, cliHash))
         if (!ok) return DeleteResult.Unauthorized
         devices.remove(deviceToken)
         DeleteResult.Deleted
@@ -344,6 +389,7 @@ public class RelayRegistry(
 
     private fun pruneLocked(now: Long) {
         pairings.entries.removeIf { (_, s) -> s.expiresAtMs <= now }
+        devices.entries.removeIf { (_, b) -> now - b.lastActivityMs > DEVICE_IDLE_TTL_MS }
         devices.values.forEach { b ->
             while (b.envelopes.isNotEmpty() && now - b.envelopes.first().sentAtEpochMs > EVENT_TTL_MS) {
                 b.envelopes.removeFirst()
@@ -377,8 +423,12 @@ public class RelayRegistry(
         public const val PAIRING_TTL_MS: Long = 10 * 60_000L
         public const val EVENT_TTL_MS: Long = 2 * 60_000L
         private const val SEEN_ID_TTL_MS: Long = 5 * 60_000L
+        private const val DEVICE_IDLE_TTL_MS: Long = 30L * 24 * 60 * 60_000L
         private const val MAX_QUEUED_PER_DEVICE = 32
         private const val MAX_SEEN_IDS = 256
+        public const val MAX_PAIRINGS: Int = 4_096
+        public const val MAX_DEVICES: Int = 10_000
+        public const val MAX_BODY_BYTES: Int = 16 * 1024
     }
 }
 
@@ -386,10 +436,14 @@ public fun Application.relayModule(
     registry: RelayRegistry = RelayRegistry(),
     push: PushForwarder = EnvPushForwarder(),
 ) {
+    val jsonCodec = Json { ignoreUnknownKeys = true; explicitNulls = false }
     install(ContentNegotiation) {
-        json(Json { ignoreUnknownKeys = true; explicitNulls = false })
+        json(jsonCodec)
     }
     install(StatusPages) {
+        exception<PayloadTooLargeException> { call, _ ->
+            call.respond(HttpStatusCode.PayloadTooLarge, mapOf("error" to "payload_too_large"))
+        }
         exception<Throwable> { call, _ ->
             call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_request"))
         }
@@ -401,17 +455,22 @@ public fun Application.relayModule(
         }
 
         post("/v1/pairings") {
-            val req = call.receive<PairingCreateIn>()
+            val req = call.receiveBounded<PairingCreateIn>(jsonCodec)
             if (req.phonePublicKey.isBlank() || req.deviceAuthHash.isBlank()) {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to "missing_fields"))
                 return@post
             }
-            call.respond(HttpStatusCode.Created, registry.createPairing(req))
+            val created = registry.createPairing(req)
+            if (created == null) {
+                call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "capacity_reached"))
+            } else {
+                call.respond(HttpStatusCode.Created, created)
+            }
         }
 
         post("/v1/pairings/{code}/complete") {
             val code = call.parameters["code"].orEmpty()
-            val req = call.receive<PairingCompleteIn>()
+            val req = call.receiveBounded<PairingCompleteIn>(jsonCodec)
             if (req.cliPublicKey.isBlank()) {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to "missing_cli_key"))
                 return@post
@@ -436,18 +495,20 @@ public fun Application.relayModule(
         }
 
         post("/v1/events") {
-            val req = call.receive<RelayEventIn>()
+            val req = call.receiveBounded<RelayEventIn>(jsonCodec)
             if (req.deviceToken.isBlank() || req.id.isBlank() || req.nonce.isBlank() || req.ciphertext.isBlank()) {
                 call.respond(HttpStatusCode.BadRequest, RelayEventAck(false, "missing_fields"))
                 return@post
             }
-            when (val res = registry.acceptEvent(req)) {
+            when (val res = registry.acceptEvent(req, call.bearerToken())) {
                 is RelayRegistry.PostResult.Accepted -> {
                     push.forward(res.device, res.envelope)
                     call.respond(HttpStatusCode.Accepted, RelayEventAck(true))
                 }
                 RelayRegistry.PostResult.UnknownDevice ->
                     call.respond(HttpStatusCode.NotFound, RelayEventAck(false, "unknown_device"))
+                RelayRegistry.PostResult.Unauthorized ->
+                    call.respond(HttpStatusCode.Unauthorized, RelayEventAck(false, "unauthorized"))
                 RelayRegistry.PostResult.RateLimited ->
                     call.respond(HttpStatusCode.TooManyRequests, RelayEventAck(false, "rate_limited"))
                 RelayRegistry.PostResult.Stale ->
@@ -471,6 +532,20 @@ public fun Application.relayModule(
             }
         }
 
+        put("/v1/devices/{deviceToken}/push-token") {
+            val token = call.parameters["deviceToken"].orEmpty()
+            val req = call.receiveBounded<PushTokenUpdateIn>(jsonCodec)
+            if (req.pushPlatform.isBlank() || req.pushToken.isBlank()) {
+                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "missing_fields"))
+                return@put
+            }
+            when (registry.updatePushToken(token, req, call.bearerToken())) {
+                RelayRegistry.PushTokenResult.Updated -> call.respond(HttpStatusCode.NoContent)
+                RelayRegistry.PushTokenResult.NotFound -> call.respond(HttpStatusCode.NotFound)
+                RelayRegistry.PushTokenResult.Unauthorized -> call.respond(HttpStatusCode.Unauthorized)
+            }
+        }
+
         delete("/v1/devices/{deviceToken}") {
             val token = call.parameters["deviceToken"].orEmpty()
             when (registry.deleteDevice(token, call.bearerToken())) {
@@ -480,6 +555,16 @@ public fun Application.relayModule(
             }
         }
     }
+}
+
+private class PayloadTooLargeException : RuntimeException()
+
+private suspend inline fun <reified T> io.ktor.server.application.ApplicationCall.receiveBounded(json: Json): T {
+    val len = request.contentLength()
+    if (len != null && len > RelayRegistry.MAX_BODY_BYTES) throw PayloadTooLargeException()
+    val text = receiveText()
+    if (text.toByteArray(Charsets.UTF_8).size > RelayRegistry.MAX_BODY_BYTES) throw PayloadTooLargeException()
+    return json.decodeFromString(text)
 }
 
 private fun io.ktor.server.application.ApplicationCall.bearerToken(): String? =

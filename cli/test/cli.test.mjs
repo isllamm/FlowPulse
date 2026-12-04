@@ -37,6 +37,7 @@ test("E2E pairing, ChaCha20-Poly1305 encryption, wait wrapper, git hook <50ms, a
       return;
     }
     if (req.method === "POST" && req.url === "/v1/events") {
+      assert.ok(req.headers.authorization?.startsWith("Bearer "), "POST /v1/events must include Bearer cliSecret");
       receivedEvents.push(body);
       res.writeHead(202, { "content-type": "application/json" });
       res.end(JSON.stringify({ accepted: true }));
@@ -57,8 +58,13 @@ test("E2E pairing, ChaCha20-Poly1305 encryption, wait wrapper, git hook <50ms, a
   const relayUrl = `http://127.0.0.1:${port}`;
 
   try {
-    // 1. Pair
-    const cfg = await pairWithRelay("7Q4K-29MX", relayUrl, env);
+    // 0. QR pub pin mismatch aborts pairing before deriving a key
+    const badUri = `flowpulse://pair?relay=${encodeURIComponent(relayUrl)}&code=7Q4K-29MX&pub=wrong_pinned_pub`;
+    await assert.rejects(() => pairWithRelay(badUri, undefined, env), /does not match QR pin/);
+
+    // 1. Pair with valid QR pub pin
+    const validUri = `flowpulse://pair?relay=${encodeURIComponent(relayUrl)}&code=7Q4K-29MX&pub=${encodeURIComponent(phone.publicKeyB64)}`;
+    const cfg = await pairWithRelay(validUri, undefined, env);
     assert.equal(cfg.deviceToken, "fp_tok_test99");
     assert.ok(capturedCliPub);
     assert.ok(capturedCliAuthHash);
@@ -103,6 +109,35 @@ test("E2E pairing, ChaCha20-Poly1305 encryption, wait wrapper, git hook <50ms, a
 
     uninstallGitHooks({ global: false, cwd: repoDir, env });
     assert.equal(fs.existsSync(installed[0]), false);
+
+    // 4b. Global git hooks chain to repo-local hook and uninstall cleans up core.hooksPath
+    const isolatedHome = path.join(tmpDir, "home");
+    const globalGitCfg = path.join(tmpDir, "gitconfig");
+    fs.mkdirSync(isolatedHome, { recursive: true });
+    fs.writeFileSync(globalGitCfg, "");
+    const globalEnv = {
+      ...env,
+      HOME: isolatedHome,
+      XDG_CONFIG_HOME: path.join(isolatedHome, ".config"),
+      GIT_CONFIG_GLOBAL: globalGitCfg,
+    };
+    const localMarker = path.join(tmpDir, "local-hook-ran.txt");
+    const localHookPath = path.join(repoDir, ".git", "hooks", "post-commit");
+    fs.writeFileSync(localHookPath, `#!/bin/sh\necho ok > "${localMarker}"\n`, { mode: 0o755 });
+    fs.chmodSync(localHookPath, 0o755);
+
+    const { dir: globalDir, installed: globalInstalled } = installGitHooks({
+      global: true,
+      cliEntryPath: CLI_BIN,
+      cwd: repoDir,
+      env: globalEnv,
+    });
+    execFileSync("/bin/sh", [globalInstalled[0]], { cwd: repoDir, env: globalEnv });
+    assert.equal(fs.readFileSync(localMarker, "utf8").trim(), "ok", "Global hook must chain to repo-local hook");
+
+    uninstallGitHooks({ global: true, cwd: repoDir, env: globalEnv });
+    assert.equal(fs.existsSync(globalDir), false, "Managed global hooks dir should be removed when empty");
+    assert.throws(() => execFileSync("git", ["config", "--global", "--get", "core.hooksPath"], { cwd: repoDir, env: globalEnv }));
 
     // 5. `flowpulse wait -- node -e "process.exit(7)"` forwards exit code
     const waitRun = spawnSync(process.execPath, [CLI_BIN, "wait", "--", process.execPath, "-e", "process.exit(7)"], {

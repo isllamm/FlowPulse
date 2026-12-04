@@ -8,6 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -63,8 +64,15 @@ class RelayServerTest {
         pollStatus.status shouldBe "paired"
         pollStatus.cliPublicKey shouldBe "cli_pub_abc"
 
-        // 4. Fresh event -> accepted and forwarded once
+        // 4. Unauthorized event post is rejected (401); valid Bearer cliSecret is accepted and forwarded once
         client.post("/v1/events") {
+            contentType(ContentType.Application.Json)
+            setBody(RelayEventIn(created.deviceToken, "ev-unauth", nowMs, "nonce0", "cipher0"))
+        }.status shouldBe HttpStatusCode.Unauthorized
+        forwarded.size shouldBe 0
+
+        client.post("/v1/events") {
+            header(HttpHeaders.Authorization, "Bearer $cliSecret")
             contentType(ContentType.Application.Json)
             setBody(RelayEventIn(created.deviceToken, "ev-1", nowMs, "nonce1", "cipher1"))
         }.apply {
@@ -73,8 +81,29 @@ class RelayServerTest {
         }
         forwarded.size shouldBe 1
 
+        // 4b. Oversized body (> 16 KB) is rejected with 413 Payload Too Large
+        client.post("/v1/events") {
+            header(HttpHeaders.Authorization, "Bearer $cliSecret")
+            contentType(ContentType.Application.Json)
+            setBody(RelayEventIn(created.deviceToken, "ev-huge", nowMs, "nonce1", "x".repeat(20_000)))
+        }.status shouldBe HttpStatusCode.PayloadTooLarge
+
+        // 4c. Push token refresh works with deviceSecret and rejects wrong secret
+        client.put("/v1/devices/${created.deviceToken}/push-token") {
+            header(HttpHeaders.Authorization, "Bearer wrong-secret")
+            contentType(ContentType.Application.Json)
+            setBody(PushTokenUpdateIn("ios", "apns_tok_2"))
+        }.status shouldBe HttpStatusCode.Unauthorized
+
+        client.put("/v1/devices/${created.deviceToken}/push-token") {
+            header(HttpHeaders.Authorization, "Bearer $phoneSecret")
+            contentType(ContentType.Application.Json)
+            setBody(PushTokenUpdateIn("ios", "apns_tok_2"))
+        }.status shouldBe HttpStatusCode.NoContent
+
         // 5. Duplicate / replayed event -> produces NO second forward (Plan §10)
         client.post("/v1/events") {
+            header(HttpHeaders.Authorization, "Bearer $cliSecret")
             contentType(ContentType.Application.Json)
             setBody(RelayEventIn(created.deviceToken, "ev-1", nowMs, "nonce1", "cipher1"))
         }.apply {
@@ -85,6 +114,7 @@ class RelayServerTest {
 
         // 6. Stale event (> 2 min old) -> dropped (Plan §8)
         client.post("/v1/events") {
+            header(HttpHeaders.Authorization, "Bearer $cliSecret")
             contentType(ContentType.Application.Json)
             setBody(RelayEventIn(created.deviceToken, "ev-stale", nowMs - 180_000L, "nonce2", "cipher2"))
         }.apply {
@@ -95,6 +125,7 @@ class RelayServerTest {
 
         // 7. Rate limit (> 3 requests in 60s) -> 429 Too Many Requests
         client.post("/v1/events") {
+            header(HttpHeaders.Authorization, "Bearer $cliSecret")
             contentType(ContentType.Application.Json)
             setBody(RelayEventIn(created.deviceToken, "ev-rate", nowMs, "nonce3", "cipher3"))
         }.status shouldBe HttpStatusCode.TooManyRequests

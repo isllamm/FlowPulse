@@ -39,22 +39,30 @@ export function deleteConfig(env = process.env) {
   if (fs.existsSync(file)) fs.unlinkSync(file);
 }
 
-/** Accepts either an 8-char code (`7Q4K-29MX`) or a `flowpulse://pair?relay=...&code=...` URI. */
+/** Accepts either an 8-char code (`7Q4K-29MX`) or a `flowpulse://pair?relay=...&code=...&pub=...` URI. */
 export function parsePairTarget(input, explicitRelay) {
   if (input.startsWith("flowpulse://")) {
     const u = new URL(input);
     const code = u.searchParams.get("code") || "";
     const relay = explicitRelay || u.searchParams.get("relay") || DEFAULT_RELAY_URL;
-    return { code: code.trim(), relayUrl: relay.replace(/\/+$/, "") };
+    const expectedPhonePub = (u.searchParams.get("pub") || "").trim() || null;
+    return { code: code.trim(), relayUrl: relay.replace(/\/+$/, ""), expectedPhonePub };
   }
   return {
     code: input.trim(),
     relayUrl: (explicitRelay || DEFAULT_RELAY_URL).replace(/\/+$/, ""),
+    expectedPhonePub: null,
   };
 }
 
+function keysEqualConstantTime(a, b) {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
 export async function pairWithRelay(codeOrUri, explicitRelay, env = process.env) {
-  const { code, relayUrl } = parsePairTarget(codeOrUri, explicitRelay);
+  const { code, relayUrl, expectedPhonePub } = parsePairTarget(codeOrUri, explicitRelay);
   if (!code) throw new Error("Missing pairing code");
 
   const { privateKey, publicKeyB64 } = generateX25519KeyPair();
@@ -71,6 +79,9 @@ export async function pairWithRelay(codeOrUri, explicitRelay, env = process.env)
     throw new Error(`Pairing failed (${res.status}): invalid or expired code`);
   }
   const { deviceToken, phonePublicKey } = await res.json();
+  if (expectedPhonePub && !keysEqualConstantTime(phonePublicKey || "", expectedPhonePub)) {
+    throw new Error("Pairing aborted: relay phone public key does not match QR pin");
+  }
   const symKey = deriveSymmetricKey(privateKey, phonePublicKey, phonePublicKey, publicKeyB64);
 
   const cfg = {
@@ -86,7 +97,7 @@ export async function pairWithRelay(codeOrUri, explicitRelay, env = process.env)
 }
 
 /**
- * Encrypts `{id, type, atEpochMs}` and posts it to the relay.
+ * Encrypts `{id, type, atEpochMs}` and posts it to the relay with `Bearer <cliSecret>`.
  * Offline-safe: never throws when `quiet` is true (plan §8: CLI never blocks git commits).
  */
 export async function sendEncryptedEvent(type, { quiet = false, env = process.env } = {}) {
@@ -103,9 +114,14 @@ export async function sendEncryptedEvent(type, { quiet = false, env = process.en
     const inner = JSON.stringify({ id, type, atEpochMs });
     const { nonce, ciphertext } = sealPayload(symKey, inner, cfg.deviceToken);
 
+    const headers = { "content-type": "application/json" };
+    if (cfg.cliSecret) {
+      headers.authorization = `Bearer ${cfg.cliSecret}`;
+    }
+
     const res = await fetch(`${cfg.relayUrl}/v1/events`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers,
       body: JSON.stringify({
         deviceToken: cfg.deviceToken,
         id,
