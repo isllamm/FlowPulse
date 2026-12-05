@@ -32,5 +32,11 @@
 	<string>FlowPulse saves the water you log to Apple Health.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>FlowPulse checks its own water entries in Apple Health when you undo a log.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>FlowPulse finds your laptop on the same Wi-Fi so you can pair in one tap.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_flowpulse._tcp</string>
+	</array>
 </dict>
 </plist>

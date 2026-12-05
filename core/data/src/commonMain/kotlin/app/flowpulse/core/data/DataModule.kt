@@ -81,6 +81,6 @@ public val dataModule: Module = module {
     single { InAppSignalSource() } bind FlowSignalSource::class
     single<SignalSink> { get<InAppSignalSource>() }
 
-    single { GitRelayConnector(get(), get(), get(), get(IO)) } bind FlowSignalSource::class
+    single { GitRelayConnector(get(), get(), get(), get(IO), lanDiscovery = getOrNull()) } bind FlowSignalSource::class
     single<ConnectorGateway> { get<GitRelayConnector>() }
 }

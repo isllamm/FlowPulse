@@ -1,8 +1,11 @@
 package app.flowpulse.shared
 
 import app.flowpulse.core.domain.port.FlowSignalSource
+import app.flowpulse.core.domain.port.LanDiscoveryPort
 import app.flowpulse.core.domain.usecase.IngestRelayPushUseCase
 import app.flowpulse.core.domain.usecase.LogWaterFromGlanceUseCase
+import app.flowpulse.core.domain.usecase.ObserveLanPeersUseCase
+import app.flowpulse.core.domain.usecase.PairLanPeerUseCase
 import app.flowpulse.core.domain.usecase.SyncGlanceSurfacesUseCase
 import app.flowpulse.core.domain.usecase.TogglePauseFromGlanceUseCase
 import app.flowpulse.core.domain.usecase.TrackWorkSessionUseCase
@@ -50,6 +53,9 @@ class KoinGraphTest {
             koin.get<TogglePauseFromGlanceUseCase>()
             koin.get<TrackWorkSessionUseCase>()
             koin.get<IngestRelayPushUseCase>()
+            koin.get<LanDiscoveryPort>()
+            koin.get<ObserveLanPeersUseCase>()
+            koin.get<PairLanPeerUseCase>()
         } finally {
             koin.get<CoroutineScope>(AppScope).cancel()
             app.close()

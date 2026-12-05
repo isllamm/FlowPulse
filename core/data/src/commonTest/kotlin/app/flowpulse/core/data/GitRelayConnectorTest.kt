@@ -3,7 +3,10 @@ package app.flowpulse.core.data
 import app.cash.turbine.test
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.ConnectorStatus
+import app.flowpulse.core.domain.model.DiscoveredLanPeer
+import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.WorkstationSignal
+import app.flowpulse.core.testing.FakeLanDiscovery
 import app.flowpulse.core.testing.FakeTimeSource
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -174,5 +177,90 @@ class GitRelayConnectorTest {
         connector.updatePushToken("ios", "apns_deadbeef").isSuccess shouldBe true
         updatedPushToken shouldBe UpdatePushTokenRequest("ios", "apns_deadbeef")
         connector.unpair()
+    }
+
+    @Test fun `pairs 1-tap over LAN with TLS pin, emits on SignalTier Lan, tracks DHCP IP change, and unpins on unpair`() = runTest {
+        val time = FakeTimeSource()
+        val vault = object : SecretVault {
+            val map = mutableMapOf<String, String>()
+            override fun put(key: String, value: String) { map[key] = value }
+            override fun get(key: String): String? = map[key]
+            override fun remove(key: String) { map.remove(key) }
+        }
+        val cliKp = RelayCrypto.generateKeyPair()
+        val cliPubB64 = RelayCrypto.toBase64Url(cliKp.publicKey)
+        val initialPeer = DiscoveredLanPeer(
+            id = "peer-abc",
+            hostName = "Islam-MacBook",
+            hostAddress = "192.168.1.25",
+            port = 8741,
+            certSha256 = "pin-sha256-xyz",
+            publicKey = cliPubB64,
+        )
+        val discovery = FakeLanDiscovery(listOf(initialPeer))
+        var capturedPhonePub: ByteArray? = null
+        var sentEventBox: RelayCrypto.SealedBox? = null
+        val deviceToken = "fp_lan_998877"
+        var eventServed = false
+
+        val engine = MockEngine { request ->
+            val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            when {
+                request.url.encodedPath == "/v1/lan/pair" -> {
+                    val req = json.decodeFromString<CreatePairingRequest>(request.body.toByteArray().decodeToString())
+                    capturedPhonePub = RelayCrypto.fromBase64Url(req.phonePublicKey)
+                    val phonePub = requireNotNull(capturedPhonePub)
+                    val symKey = RelayCrypto.deriveSymmetricKey(cliKp.privateKey, phonePub, phonePub, cliKp.publicKey)
+                    val payload = """{"id":"lan-ev-1","type":"build","atEpochMs":${time.now.toEpochMilliseconds()}}"""
+                    sentEventBox = RelayCrypto.seal(symKey, payload.encodeToByteArray(), deviceToken.encodeToByteArray())
+                    respond(
+                        content = """{"deviceToken":"$deviceToken","cliPublicKey":"$cliPubB64","peerId":"peer-abc","hostName":"Islam-MacBook"}""",
+                        status = HttpStatusCode.Created,
+                        headers = jsonHeaders,
+                    )
+                }
+                request.url.encodedPath == "/v1/events" -> {
+                    request.url.parameters["waitMs"] shouldBe "25000"
+                    val box = if (!eventServed) { eventServed = true; sentEventBox } else null
+                    val body = if (box != null) {
+                        """{"events":[{"seq":1,"id":"lan-ev-1","sentAtEpochMs":${time.now.toEpochMilliseconds()},"nonce":"${box.nonceB64}","ciphertext":"${box.ciphertextB64}"}]}"""
+                    } else {
+                        """{"events":[]}"""
+                    }
+                    respond(content = body, status = HttpStatusCode.OK, headers = jsonHeaders)
+                }
+                else -> respond(content = "", status = HttpStatusCode.NoContent)
+            }
+        }
+
+        val connector = GitRelayConnector(
+            engine = engine,
+            vault = vault,
+            time = time,
+            io = Dispatchers.Default,
+            lanWaitMs = 25_000L,
+            lanPollPause = 20.milliseconds,
+            lanDiscovery = discovery,
+        )
+
+        connector.signals().test {
+            connector.pairLanPeer(initialPeer).isSuccess shouldBe true
+            connector.tier shouldBe SignalTier.Lan
+            LanTlsPins.expectedPin("192.168.1.25", 8741) shouldBe "pin-sha256-xyz"
+
+            awaitItem() shouldBe WorkstationSignal.BoundaryOpened(Boundary.BuildWait, time.now)
+
+            // Simulate DHCP IP change on the same laptop peer -> connector updates pin and URL automatically
+            discovery.peers.value = listOf(initialPeer.copy(hostAddress = "192.168.1.88"))
+            kotlinx.coroutines.delay(50.milliseconds)
+            LanTlsPins.expectedPin("192.168.1.25", 8741) shouldBe null
+            LanTlsPins.expectedPin("192.168.1.88", 8741) shouldBe "pin-sha256-xyz"
+            vault.get("relay.url") shouldBe "https://192.168.1.88:8741"
+
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        connector.unpair().isSuccess shouldBe true
+        LanTlsPins.expectedPin("192.168.1.88", 8741) shouldBe null
     }
 }

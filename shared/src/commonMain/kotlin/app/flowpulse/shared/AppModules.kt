@@ -19,6 +19,7 @@ import app.flowpulse.core.domain.usecase.ObserveConnectorStatusUseCase
 import app.flowpulse.core.domain.usecase.ObserveFlowStateUseCase
 import app.flowpulse.core.domain.usecase.ObserveGlanceSnapshotUseCase
 import app.flowpulse.core.domain.usecase.ObserveHydrationPrefsUseCase
+import app.flowpulse.core.domain.usecase.ObserveLanPeersUseCase
 import app.flowpulse.core.domain.usecase.ObserveNudgeFeedbackCountsUseCase
 import app.flowpulse.core.domain.usecase.ObserveStrainUseCase
 import app.flowpulse.core.domain.usecase.ObserveTodayHydrationUseCase
@@ -26,6 +27,7 @@ import app.flowpulse.core.domain.usecase.ObserveTodaySummaryUseCase
 import app.flowpulse.core.domain.usecase.ObserveVesselPresetsUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyFocusUseCase
 import app.flowpulse.core.domain.usecase.ObserveWeeklyWaterUseCase
+import app.flowpulse.core.domain.usecase.PairLanPeerUseCase
 import app.flowpulse.core.domain.usecase.PauseNudgesUseCase
 import app.flowpulse.core.domain.usecase.PlanNudgesUseCase
 import app.flowpulse.core.domain.usecase.RecordNudgeEventUseCase
@@ -114,7 +116,9 @@ public val useCaseModule: Module = module {
     factoryOf(::SetBreakNudgesUseCase)
     factoryOf(::SetLockScreenGlanceUseCase)
     factoryOf(::ObserveConnectorStatusUseCase)
+    factoryOf(::ObserveLanPeersUseCase)
     factoryOf(::StartPairingUseCase)
+    factoryOf(::PairLanPeerUseCase)
     factoryOf(::UnpairConnectorUseCase)
     factoryOf(::IngestRelayPushUseCase)
     factoryOf(::UpdateRelayPushTokenUseCase)

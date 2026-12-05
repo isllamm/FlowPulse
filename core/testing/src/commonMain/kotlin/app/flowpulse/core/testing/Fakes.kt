@@ -212,15 +212,27 @@ class FakeNotificationPermissions(
     }
 }
 
+class FakeLanDiscovery(
+    initial: List<app.flowpulse.core.domain.model.DiscoveredLanPeer> = emptyList(),
+) : app.flowpulse.core.domain.port.LanDiscoveryPort {
+    val peers = MutableStateFlow(initial)
+    override fun observePeers(): Flow<List<app.flowpulse.core.domain.model.DiscoveredLanPeer>> = peers
+}
+
 class FakeConnectorGateway(
     initial: app.flowpulse.core.domain.model.ConnectorStatus = app.flowpulse.core.domain.model.ConnectorStatus.Disconnected,
 ) : app.flowpulse.core.domain.port.ConnectorGateway {
     val state = MutableStateFlow(initial)
     var lastStartedRelay: String? = null
+    var lastPairedLanPeer: app.flowpulse.core.domain.model.DiscoveredLanPeer? = null
     var unpairCalls: Int = 0
     override fun observeStatus(): Flow<app.flowpulse.core.domain.model.ConnectorStatus> = state
     override suspend fun startPairing(relayUrl: String): Result<Unit> {
         lastStartedRelay = relayUrl
+        return Result.success(Unit)
+    }
+    override suspend fun pairLanPeer(peer: app.flowpulse.core.domain.model.DiscoveredLanPeer): Result<Unit> {
+        lastPairedLanPeer = peer
         return Result.success(Unit)
     }
     override suspend fun unpair(): Result<Unit> {

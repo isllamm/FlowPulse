@@ -3,12 +3,16 @@ package app.flowpulse.feature.connector
 import app.cash.turbine.test
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.ConnectorStatus
+import app.flowpulse.core.domain.model.DiscoveredLanPeer
 import app.flowpulse.core.domain.model.WorkstationSignal
 import app.flowpulse.core.domain.usecase.ObserveConnectorStatusUseCase
+import app.flowpulse.core.domain.usecase.ObserveLanPeersUseCase
+import app.flowpulse.core.domain.usecase.PairLanPeerUseCase
 import app.flowpulse.core.domain.usecase.SendSignalUseCase
 import app.flowpulse.core.domain.usecase.StartPairingUseCase
 import app.flowpulse.core.domain.usecase.UnpairConnectorUseCase
 import app.flowpulse.core.testing.FakeConnectorGateway
+import app.flowpulse.core.testing.FakeLanDiscovery
 import app.flowpulse.core.testing.FakeSignalSource
 import app.flowpulse.core.testing.FakeTimeSource
 import io.kotest.matchers.shouldBe
@@ -26,6 +30,7 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectorStoreTest {
     private val gateway = FakeConnectorGateway()
+    private val discovery = FakeLanDiscovery()
     private val signals = FakeSignalSource()
     private val time = FakeTimeSource()
     private lateinit var store: ConnectorStore
@@ -38,6 +43,8 @@ class ConnectorStoreTest {
             unpair = UnpairConnectorUseCase(gateway),
             send = SendSignalUseCase(signals),
             time = time,
+            observeLanPeers = ObserveLanPeersUseCase(discovery),
+            pairLanPeer = PairLanPeerUseCase(gateway),
         )
     }
 
@@ -93,5 +100,28 @@ class ConnectorStoreTest {
 
         val tooLong = "flowpulse://pair?relay=https://very-long-domain.example.com/" + "x".repeat(260)
         QrEncoder.encodeOrNull(tooLong) shouldBe null
+    }
+
+    @Test fun `observes same Wi-Fi LAN peers and triggers 1-tap pairing`() = runTest {
+        val peer = DiscoveredLanPeer(
+            id = "peer-1",
+            hostName = "Islam-MacBook",
+            hostAddress = "192.168.1.40",
+            port = 8741,
+            certSha256 = "cert-pin",
+            publicKey = "cli-pub",
+        )
+        store.state.test {
+            awaitItem().lanPeers shouldBe emptyList()
+            discovery.peers.value = listOf(peer)
+            awaitItem().lanPeers shouldBe listOf(peer)
+
+            store.onIntent(ConnectorIntent.PairLan(peer))
+            gateway.lastPairedLanPeer shouldBe peer
+
+            store.onIntent(ConnectorIntent.ToggleCloudRelay)
+            awaitItem().showCloudRelay shouldBe true
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

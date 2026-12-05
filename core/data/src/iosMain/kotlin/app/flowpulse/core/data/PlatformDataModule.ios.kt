@@ -9,21 +9,25 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import org.koin.core.module.Module
 import org.koin.dsl.module
-import platform.CoreFoundation.CFTypeRefVar
-import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
-import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
-import platform.CoreFoundation.kCFBooleanTrue
-import platform.CoreFoundation.CFStringRef
-import platform.CoreFoundation.CFRelease
-import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFArrayGetCount
+import platform.CoreFoundation.CFArrayGetValueAtIndex
 import platform.CoreFoundation.CFDictionaryAddValue
 import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
@@ -31,14 +35,24 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLAuthenticationMethodServerTrust
+import platform.Foundation.NSURLCredential
+import platform.Foundation.NSURLSessionAuthChallengeCancelAuthenticationChallenge
+import platform.Foundation.NSURLSessionAuthChallengePerformDefaultHandling
+import platform.Foundation.NSURLSessionAuthChallengeUseCredential
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
+import platform.Foundation.credentialForTrust
 import platform.Foundation.dataUsingEncoding
+import platform.Foundation.serverTrust
+import platform.Security.SecCertificateCopyData
+import platform.Security.SecCertificateRef
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
 import platform.Security.SecRandomCopyBytes
+import platform.Security.SecTrustCopyCertificateChain
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -51,12 +65,58 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecRandomDefault
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
+import platform.posix.memcpy
 
+@OptIn(ExperimentalForeignApi::class)
 public actual fun platformDataModule(): Module = module {
     single<SqlDriver> { NativeSqliteDriver(FlowPulseDatabase.Schema, DB_NAME) }
     single { createDataStore(documentsPath() + "/" + PREFS_NAME) }
     single<SecretVault> { IosKeychainVault() }
-    single<HttpClientEngine> { Darwin.create() }
+    single<HttpClientEngine> {
+        Darwin.create {
+            configureRequest { setTimeoutInterval(35.0) }
+            handleChallenge { _, _, challenge, completionHandler ->
+                val space = challenge.protectionSpace
+                if (space.authenticationMethod != NSURLAuthenticationMethodServerTrust) {
+                    completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                    return@handleChallenge
+                }
+                val expectedPin = LanTlsPins.expectedPin(space.host, space.port.toInt())
+                val trust = space.serverTrust
+                if (expectedPin == null || trust == null) {
+                    completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                    return@handleChallenge
+                }
+                val leafFp = leafCertSha256(trust)
+                if (leafFp == expectedPin) {
+                    completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
+                } else {
+                    completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun leafCertSha256(trust: platform.Security.SecTrustRef): String? {
+    val chain = SecTrustCopyCertificateChain(trust) ?: return null
+    try {
+        if (CFArrayGetCount(chain) <= 0L) return null
+        val certRef: SecCertificateRef = CFArrayGetValueAtIndex(chain, 0L)?.reinterpret() ?: return null
+        val derCf = SecCertificateCopyData(certRef) ?: return null
+        val nsData = CFBridgingRelease(derCf) as? NSData ?: return null
+        val len = nsData.length.toInt()
+        if (len <= 0) return null
+        val bytes = ByteArray(len)
+        val ptr = nsData.bytes ?: return null
+        bytes.usePinned { pinned ->
+            memcpy(pinned.addressOf(0), ptr, len.convert())
+        }
+        return RelayCrypto.toBase64Url(RelayCrypto.sha256(bytes))
+    } finally {
+        CFRelease(chain)
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)

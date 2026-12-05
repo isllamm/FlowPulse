@@ -3,10 +3,12 @@ package app.flowpulse.core.data
 import app.flowpulse.core.domain.model.Boundary
 import app.flowpulse.core.domain.model.ConnectorError
 import app.flowpulse.core.domain.model.ConnectorStatus
+import app.flowpulse.core.domain.model.DiscoveredLanPeer
 import app.flowpulse.core.domain.model.SignalTier
 import app.flowpulse.core.domain.model.WorkstationSignal
 import app.flowpulse.core.domain.port.ConnectorGateway
 import app.flowpulse.core.domain.port.FlowSignalSource
+import app.flowpulse.core.domain.port.LanDiscoveryPort
 import app.flowpulse.core.domain.port.TimeSource
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -40,6 +42,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -64,6 +67,14 @@ internal data class PollPairingResponse(
     val status: String,
     val cliPublicKey: String? = null,
     val expiresAtEpochMs: Long,
+)
+
+@Serializable
+internal data class LanPairResponse(
+    val deviceToken: String,
+    val cliPublicKey: String,
+    val peerId: String,
+    val hostName: String,
 )
 
 @Serializable
@@ -94,8 +105,9 @@ internal data class DecryptedRelayEvent(
 )
 
 /**
- * Tier 2 connector (plan §8): pairs with `flowpulse-cli` via X25519 key agreement and
- * decrypts incoming E2E ChaCha20-Poly1305 events into [WorkstationSignal]s.
+ * Tier 2 connector (plan §8): supports both 1-tap same-Wi-Fi pairing (`SignalTier.Lan` with
+ * pinned TLS + `< 50 ms` HTTP long-polling) and Cloud Relay pairing (`SignalTier.GitRelay`),
+ * decrypting incoming E2E ChaCha20-Poly1305 events into [WorkstationSignal]s.
  */
 internal class GitRelayConnector(
     engine: HttpClientEngine,
@@ -104,9 +116,13 @@ internal class GitRelayConnector(
     io: CoroutineDispatcher,
     private val pairPollInterval: Duration = 2.seconds,
     private val eventPollInterval: Duration = 3.seconds,
+    private val lanWaitMs: Long = 25_000L,
+    private val lanPollPause: Duration = 150.milliseconds,
+    private val lanDiscovery: LanDiscoveryPort? = null,
 ) : ConnectorGateway, FlowSignalSource {
 
-    override val tier: SignalTier = SignalTier.GitRelay
+    override val tier: SignalTier
+        get() = if ((_status.value as? ConnectorStatus.Paired)?.isLan == true) SignalTier.Lan else SignalTier.GitRelay
 
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private val client = HttpClient(engine) {
@@ -121,10 +137,15 @@ internal class GitRelayConnector(
 
     private var pairingJob: Job? = null
     private var pollEventsJob: Job? = null
+    private var lanPeerMonitorJob: Job? = null
     private var lastSeq: Long = 0L
 
     init {
-        if (_status.value is ConnectorStatus.Paired) startEventPolling()
+        val initial = _status.value
+        if (initial is ConnectorStatus.Paired) {
+            startEventPolling()
+            if (initial.isLan) startLanPeerTracking()
+        }
     }
 
     override fun signals(): Flow<WorkstationSignal> = _signals
@@ -134,6 +155,7 @@ internal class GitRelayConnector(
         val baseUrl = normalizeUrl(relayUrl)
         pairingJob?.cancel()
         pollEventsJob?.cancel()
+        lanPeerMonitorJob?.cancel()
 
         return runCatching {
             val kp = RelayCrypto.generateKeyPair()
@@ -188,6 +210,85 @@ internal class GitRelayConnector(
         }
     }
 
+    override suspend fun pairLanPeer(peer: DiscoveredLanPeer): Result<Unit> {
+        val baseUrl = peer.baseUrl
+        pairingJob?.cancel()
+        pollEventsJob?.cancel()
+        lanPeerMonitorJob?.cancel()
+        LanTlsPins.pin(peer.hostAddress, peer.port, peer.certSha256)
+
+        return runCatching {
+            val kp = RelayCrypto.generateKeyPair()
+            val deviceSecret = RelayCrypto.toBase64Url(secureRandomBytes(32))
+            val authHash = RelayCrypto.toBase64Url(RelayCrypto.sha256(deviceSecret.encodeToByteArray()))
+            val phonePubB64 = RelayCrypto.toBase64Url(kp.publicKey)
+
+            val resp = client.post("$baseUrl/v1/lan/pair") {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreatePairingRequest(
+                        phonePublicKey = phonePubB64,
+                        deviceAuthHash = authHash,
+                    ),
+                )
+            }
+            if (resp.status != HttpStatusCode.Created && resp.status != HttpStatusCode.OK) {
+                LanTlsPins.unpin(peer.hostAddress, peer.port)
+                _status.value = ConnectorStatus.Error(ConnectorError.RelayRejected, baseUrl)
+                error("LAN peer rejected pairing: ${resp.status}")
+            }
+            val created: LanPairResponse = resp.body()
+            if (created.cliPublicKey != peer.publicKey) {
+                LanTlsPins.unpin(peer.hostAddress, peer.port)
+                _status.value = ConnectorStatus.Error(ConnectorError.RelayRejected, baseUrl)
+                error("LAN peer public key mismatch")
+            }
+
+            val symKey = runCatching {
+                val cliPub = RelayCrypto.fromBase64Url(created.cliPublicKey)
+                RelayCrypto.deriveSymmetricKey(
+                    myPrivateKey = kp.privateKey,
+                    peerPublicKey = cliPub,
+                    phonePublicKey = kp.publicKey,
+                    cliPublicKey = cliPub,
+                )
+            }.getOrNull() ?: run {
+                LanTlsPins.unpin(peer.hostAddress, peer.port)
+                _status.value = ConnectorStatus.Error(ConnectorError.RelayRejected, baseUrl)
+                error("Invalid LAN peer X25519 key")
+            }
+
+            val now = time.clock.now()
+            vault.put(KEY_MODE, MODE_LAN)
+            vault.put(KEY_LAN_PEER_ID, created.peerId.ifBlank { peer.id })
+            vault.put(KEY_LAN_HOST_NAME, created.hostName.ifBlank { peer.hostName })
+            vault.put(KEY_LAN_CERT_FP, peer.certSha256)
+            vault.put(KEY_RELAY_URL, baseUrl)
+            vault.put(KEY_DEVICE_TOKEN, created.deviceToken)
+            vault.put(KEY_DEVICE_SECRET, deviceSecret)
+            vault.put(KEY_SYM_KEY, RelayCrypto.toBase64Url(symKey))
+            vault.put(KEY_PAIRED_AT, now.toEpochMilliseconds().toString())
+            lastSeq = 0L
+
+            val hostLabel = created.hostName.ifBlank { peer.hostName }
+            _status.value = ConnectorStatus.Paired(
+                relayUrl = baseUrl,
+                tokenPreview = previewToken(created.deviceToken),
+                pairedAt = now,
+                isLan = true,
+                peerName = hostLabel,
+            )
+            startEventPolling()
+            startLanPeerTracking()
+        }.onFailure { err ->
+            LanTlsPins.unpin(peer.hostAddress, peer.port)
+            if (_status.value !is ConnectorStatus.Error) {
+                _status.value = ConnectorStatus.Error(ConnectorError.NetworkUnavailable, baseUrl)
+            }
+            return Result.failure(err)
+        }
+    }
+
     private suspend fun awaitPairingCompletion(
         baseUrl: String,
         code: String,
@@ -226,6 +327,10 @@ internal class GitRelayConnector(
                 }
 
                 val now = time.clock.now()
+                vault.put(KEY_MODE, MODE_CLOUD)
+                vault.remove(KEY_LAN_PEER_ID)
+                vault.remove(KEY_LAN_HOST_NAME)
+                vault.remove(KEY_LAN_CERT_FP)
                 vault.put(KEY_RELAY_URL, baseUrl)
                 vault.put(KEY_DEVICE_TOKEN, deviceToken)
                 vault.put(KEY_DEVICE_SECRET, deviceSecret)
@@ -237,6 +342,8 @@ internal class GitRelayConnector(
                     relayUrl = baseUrl,
                     tokenPreview = previewToken(deviceToken),
                     pairedAt = now,
+                    isLan = false,
+                    peerName = null,
                 )
                 startEventPolling()
                 return
@@ -248,6 +355,7 @@ internal class GitRelayConnector(
     override suspend fun unpair(): Result<Unit> = runCatching {
         pairingJob?.cancel()
         pollEventsJob?.cancel()
+        lanPeerMonitorJob?.cancel()
         val url = vault.get(KEY_RELAY_URL)
         val token = vault.get(KEY_DEVICE_TOKEN)
         val secret = vault.get(KEY_DEVICE_SECRET)
@@ -268,6 +376,7 @@ internal class GitRelayConnector(
         if (cleanPlatform.isEmpty() || cleanToken.isEmpty()) return@runCatching
         vault.put(KEY_PUSH_PLATFORM, cleanPlatform)
         vault.put(KEY_PUSH_TOKEN, cleanToken)
+        if (vault.get(KEY_MODE) == MODE_LAN) return@runCatching
         val url = vault.get(KEY_RELAY_URL) ?: return@runCatching
         val deviceToken = vault.get(KEY_DEVICE_TOKEN) ?: return@runCatching
         val secret = vault.get(KEY_DEVICE_SECRET) ?: return@runCatching
@@ -275,8 +384,7 @@ internal class GitRelayConnector(
             header(HttpHeaders.Authorization, "Bearer $secret")
             contentType(ContentType.Application.Json)
             setBody(UpdatePushTokenRequest(pushPlatform = cleanPlatform, pushToken = cleanToken))
-        }
-        Unit
+        }.let { }
     }
 
     override suspend fun ingestPushPayload(id: String, nonceB64: String, ciphertextB64: String): Result<Boolean> =
@@ -290,12 +398,14 @@ internal class GitRelayConnector(
     private fun startEventPolling() {
         pollEventsJob?.cancel()
         pollEventsJob = scope.launch {
-            var currentDelay = eventPollInterval
+            val initialIsLan = vault.get(KEY_MODE) == MODE_LAN
+            var currentDelay = if (initialIsLan) lanPollPause else eventPollInterval
             while (true) {
                 val url = vault.get(KEY_RELAY_URL) ?: break
                 val token = vault.get(KEY_DEVICE_TOKEN) ?: break
                 val secret = vault.get(KEY_DEVICE_SECRET) ?: break
                 val keyB64 = vault.get(KEY_SYM_KEY) ?: break
+                val isLan = vault.get(KEY_MODE) == MODE_LAN
                 val key = runCatching { RelayCrypto.fromBase64Url(keyB64) }.getOrNull() ?: break
 
                 val resp = runCatching {
@@ -303,12 +413,13 @@ internal class GitRelayConnector(
                         header(HttpHeaders.Authorization, "Bearer $secret")
                         parameter("deviceToken", token)
                         parameter("after", lastSeq)
+                        if (isLan) parameter("waitMs", lanWaitMs)
                     }
                 }.getOrNull()
 
                 when (resp?.status) {
                     HttpStatusCode.OK -> {
-                        currentDelay = eventPollInterval
+                        currentDelay = if (isLan) lanPollPause else eventPollInterval
                         val body = runCatching { resp.body<PollEventsResponse>() }.getOrNull()
                         body?.events?.forEach { env ->
                             if (env.seq > lastSeq) lastSeq = env.seq
@@ -316,15 +427,44 @@ internal class GitRelayConnector(
                         }
                     }
                     HttpStatusCode.NotFound -> {
-                        // Phase 10 security/resilience: never wipe local keys on a transient 404
-                        // (e.g. stateless relay restart). Unpair from CLI sends an E2E-signed `unpair` event.
-                        currentDelay = minOf(currentDelay * 2, MAX_BACKOFF_INTERVAL)
+                        // Phase 10 security/resilience: never wipe local keys on a transient 404.
+                        val floor = if (isLan) 1.seconds else eventPollInterval
+                        currentDelay = minOf(maxOf(currentDelay * 2, floor), MAX_BACKOFF_INTERVAL)
                     }
                     else -> {
-                        currentDelay = minOf(currentDelay * 2, MAX_BACKOFF_INTERVAL)
+                        val floor = if (isLan) 1.seconds else eventPollInterval
+                        currentDelay = minOf(maxOf(currentDelay * 2, floor), MAX_BACKOFF_INTERVAL)
                     }
                 }
                 delay(currentDelay)
+            }
+        }
+    }
+
+    /** Tracks mDNS updates for the paired LAN peer so DHCP IP changes reconnect automatically. */
+    private fun startLanPeerTracking() {
+        val discovery = lanDiscovery ?: return
+        lanPeerMonitorJob?.cancel()
+        lanPeerMonitorJob = scope.launch {
+            discovery.observePeers().collect { peers ->
+                if (vault.get(KEY_MODE) != MODE_LAN) return@collect
+                val targetId = vault.get(KEY_LAN_PEER_ID) ?: return@collect
+                val expectedFp = vault.get(KEY_LAN_CERT_FP) ?: return@collect
+                val currentUrl = vault.get(KEY_RELAY_URL) ?: return@collect
+                val match = peers.firstOrNull { it.id == targetId && it.certSha256 == expectedFp } ?: return@collect
+                if (match.baseUrl != currentUrl) {
+                    LanTlsPins.parseHostPort(currentUrl)?.let { (oldHost, oldPort) ->
+                        LanTlsPins.unpin(oldHost, oldPort)
+                    }
+                    LanTlsPins.pin(match.hostAddress, match.port, match.certSha256)
+                    vault.put(KEY_RELAY_URL, match.baseUrl)
+                    vault.put(KEY_LAN_HOST_NAME, match.hostName)
+                    val curStatus = _status.value
+                    if (curStatus is ConnectorStatus.Paired && curStatus.isLan) {
+                        _status.value = curStatus.copy(relayUrl = match.baseUrl, peerName = match.hostName)
+                    }
+                    startEventPolling()
+                }
             }
         }
     }
@@ -367,6 +507,7 @@ internal class GitRelayConnector(
 
         if (payload.type == "unpair") {
             pollEventsJob?.cancel()
+            lanPeerMonitorJob?.cancel()
             clearLocalPairing()
             _status.value = ConnectorStatus.Disconnected
             return true
@@ -395,14 +536,31 @@ internal class GitRelayConnector(
         val token = vault.get(KEY_DEVICE_TOKEN) ?: return ConnectorStatus.Disconnected
         vault.get(KEY_SYM_KEY) ?: return ConnectorStatus.Disconnected
         val pairedAtMs = vault.get(KEY_PAIRED_AT)?.toLongOrNull() ?: time.clock.now().toEpochMilliseconds()
+        val isLan = vault.get(KEY_MODE) == MODE_LAN
+        if (isLan) {
+            val fp = vault.get(KEY_LAN_CERT_FP)
+            val hp = LanTlsPins.parseHostPort(url)
+            if (fp != null && hp != null) {
+                LanTlsPins.pin(hp.first, hp.second, fp)
+            }
+        }
         return ConnectorStatus.Paired(
             relayUrl = url,
             tokenPreview = previewToken(token),
             pairedAt = Instant.fromEpochMilliseconds(pairedAtMs),
+            isLan = isLan,
+            peerName = if (isLan) vault.get(KEY_LAN_HOST_NAME) else null,
         )
     }
 
     private fun clearLocalPairing() {
+        vault.get(KEY_RELAY_URL)?.let { oldUrl ->
+            LanTlsPins.parseHostPort(oldUrl)?.let { (host, port) -> LanTlsPins.unpin(host, port) }
+        }
+        vault.remove(KEY_MODE)
+        vault.remove(KEY_LAN_PEER_ID)
+        vault.remove(KEY_LAN_HOST_NAME)
+        vault.remove(KEY_LAN_CERT_FP)
         vault.remove(KEY_RELAY_URL)
         vault.remove(KEY_DEVICE_TOKEN)
         vault.remove(KEY_DEVICE_SECRET)
@@ -418,6 +576,12 @@ internal class GitRelayConnector(
 
     internal companion object {
         const val DEFAULT_RELAY_URL = "http://localhost:8080"
+        private const val KEY_MODE = "relay.mode"
+        private const val MODE_LAN = "lan"
+        private const val MODE_CLOUD = "cloud"
+        private const val KEY_LAN_PEER_ID = "relay.lan.peer_id"
+        private const val KEY_LAN_HOST_NAME = "relay.lan.host_name"
+        private const val KEY_LAN_CERT_FP = "relay.lan.cert_fp"
         private const val KEY_RELAY_URL = "relay.url"
         private const val KEY_DEVICE_TOKEN = "relay.device_token"
         private const val KEY_DEVICE_SECRET = "relay.device_secret"

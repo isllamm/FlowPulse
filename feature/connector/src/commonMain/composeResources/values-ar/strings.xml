@@ -2,8 +2,16 @@
 <!-- Light Egyptian Arabic (main language). Calm and clear: no jokes, no slang, no emoji. Glossary: docs/implementation_plan.md Phase 6.5 C. -->
 <resources>
     <string name="connect_title">الربط</string>
-    <string name="connect_subtitle">المستوى 2 · Git CLI</string>
-    <string name="pair_title">اربط اللابتوب</string>
+    <string name="connect_subtitle">نفس الواي فاي · Git CLI</string>
+    <string name="lan_title">على نفس الواي فاي</string>
+    <string name="lan_body">ربط فوري محلي من غير سيرفر خارجي. شغّل الأمر ده على اللابتوب:</string>
+    <string name="lan_scanning">بندوّر على اللابتوب على نفس الواي فاي…</string>
+    <string name="lan_connect">اربط</string>
+    <string name="paired_lan_chip">مربوط على الواي فاي · %1$s</string>
+    <string name="cloud_toggle">استخدم Cloud Relay بدل كده</string>
+    <string name="cloud_hide">إخفاء خيارات Cloud Relay</string>
+    <string name="cloud_sub">شغال من أي مكان وبيصحّي الموبايل وهو مقفول.</string>
+    <string name="pair_title">خادم Cloud Relay</string>
     <string name="pair_body">الاستراحة هتفتح لوحدها بعد الكوميت أو وانت مستني البيلد. البيانات مشفّرة بين الجهازين.</string>
     <string name="relay_label">عنوان خادم الـ Relay</string>
     <string name="pair_generate">طلّع كود الربط</string>
@@ -14,9 +22,9 @@
     <string name="paired_chip">اللابتوب مربوط · %1$s</string>
     <string name="paired_body">ثبّت الـ git hook مرة واحدة على اللابتوب:</string>
     <string name="unpair">فك الربط</string>
-    <string name="err_network">ماقدرناش نوصل للـ Relay. راجع العنوان وجرّب تاني.</string>
+    <string name="err_network">ماقدرناش نوصل. تأكد من العنوان أو استخدم نفس الواي فاي فوق.</string>
     <string name="err_expired">كود الربط انتهى. طلّع كود جديد.</string>
-    <string name="err_rejected">خادم الـ Relay رفض طلب الربط.</string>
+    <string name="err_rejected">الطرف التاني رفض طلب الربط.</string>
     <string name="qr_too_long">عنوان الـ Relay طويل على كود QR. استخدم الأمر اللي تحت.</string>
     <string name="try_title">جرّب من غير لابتوب</string>
     <string name="try_body">ابعت نفس الأحداث اللي الـ CLI هيبعتها.</string>
@@ -26,7 +34,7 @@
     <string name="sim_meeting_end">الميتنج خلص</string>
     <string name="later_title">جاي قريب</string>
     <string name="later_mac">تطبيق للماك في شريط القوائم</string>
-    <string name="later_mac_sub">على نفس الشبكة، يعرف لو انت فاضي أو المايك شغال</string>
+    <string name="later_mac_sub">يعرف لو انت فاضي أو المايك شغال على اللابتوب</string>
     <string name="later_ide">VS Code و JetBrains</string>
     <string name="later_ide_sub">التستات وجلسات الديباج</string>
 </resources>

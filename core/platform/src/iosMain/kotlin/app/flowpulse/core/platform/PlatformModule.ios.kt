@@ -4,6 +4,7 @@ import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
+import app.flowpulse.core.domain.port.LanDiscoveryPort
 import app.flowpulse.core.domain.port.NotificationPermissionPort
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.get
@@ -49,6 +50,7 @@ public actual fun platformFeedbackModule(): Module = module {
     single<ChimePort> { IosChime() }
     single<CalendarEventsPort> { IosCalendarEvents() }
     single<NotificationPermissionPort> { IosNotificationPermissions() }
+    single<LanDiscoveryPort> { IosLanDiscovery() }
 }
 
 internal class IosNotificationPermissions : NotificationPermissionPort {

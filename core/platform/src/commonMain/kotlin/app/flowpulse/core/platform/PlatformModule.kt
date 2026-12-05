@@ -1,15 +1,19 @@
 package app.flowpulse.core.platform
 
 import app.flowpulse.core.domain.model.CalendarMeeting
+import app.flowpulse.core.domain.model.DiscoveredLanPeer
 import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
+import app.flowpulse.core.domain.port.LanDiscoveryPort
 import app.flowpulse.core.domain.port.NotificationPermissionPort
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.time.Instant
 
-/** Platform-specific haptics, chimes and calendar access. */
+/** Platform-specific haptics, chimes, calendar access, and local network discovery. */
 public expect fun platformFeedbackModule(): Module
 
 public object NoOpChime : ChimePort {
@@ -36,4 +40,8 @@ public object NoOpCalendarEvents : CalendarEventsPort {
 public object NoOpNotificationPermissions : NotificationPermissionPort {
     override suspend fun hasPermission(): Boolean = true
     override suspend fun requestPermission(): Boolean = true
+}
+
+public object NoOpLanDiscovery : LanDiscoveryPort {
+    override fun observePeers(): Flow<List<DiscoveredLanPeer>> = flowOf(emptyList())
 }

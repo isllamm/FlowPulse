@@ -20,6 +20,7 @@ import app.flowpulse.core.domain.model.CalendarMeeting
 import app.flowpulse.core.domain.port.CalendarEventsPort
 import app.flowpulse.core.domain.port.ChimePort
 import app.flowpulse.core.domain.port.HapticsPort
+import app.flowpulse.core.domain.port.LanDiscoveryPort
 import app.flowpulse.core.domain.port.NotificationPermissionPort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ public actual fun platformFeedbackModule(): Module = module {
     single<ChimePort> { AndroidChime(androidContext()) }
     single<CalendarEventsPort> { AndroidCalendarEvents(androidContext()) }
     single<NotificationPermissionPort> { AndroidNotificationPermissions(androidContext()) }
+    single<LanDiscoveryPort> { AndroidLanDiscovery(androidContext()) }
 }
 
 internal class AndroidNotificationPermissions(private val context: Context) : NotificationPermissionPort {

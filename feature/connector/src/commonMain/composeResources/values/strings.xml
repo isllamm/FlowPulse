@@ -1,7 +1,15 @@
 <resources>
     <string name="connect_title">Connect</string>
-    <string name="connect_subtitle">Tier 2 · Git CLI</string>
-    <string name="pair_title">Pair your laptop</string>
+    <string name="connect_subtitle">Same Wi-Fi · Git CLI</string>
+    <string name="lan_title">Same Wi-Fi</string>
+    <string name="lan_body">Instant local link without a cloud server. Start once on your laptop:</string>
+    <string name="lan_scanning">Looking for your laptop on Wi-Fi…</string>
+    <string name="lan_connect">Connect</string>
+    <string name="paired_lan_chip">Connected on Wi-Fi · %1$s</string>
+    <string name="cloud_toggle">Use Cloud Relay instead</string>
+    <string name="cloud_hide">Hide Cloud Relay</string>
+    <string name="cloud_sub">Works anywhere and wakes your phone while locked.</string>
+    <string name="pair_title">Cloud Relay</string>
     <string name="pair_body">Breaks open automatically after a git commit or while waiting on a build. End-to-end encrypted.</string>
     <string name="relay_label">Push relay URL</string>
     <string name="pair_generate">Generate pairing code</string>
@@ -12,9 +20,9 @@
     <string name="paired_chip">Laptop paired · %1$s</string>
     <string name="paired_body">Install the non-blocking git hook once on your laptop:</string>
     <string name="unpair">Unpair laptop</string>
-    <string name="err_network">Could not reach the relay. Check the URL and try again.</string>
+    <string name="err_network">Could not reach the relay. Check the URL or use Same Wi-Fi above.</string>
     <string name="err_expired">Pairing code expired. Generate a fresh code.</string>
-    <string name="err_rejected">The relay rejected the pairing request.</string>
+    <string name="err_rejected">The connection request was rejected.</string>
     <string name="qr_too_long">Relay URL is too long for a QR code. Use the command below.</string>
     <string name="try_title">Try it without a laptop</string>
     <string name="try_body">Send the events the CLI will send.</string>
@@ -24,7 +32,7 @@
     <string name="sim_meeting_end">Meeting ends</string>
     <string name="later_title">Coming later</string>
     <string name="later_mac">macOS menu-bar app</string>
-    <string name="later_mac_sub">Local network, idle and mic detection</string>
+    <string name="later_mac_sub">Idle and mic detection on desktop</string>
     <string name="later_ide">VS Code and JetBrains</string>
     <string name="later_ide_sub">Test runs and debug sessions</string>
 </resources>
