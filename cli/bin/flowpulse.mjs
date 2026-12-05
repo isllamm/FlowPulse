@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadConfig, pairWithRelay, sendEncryptedEvent, unpairDevice } from "../lib/client.mjs";
+import { loadConfig, loadLanRuntime, pairWithRelay, sendEncryptedEvent, unpairDevice } from "../lib/client.mjs";
 import { installGitHooks, uninstallGitHooks } from "../lib/hooks.mjs";
+import { DEFAULT_LAN_PORT, startLanServer } from "../lib/lan-server.mjs";
+import { lanRuntimePath, loadLanIdentity } from "../lib/tls.mjs";
 
 const CLI_PATH = fileURLToPath(import.meta.url);
 const EVENT_ALIASES = {
@@ -39,6 +42,7 @@ async function main() {
     console.log(`flowpulse-cli — E2E encrypted laptop connector for FlowPulse
 
 Usage:
+  flowpulse lan [start|status|stop] [--port <port>] [--bg]
   flowpulse pair <code-or-uri> [--relay <url>]
   flowpulse hooks install [--global | --local] [--pre-push]
   flowpulse hooks uninstall [--global | --local]
@@ -47,6 +51,70 @@ Usage:
   flowpulse status
   flowpulse unpair`);
     return;
+  }
+
+  if (cmd === "lan") {
+    const sub = args[1] && !args[1].startsWith("--") ? args[1] : "start";
+    if (sub === "status") {
+      const rt = loadLanRuntime();
+      const identity = loadLanIdentity();
+      if (!rt) {
+        console.log("LAN daemon is not running. Run `flowpulse lan` to advertise on Wi-Fi.");
+      } else {
+        const paired = Object.keys(identity?.devices || {}).length;
+        console.log(`LAN daemon running on https://${rt.hostAddress}:${rt.port} (pid ${rt.pid}, ${paired} paired phone(s))`);
+      }
+      return;
+    }
+    if (sub === "stop") {
+      const rt = loadLanRuntime();
+      if (!rt) {
+        console.log("LAN daemon is not running.");
+        return;
+      }
+      try {
+        process.kill(rt.pid, "SIGTERM");
+      } catch {
+        // Already gone
+      }
+      try {
+        const p = lanRuntimePath();
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      } catch {
+        // Ignore
+      }
+      console.log("Stopped FlowPulse LAN daemon.");
+      return;
+    }
+
+    const rawPort = flagValue(args, "--port");
+    const port = rawPort ? Number(rawPort) : DEFAULT_LAN_PORT;
+    if (args.includes("--bg")) {
+      const childArgs = [CLI_PATH, "lan", "start", ...(rawPort ? ["--port", String(port)] : [])];
+      const child = spawn(process.execPath, childArgs, { detached: true, stdio: "ignore" });
+      child.unref();
+      console.log(`Started FlowPulse LAN daemon in background on port ${port} (pid ${child.pid}).`);
+      return;
+    }
+
+    const existing = loadLanRuntime();
+    if (existing) {
+      console.log(`FlowPulse LAN daemon already running on https://${existing.hostAddress}:${existing.port} (pid ${existing.pid}).`);
+      return;
+    }
+
+    const srv = await startLanServer({ port });
+    const rt = srv.runtimeInfo;
+    console.log(`FlowPulse Same Wi-Fi ready as "${rt.hostName}" on https://${rt.hostAddress}:${rt.port}`);
+    console.log("Open FlowPulse on your phone -> Connect tab -> tap Connect.");
+
+    const shutdown = async () => {
+      await srv.stop();
+      process.exit(0);
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+    await new Promise(() => {}); // keep alive until signal
   }
 
   if (cmd === "pair") {
@@ -111,10 +179,19 @@ Usage:
 
   if (cmd === "status") {
     const cfg = loadConfig();
-    if (!cfg) {
-      console.log("Not paired.");
+    const rt = loadLanRuntime();
+    const lanIdentity = loadLanIdentity();
+    const lanCount = Object.keys(lanIdentity?.devices || {}).length;
+    if (!cfg && lanCount === 0 && !rt) {
+      console.log("Not paired. Run `flowpulse lan` (Same Wi-Fi) or `flowpulse pair <code>`.");
     } else {
-      console.log(`Paired · device ••••${cfg.deviceToken.slice(-4)} · relay ${cfg.relayUrl}`);
+      if (rt || lanCount > 0) {
+        const addr = rt ? `https://${rt.hostAddress}:${rt.port}` : "daemon stopped";
+        console.log(`LAN (Same Wi-Fi) · ${lanCount} phone(s) · ${addr}`);
+      }
+      if (cfg) {
+        console.log(`Cloud Relay · device ••••${cfg.deviceToken.slice(-4)} · relay ${cfg.relayUrl}`);
+      }
     }
     return;
   }
